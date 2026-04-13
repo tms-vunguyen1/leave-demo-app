@@ -1,0 +1,98 @@
+---
+description: Convention and mapping when AI generates automation test code from test scenario. Applies when generating Page Object or test file for CodeceptJS.
+globs: "tests/e2e/**/*.ts"
+alwaysApply: false
+---
+
+# AI Automation Test Code Generation
+
+When generating automation code from test scenario, follow these conventions.
+
+## Project Structure
+
+- **Page Object:** `tests/e2e/pages/<feature>.page.ts` - extend `BasePage`
+- **Test file:** `tests/e2e/features/<feature>/<feature>_test.ts`
+- **Import:** `import XxxPage from '../../pages/xxx.page'`
+
+## Page Object Convention
+
+```typescript
+import { BasePage } from './base.page';
+
+class XxxPage extends BasePage {
+  // Locators: private, prefer #id, [name=], label[for=]
+  private inputField = '#field_id';
+  private submitButton = "//input[@type='submit']";
+
+  constructor(I: CodeceptJS.I) {
+    super(I, '/path/url');
+  }
+
+  async actionName(param: string) {
+    this.I.waitForElement(this.inputField, 5);  // Dynamic content: add wait
+    this.I.fillField(this.inputField, param);
+  }
+}
+export default XxxPage;
+```
+
+- **Locators:** private, camelCase. Prefer: `[data-testid=]` > `#id` > `[name=]` > `label[for=]` > XPath. If the app uses `data-testid`, prefer it for stability when UI changes.
+- **Methods:** camelCase, describe action (fillEmail, clickSubmit, selectOption)
+- **Dynamic load:** Use `waitForElement` (5-10s) before interaction
+
+## Action Mapping (Step → CodeceptJS)
+
+| QC Description | Code |
+|----------------|------|
+| Open page | `page.goto()` |
+| Enter text | `this.I.fillField(locator, value)` |
+| Click | `this.I.click(locator)` |
+| Select dropdown | `this.I.selectOption(locator, value)` |
+| Select checkbox/radio | `this.I.checkOption(locator)` or `executeScript` for label |
+| Select by text | `this.I.click("//label[contains(text(),'...')]")` |
+
+## Assertion Mapping (Expected → Code)
+
+| QC Description | Code |
+|----------------|------|
+| Display text | `I.see('text')` or `page.seeError('text')` |
+| Correct URL | `I.seeCurrentUrlEquals('/path')` |
+| Element visible | `I.seeElement(locator)` |
+| Checkbox checked | `I.seeCheckboxIsChecked(locator)` |
+
+## Test File Structure
+
+```typescript
+Feature('FeatureName');
+import XxxPage from '../../pages/xxx.page';
+
+let page: XxxPage;
+
+Before(({ I }) => {
+  page = new XxxPage(I);
+  // Pre-condition: login if needed
+});
+
+Scenario('TC-XXX-001: Test case name', async ({ I }) => {
+  page.goto();
+  page.action1('param');
+  page.action2();
+  I.see('Expected text');
+}).tag('@tagName');
+```
+
+- **Traceability:** Prefer scenario ID in title (e.g. `TC-AUTH-001: Login with invalid password`) and tag (e.g. `.tag('@login')`) for linking to test management (TestRail, Jira).
+
+## New Page
+
+When creating a new page, update:
+1. `codecept.conf.ts` → `include: { xxxPage: './tests/e2e/pages/xxx.page.ts' }`
+2. `steps.d.ts` → add type and `SupportObject`
+
+## Multi-language
+
+App supports Japanese. Use exact displayed text in assertions (e.g. `'ログインできませんでした'`).
+
+## Visual / UI verification
+
+When scenario says "verify UI", "check layout", or "visual check", suggest `I.saveScreenshot('name')` and note that visual diff tools (e.g. Percy, Playwright screenshot comparison) can be adopted later.

@@ -1,0 +1,93 @@
+---
+name: csv-to-test-scenario
+description: Converts structured CSV test case exports into markdown test scenarios using docs/test-scenario-template.md. Use when the user provides a CSV file, spreadsheet export, or asks to convert CSV rows into QC test scenarios.
+---
+
+# CSV to Test Scenario
+
+Convert CSV test-case exports into the project test scenario template in `docs/test-scenario-template.md`.
+
+## When to Use
+
+- User provides a CSV file with test case rows
+- User asks to convert spreadsheet/export data into QC scenarios
+- Input files look like exported Excel/CSV test cases, for example `example.csv`
+
+## Goal
+
+Turn each row of the CSV into a clean markdown test scenario that matches:
+
+- `## Feature: ...`
+- `## Page: ...`
+- `### Test Case: ...`
+- `**Pre-condition:** ...`
+- `**Steps:**`
+- `**Expected Result:** ...`
+
+Save the generated markdown into `docs/scenarios/` using a clear, feature-based filename unless the user asks for a different location.
+
+## Input Mapping
+
+Read the CSV headers and map them as follows:
+
+- `Test Case ID` -> scenario ID in the test case title
+- `Scenario Name` -> scenario title
+- `Description` -> optional context to keep if it helps clarify intent
+- `Preconditions` -> `Pre-condition`
+- `Test Steps` -> numbered `Steps`
+- `Assertions/Validation` -> `Expected Result`
+- `Category`, `Priority`, `Tags` -> keep only if useful as metadata; do not force them into the template
+
+If the CSV includes line breaks inside a cell, preserve the meaning and normalize it into readable markdown.
+
+## Conversion Rules
+
+1. Prefer one CSV row = one test case section.
+2. Derive the `Feature` from the file name or the shared business area in the rows.
+3. Derive the `Page` from the URL/path in `Preconditions` when present.
+4. Keep Japanese UI text exactly as written in the source.
+5. Do not invent selectors, locators, or automation code.
+6. Do not translate business terms unless the source already provides a translation.
+7. Split multi-step text into numbered steps in the order it appears.
+8. Split assertions into bullet points if there is more than one expected result.
+9. If a field is missing or ambiguous, ask for clarification before finalizing the scenario.
+
+## Output Format
+
+Write the result in the exact template structure from `docs/test-scenario-template.md`, then save it as a markdown file under `docs/scenarios/`.
+
+Recommended file naming:
+
+- `docs/scenarios/<feature>.md`
+- If the CSV covers one feature area, keep all scenarios in one file.
+- If the CSV covers multiple feature areas, split by feature into separate files.
+
+Example:
+
+```markdown
+## Feature: Quick Resume
+
+## Page: /members/resume/quick_resume
+
+### Test Case: TC-001 Hiển thị visa field khi user có visa
+
+**Pre-condition:** User đang ở trang quick resume. URL chứa `/members/resume/quick_resume`.
+
+**Steps:**
+1. Chọn field `就労許可（ビザ）= 日本の就労ビザがある`
+2. Check hiển thị 2 field `ビザ詳細`, `ビザ期間`
+
+**Expected Result:**
+- Hiển thị 2 field `ビザ詳細`, `ビザ期間`
+```
+
+## Quality Checklist
+
+- Feature name is consistent across all rows from the same CSV
+- Page path is accurate and matches the source data
+- Test case title includes the scenario ID
+- Preconditions are concise and readable
+- Steps are sequential and action-oriented
+- Expected Result matches the assertions from the CSV
+- Source UI labels remain exact, especially Japanese text
+

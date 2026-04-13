@@ -1,0 +1,52 @@
+{
+  "name": "automation-testing",
+  "version": "1.0.0",
+  "description": "E2E Testing with CodeceptJS and Playwright",
+  "author": "Phuong Vo",
+  "scripts": {
+    "test": "codeceptjs run --steps",
+    "test:headless": "export HEADLESS=true && codeceptjs run --steps --verbose",
+    "test:ui": "codeceptjs run --steps --verbose --plugins allure",
+    "test:show": "codecept-ui --app",
+    "test:parallel": "codeceptjs run-workers 4 --suites",
+    "test:tag": "codeceptjs run --grep",
+    "test:smoke": "codeceptjs run --grep @smoke",
+    "test:full": "codeceptjs run --steps",
+    "test:api": "codeceptjs run --grep @api",
+    "allure:generate": "allure generate ./allure-results -o ./output/allure-report",
+    "allure:open": "allure open ./output/allure-report",
+    "allure:openfile": "allure open",
+    "generate:def": "npx codeceptjs def",
+    "register:page": "node scripts/register-page.js",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "format": "prettier --write \"**/*.{ts,js,json}\"",
+    "clean": "rimraf output reports allure-results allure-report",
+    "pretest": "npm run clean"
+  },
+  "dependencies": {
+    "@codeceptjs/configure": "^1.0.2",
+    "@codeceptjs/helper": "^2.0.4",
+    "@codeceptjs/ui": "^1.2.2",
+    "codeceptjs": "^3.7.2",
+    "codeceptjs-chai": "^2.3.5",
+    "dotenv": "^16.3.1",
+    "playwright": "^1.50.1",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.8.2"
+  },
+  "devDependencies": {
+    "@types/chai": "^5.0.1",
+    "@types/node": "^20.17.29",
+    "@typescript-eslint/eslint-plugin": "^8.26.0",
+    "@typescript-eslint/parser": "^8.26.0",
+    "allure-codeceptjs": "^3.2.0",
+    "allure-commandline": "^2.32.2",
+    "chai": "^5.2.0",
+    "eslint": "^8.54.0",
+    "eslint-config-prettier": "^10.0.0",
+    "eslint-plugin-import": "^2.31.0",
+    "eslint-plugin-prettier": "^5.2.3",
+    "prettier": "^3.5.2"
+  }
+}
