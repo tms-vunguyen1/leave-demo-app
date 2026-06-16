@@ -1,18 +1,18 @@
-# AI Workflow for Automation Test
+# Quy trình AI cho Automation Test
 
-This document describes the workflow for applying AI to automation test implementation, helping to speed up test writing and reduce manual QC effort.
+Tài liệu mô tả quy trình áp dụng AI vào việc triển khai automation test, giúp tăng tốc viết test và giảm công sức QC thủ công.
 
-## 3-Step Overview
+## Tổng quan 3 bước
 
 ```mermaid
 flowchart LR
     subgraph QC [QC]
-        A[1. Write Test Scenario]
-        D[3. Verify & Run Test]
+        A[1. Viết Test Scenario]
+        D[3. Verify & Chạy Test]
     end
     
     subgraph AI [AI]
-        B[2. AI reads & Generates Code]
+        B[2. AI đọc & Sinh Code]
     end
     
     A --> B
@@ -21,15 +21,15 @@ flowchart LR
 
 ---
 
-## Step 1: QC Writes Test Scenario
+## Bước 1: QC viết Test Scenario
 
-QC is responsible for writing test cases at **business logic** level:
+QC chịu trách nhiệm viết test case ở mức **nghiệp vụ (business logic)**:
 
-- Clearly describe: Pre-condition, Steps, Expected result
-- No need to care about selector, locator, framework
-- Use [standard template](test-scenario-template.md) or [YAML format](scenario-template.yaml)
+- Mô tả rõ: Pre-condition, Steps, Expected result
+- Không cần quan tâm selector, locator hay framework
+- Dùng [template chuẩn](test-scenario-template.md) hoặc [định dạng YAML](scenario-template.yaml)
 
-**Quick example:**
+**Ví dụ nhanh:**
 ```markdown
 ## Feature: Authentication
 ## Page: /member/reg_login
@@ -50,59 +50,59 @@ QC is responsible for writing test cases at **business logic** level:
 
 ---
 
-## Step 2: AI Generates Automation Code
+## Bước 2: AI sinh Automation Code
 
-### Optional: Playwright Codegen for selectors
+### Tùy chọn: Playwright Codegen để lấy selector
 
-When elements are hard to identify or for new pages:
+Khi khó xác định element hoặc với trang mới:
 
-1. Run `npx playwright codegen <WEBSITE_URL>` (e.g. `npx playwright codegen https://example.com`) to capture interactions in the browser.
-2. Use the generated selectors or copy locators from the recorder.
-3. Paste into scenario or page-snapshots, or give the path to the snapshot to AI.
-4. AI refactors them into the Page Object and test file.
+1. Chạy `npx playwright codegen <WEBSITE_URL>` (ví dụ `npx playwright codegen https://example.com`) để ghi lại thao tác trên trình duyệt.
+2. Dùng selector được sinh ra hoặc copy locator từ recorder.
+3. Dán vào scenario hoặc page-snapshots, hoặc cung cấp đường dẫn snapshot cho AI.
+4. AI refactor thành Page Object và test file.
 
-This helps get accurate selectors from real usage.
+Cách này giúp có selector chính xác từ thao tác thực tế.
 
 ---
 
-AI will:
+AI sẽ:
 
-1. Read test scenario
-2. (Optional) Load HTML/DOM if QC provides
+1. Đọc test scenario
+2. (Tùy chọn) Load HTML/DOM nếu QC cung cấp
 3. Mapping: Element → Selector, Step → Action, Expected → Assertion
-4. Generate: Page Object + test file following project convention
+4. Sinh: Page Object + test file theo convention dự án
 
-**How to use Cursor AI:**
+**Cách dùng Cursor AI:**
 
-1. Open Cursor, ensure you're in project workspace
-2. Paste test scenario into chat
-3. (Optional) Paste HTML snippet or specify path to file in `docs/page-snapshots/`
-4. Suggested prompt: *"I have the following test scenario. Please generate automation test code following the CodeceptJS + Playwright framework of this project."*
+1. Mở Cursor, đảm bảo đang ở workspace dự án
+2. Dán test scenario vào chat
+3. (Tùy chọn) Dán đoạn HTML hoặc chỉ đường dẫn file trong `docs/page-snapshots/`
+4. Prompt gợi ý: *"Tôi có test scenario sau. Hãy sinh automation test code theo framework CodeceptJS + Playwright của dự án này."*
 
-**Expected output:**
-- New/updated Page Object (if page doesn't exist)
+**Đầu ra mong đợi:**
+- Page Object mới/cập nhật (nếu trang chưa tồn tại)
 - Test file `*_test.ts`
-- (Optional) Element → selector mapping explanation
+- (Tùy chọn) Giải thích bảng mapping element → selector
 
 ---
 
-## Step 3: QC Verify
+## Bước 3: QC Verify
 
-QC performs:
+QC thực hiện:
 
-1. **Review logic:** Read code, verify flow matches scenario
-2. **Check selector:** Element → selector mapping correct (can use DevTools to compare)
-3. **Verify assertion:** Expected result matches business requirement
-4. **Run test:** `npm test` or `npm run test:tag @tagName`
-5. **Confirm:** Pass/fail, fix if needed
+1. **Review logic:** Đọc code, xác nhận luồng khớp scenario
+2. **Kiểm tra selector:** Mapping element → selector đúng (có thể dùng DevTools để so sánh)
+3. **Xác minh assertion:** Kết quả mong đợi khớp yêu cầu nghiệp vụ
+4. **Chạy test:** `npm test` hoặc `npm run test:tag @tagName`
+5. **Xác nhận:** Pass/fail, sửa nếu cần
 
-### Verify Checklist
+### Checklist Verify
 
-- [ ] Test logic matches scenario
-- [ ] Selector maps correct element
-- [ ] Assertion matches expected result
-- [ ] Test runs and passes
-- [ ] Appropriate tag added (@smoke, @login, ...)
+- [ ] Logic test khớp scenario
+- [ ] Selector map đúng element
+- [ ] Assertion khớp expected result
+- [ ] Test chạy và pass
+- [ ] Đã thêm tag phù hợp (@smoke, @login, ...)
 
 ---
 
@@ -115,21 +115,20 @@ QC performs:
 | **Run Test** | Chỉ chạy test (file / tag / all). Đã có spec, cần verify. |
 | **Fix Rerun** | Test vừa fail: phân tích log → sửa code → chạy lại (tối đa 2 chu kỳ fix+run). |
 
-## Reference
+## Tham chiếu
 
-| Document | Purpose |
+| Tài liệu | Mục đích |
 |----------|---------|
 | [test-scenario-template.md](test-scenario-template.md) | Template Markdown cho QC viết scenario |
-| [scenario-template.yaml](scenario-template.yaml) | Template YAML (alternative) |
-| [.cursor/rules/ai-automation-test.mdc](../.cursor/rules/ai-automation-test.mdc) | Convention for AI when generating code |
-| [docs/page-snapshots/](page-snapshots/) | HTML snapshots of pages (optional) |
-| [.cursor/docs/IMPROVEMENTS-PROPOSAL.md](../.cursor/docs/IMPROVEMENTS-PROPOSAL.md) | Đề xuất cải thiện rules/commands/skills |
-| [OPTIMIZATION-RECOMMENDATIONS.md](OPTIMIZATION-RECOMMENDATIONS.md) | Further optimization ideas |
+| [scenario-template.yaml](scenario-template.yaml) | Template YAML (phương án thay thế) |
+| [.claude/rules/ai-automation-test.mdc](../.claude/rules/ai-automation-test.mdc) | Convention cho AI khi sinh code |
+| [AI-CONFIG.md](AI-CONFIG.md) | Agents, skills, commands, rules trong dự án |
+| [page-snapshots/](page-snapshots/) | HTML snapshot của trang (tùy chọn) |
 
 ---
 
-## Notes
+## Lưu ý
 
-- **Selector changes:** UI changes may break selectors; QC should verify carefully
-- **Dynamic content:** Elements that load late need `waitForElement`; AI rule covers this
-- **Multi-language:** App supports Japanese; use exact displayed text in assertions
+- **Thay đổi selector:** UI đổi có thể làm hỏng selector; QC cần verify kỹ
+- **Nội dung động:** Element load chậm cần `waitForElement`; rule AI đã cover trường hợp này
+- **Đa ngôn ngữ:** App hỗ trợ tiếng Nhật; dùng đúng text hiển thị trong assertion

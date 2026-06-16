@@ -1,137 +1,218 @@
-# Daijob E2E Testing with CodeceptJS 
+# Agent E2E Testing với CodeceptJS
 
-This is a Daijob e2e testing project for end-to-end testing using CodeceptJS with Playwright. It includes a complete setup for both UI and API testing, with built-in support for parallel execution, multiple browsers, and comprehensive reporting.
+Dự án E2E testing sử dụng CodeceptJS + Playwright, hỗ trợ UI/API testing, chạy song song, đa trình duyệt và báo cáo Allure.
 
-## Features
+## Tính năng
 
-- 🎭 Playwright as the primary testing engine
-- 🌐 REST API testing support
-- 📱 Responsive testing with different viewport sizes
-- 🏃‍♂️ Parallel test execution
-- 📊 Allure reporting
-- 🔄 Retry failed tests automatically
-- 📸 Automatic screenshots on failure
-- 🎥 Video recording of test runs
-- 🌍 Multiple environment support
-- 🔒 Authentication helpers included
-- 📝 TypeScript support
-- 🧹 ESLint + Prettier for code quality
+- 🎭 Playwright làm engine test chính
+- 🌐 Hỗ trợ test REST API
+- 📱 Test responsive với nhiều kích thước viewport
+- 🏃‍♂️ Chạy test song song
+- 📊 Báo cáo Allure
+- 🔄 Tự động retry khi test fail
+- 📸 Chụp screenshot khi test fail
+- 🎥 Ghi video khi chạy test
+- 🌍 Hỗ trợ nhiều môi trường
+- 🔒 Có sẵn authentication helpers
+- 📝 Hỗ trợ TypeScript
+- 🧹 ESLint + Prettier đảm bảo chất lượng code
 
-## Prerequisites
+## Yêu cầu
 
-- Node.js 16 or higher
-- npm or yarn
+- macOS hoặc Linux (bash)
+- `curl`, `git`
+- Homebrew (tùy chọn, macOS — dùng khi cài RTK)
 
-## Installation
+## Cài đặt ban đầu
 
-1. Clone the repository:
+Chạy lần lượt các bước sau sau khi clone repo.
+
+### 1. Clone repository
+
 ```bash
-git clone git@github.com:TOMOSIA-VIETNAM/daijob_e2e_testing.git
-cd daijob_e2e_testing
+git clone git@github.com:TOMOSIA-VIETNAM/base_agent_automation_test.git
+cd base_agent_automation_test
 ```
 
-2. Install dependencies:
+### 2. Cài nvm và Node.js 20
+
+Script tự cài [nvm](https://github.com/nvm-sh/nvm) (nếu chưa có), sau đó cài Node 20 và đặt làm mặc định.
+
+```bash
+bash install-nvm-node.sh
+```
+
+Sau lần cài đầu, mở terminal mới hoặc chạy `source ~/.zshrc` (hoặc `~/.bashrc`).
+
+### 3. Cài dependencies
+
 ```bash
 npm install
 ```
 
-3. Create a `.env` file in the root directory:
+### 4. Cài Playwright browsers
+
+Script load nvm, chọn Node 20 và cài Playwright kèm system dependencies.
+
+```bash
+bash enviroment.sh
+```
+
+### 5. Cài RTK (tùy chọn)
+
+[RTK](https://github.com/rtk-ai/rtk) hỗ trợ workflow AI trong dự án. macOS dùng Homebrew nếu có; Linux/macOS không có brew dùng script chính thức.
+
+```bash
+bash install-rtk.sh
+```
+
+Nếu lệnh `rtk` chưa nhận sau khi cài, chạy `source ~/.zshrc` hoặc mở terminal mới.
+
+### 6. Cấu hình môi trường
+
+```bash
+cp .env.sample .env
+```
+
+Chỉnh sửa `.env` theo môi trường test:
+
 ```env
-WEBSITE_URL=http://localhost:3000
-API_URL=http://localhost:3001
-HEADLESS=false
+WEBSITE_URL=https://example.com
+API_URL=https://api.localhost.com
+HEADLESS=true
+BASIC_AUTH_USERNAME=
+BASIC_AUTH_PASSWORD=
+TEST_USER_EMAIL=
+TEST_USER_PASSWORD=
+TEST_USER_USERNAME=
 ```
 
-## Project Structure
+### 7. Sinh step definitions
+
+```bash
+npm run generate:def
+```
+
+### Tóm tắt nhanh
+
+```bash
+git clone git@github.com:TOMOSIA-VIETNAM/base_agent_automation_test.git
+cd base_agent_automation_test
+bash install-nvm-node.sh
+npm install
+bash enviroment.sh
+bash install-rtk.sh          # tùy chọn
+cp .env.sample .env
+npm run generate:def
+```
+
+### Script cài đặt
+
+| Script | Mô tả |
+|--------|--------|
+| `install-nvm-node.sh` | Cài nvm + Node.js 20 |
+| `enviroment.sh` | Load nvm, dùng Node 20, cài Playwright `--with-deps` |
+| `install-rtk.sh` | Cài RTK (brew trên macOS hoặc curl script) |
+
+**Yêu cầu runtime:** Node.js **20** (khớp CI và `enviroment.sh`).
+
+## Cấu trúc dự án
 
 ```
-├── config/                 # Configuration files
-├── docs/                   # Documentation
-│   ├── AI-WORKFLOW.md     # AI workflow for automation test
-│   ├── test-scenario-template.feature  # Scenario writing template
-│   └── page-snapshots/    # HTML snapshots (optional)
+├── config/                 # File cấu hình
+├── docs/                   # Tài liệu
+│   ├── AI-WORKFLOW.md     # Quy trình AI cho automation test
+│   ├── test-scenario-template.md  # Template viết scenario
+│   └── page-snapshots/    # HTML snapshot (tùy chọn)
 ├── tests/
 │   ├── api/               # API tests
-│   ├── e2e/              
+│   ├── e2e/
 │   │   ├── features/      # Test scenarios
 │   │   ├── pages/         # Page objects
 │   └── helpers/           # Custom helpers
-├── output/                # Test artifacts
-└── codecept.conf.ts      # CodeceptJS configuration
+├── output/                # Artifact sau khi chạy test
+├── install-nvm-node.sh    # Cài nvm + Node 20
+├── install-rtk.sh         # Cài RTK (tùy chọn)
+├── enviroment.sh          # Cài Playwright browsers
+└── codecept.conf.ts       # Cấu hình CodeceptJS
 ```
 
-## Setup Project
+## Chạy test
 
-```bash
-npm run generate:def # Convert codecept configuration to step type
-npx playwright install # Install playwright for OS
-```
+### Chạy tất cả test
 
-## Running Tests
-
-### Run all tests
 ```bash
 npm test
 ```
 
-### Run tests in headless mode
+### Chạy test headless
+
 ```bash
 npm run test:headless
 ```
 
-### Run tests with UI
+### Chạy test với UI
+
 ```bash
 npm run test:ui
 ```
 
-### Run tests in parallel
+### Chạy test song song
+
 ```bash
 npm run test:parallel
 ```
 
-### Run with tag
+### Chạy theo tag
+
 ```bash
 npm run test:tag @tag_name
 ```
 
-### Run smoke tests only
+### Chỉ chạy smoke test
+
 ```bash
 npm run test:smoke
 ```
 
-### Run API tests only
+### Chỉ chạy API test
+
 ```bash
 npm run test:api
 ```
 
-## Reporting
+## Báo cáo
 
-### Generate Allure report
+### Sinh báo cáo Allure
+
 ```bash
 npm run allure:generate
 ```
 
-### View Allure report
+### Xem báo cáo Allure
+
 ```bash
 npm run allure:open
 ```
 
-## Writing Tests
+## Viết test
 
-### UI Test Example
+### Ví dụ UI test
+
 ```typescript
 Feature('Authentication');
 
 Scenario('Login with valid credentials', async ({ I, loginPage }) => {
   loginPage.goto();
   loginPage.login('test@example.com', 'password123');
-  
+
   I.see('Welcome back!');
   I.seeCurrentUrlEquals('/dashboard');
 });
 ```
 
-### API Test Example
+### Ví dụ API test
+
 ```typescript
 Feature('API Authentication');
 
@@ -140,36 +221,37 @@ Scenario('Login with valid credentials @api', async ({ I }) => {
     email: 'test@example.com',
     password: 'password123'
   });
-  
+
   I.assertEqual(response.status, 200);
   I.assertHasProperty(response.data, 'token');
 });
 ```
 
-## Best Practices
+## Thực hành tốt
 
-1. Use Page Objects for UI elements and interactions
-2. Keep tests atomic and independent
-3. Use meaningful scenario descriptions
-4. Tag tests appropriately (@smoke, @api, etc.)
-5. Use custom helpers for common operations
-6. Handle authentication properly
-7. Clean up test data after execution
+1. Dùng Page Object cho UI elements và thao tác
+2. Giữ test atomic và độc lập
+3. Đặt tên scenario có ý nghĩa
+4. Gắn tag phù hợp (@smoke, @api, ...)
+5. Dùng custom helpers cho thao tác dùng chung
+6. Xử lý authentication đúng cách
+7. Dọn dẹp test data sau khi chạy
 
-## AI-Assisted Test Workflow
+## Quy trình test hỗ trợ AI
 
-The project supports an AI workflow to speed up automation test writing:
+Dự án hỗ trợ workflow AI để tăng tốc viết automation test:
 
-1. **QC writes test scenario** – Describe Pre-condition, Steps, Expected result (no selector needed)
-2. **AI generates automation code** – Reads scenario, maps element → selector, generates Page Object + test file
-3. **QC verify** – Review logic, check selector, run test
+1. **QC viết test scenario** — Mô tả Pre-condition, Steps, Expected result (không cần selector)
+2. **AI sinh automation code** — Đọc scenario, map element → selector, sinh Page Object + test file
+3. **QC verify** — Review logic, kiểm tra selector, chạy test
 
-See details: [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md)
+Xem chi tiết:
 
-- Template scenario: [docs/test-scenario-template.feature](docs/test-scenario-template.feature)
-- Page snapshots (optional): [docs/page-snapshots/](docs/page-snapshots/)
-- Optimization ideas: [docs/OPTIMIZATION-RECOMMENDATIONS.md](docs/OPTIMIZATION-RECOMMENDATIONS.md)
+- [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md) — quy trình QC ↔ AI (3 bước)
+- [docs/AI-CONFIG.md](docs/AI-CONFIG.md) — agents, skills, commands, rules
+- Template scenario: [docs/test-scenario-template.md](docs/test-scenario-template.md)
+- Page snapshots (tùy chọn): [docs/page-snapshots/](docs/page-snapshots/)
 
 ## License
 
-TOMOSIA VIET NAM  
+TOMOSIA VIET NAM

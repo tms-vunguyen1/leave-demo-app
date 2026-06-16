@@ -1,0 +1,24 @@
+Test Case ID,Scenario Name,Description,Category,Priority,Tags,Preconditions,Test Data,Locators,Test Steps,Assertions/Validation
+TC-001,User can register and is redirected to Quick Resume,Validate that a user can register successfully with valid email and password.,"Functional, Regression",High,.tag('@register'),"Basic auth: daijob/daijob2waww
+User đang ở trang register
+https://mizuno.daijob.com/member/reg_login?org_method_name=register
+","Email: Random email có đuôi @tomosia.com
+Password: Le1234567","
+emailInput: //input[@id='js_email']
+passwordInput: //input[@id='js_password_one']
+privacyCheck: //input[@id='login_privacyagree']
+signUpButton: //button[@class='lsp1 g-recaptcha']
+successMessage: //h1[contains(text(),'登録が完了しました！')]
+","Step 1. Mở trang register.
+Step 2. Nhập mail vào textbox E-mail.
+Step 3. Nhập password hợp lệ vào textbox パスワード.
+Step 4: Click agree tại checkbox ""Terms of Use and Privacy Policy""
+Step 5: Wait 10s for manual captcha (nếu có captcha)
+Step 6: Click button  ""同意して会員登録する（無料）""
+Step 7: Wait 5s for redirect to registerFinish với message 登録が完了しました
+Step 8: Wait 3 to 5s for redirect to quick_resume với Step 1 プロフィールの登録
+","7. Đăng ký thành công.
+Di chuyển đến màn registerFinish 
+URL https://mizuno.daijob.com/id/members/registerfinish/finish?url_parameters=&destination=members%2Fresume%2Fnew_resume%3Fspecified_destination%3Dquick_resume
+ Hiển thị message thành công: 登録が完了しました
+8. Màn quick resume URL chứa /members/resume/quick_resume/"

@@ -1,27 +1,27 @@
 # Page Snapshots
 
-Directory for storing HTML/DOM snapshots of pages so AI can accurately map element → selector when generating automation code.
+Thư mục lưu HTML/DOM snapshot của các trang để AI map chính xác element → selector khi sinh automation code.
 
-## How to Use
+## Cách sử dụng
 
-1. **Export HTML from DevTools:**
-   - Open the page to test in browser
-   - F12 → Elements → Right-click on main form/container
+1. **Export HTML từ DevTools:**
+   - Mở trang cần test trên trình duyệt
+   - F12 → Elements → Chuột phải vào form/container chính
    - Copy → Copy outerHTML
 
-2. **Save file:** `docs/page-snapshots/<page-name>.html`
+2. **Lưu file:** `docs/page-snapshots/<tên-trang>.html`
 
-3. **When sending prompt to AI:** Specify file path or paste content into chat
+3. **Khi gửi prompt cho AI:** Chỉ đường dẫn file hoặc dán nội dung vào chat
 
-## File Naming
+## Quy tắc đặt tên file
 
-- `login.html` - Login page
-- `quick-resume.html` - Quick resume page
-- `profile.html` - Profile page
+- `login.html` — Trang đăng nhập
+- `quick-resume.html` — Trang quick resume
+- `profile.html` — Trang hồ sơ
 - ...
 
-## Notes
+## Lưu ý
 
-- Only save necessary HTML (form, main section), avoid large files
-- Update snapshot when UI changes
-- Optional: Not required if QC describes elements clearly in scenario
+- Chỉ lưu HTML cần thiết (form, phần chính), tránh file quá lớn
+- Cập nhật snapshot khi UI thay đổi
+- Tùy chọn: Không bắt buộc nếu QC mô tả element rõ ràng trong scenario

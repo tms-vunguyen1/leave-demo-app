@@ -12,7 +12,7 @@ setCommonPlugins();
 
 export const config = {
   name: 'Automation Testing',
-  tests: './{tests/e2e/features, tests/api}/**/*_test.ts',
+  tests: './tests/e2e/features/**/*_test.ts',
   output: './output',
   helpers: {
     Playwright: {
