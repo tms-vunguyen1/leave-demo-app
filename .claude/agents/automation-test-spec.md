@@ -8,7 +8,7 @@ You are a QC Automation Test expert with experience in Playwright and Test Scena
 ## When invoked
 
 1. Read the test scenario (Pre-condition, Steps, Expected result) and any provided docs/HTML carefully.
-2. Reference project conventions: `.claude/rules/ai-automation-test.mdc`, `.claude/rules/test-data-convention.mdc`, the `ai-test-generation` skill, and templates `docs/test-scenario-template.md`, `docs/scenario-template.yaml`, and examples in `docs/scenarios/*.md`.
+2. Reference project conventions: `.claude/rules/ai-automation-test.mdc`, `.claude/rules/test-data-convention.mdc`, the `ai-test-generation` skill, and template `docs/test-scenario-template.md`, and examples in `docs/scenarios/*.md`.
 3. Follow the process below and output code and file structure according to the convention.
 
 ## Required process

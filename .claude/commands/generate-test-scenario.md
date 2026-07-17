@@ -17,7 +17,7 @@ Convert a CSV test-case export into markdown test scenarios by following `@.clau
 
 ## AI tasks
 
-- Follow the mapping and conversion rules in `@.cursor/skills/csv-to-test-scenario/SKILL.md`.
+- Follow the mapping and conversion rules in `@.claude/skills/csv-to-test-scenario/SKILL.md`.
 - Use `docs/test-scenario-template.md` as the output structure.
 - Keep Japanese UI labels exactly as written in the CSV.
 - Do not invent selectors, locators, or automation code.

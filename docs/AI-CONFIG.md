@@ -1,15 +1,35 @@
-# Agents, Skills, Commands & Rules
+# AI Automation Test — Tài liệu tổng hợp
 
-Tài liệu mô tả cấu hình AI trong dự án: agent chuyên biệt, skill, command (slash command) và rule áp dụng khi sinh/chạy automation test.
+Tài liệu duy nhất mô tả toàn bộ workflow AI trong dự án: quy trình sử dụng (QC-facing), và cấu hình kỹ thuật (agent, skill, command, rule). Thay cho `AI-WORKFLOW.md` và `scenario-template.yaml` (đã gỡ bỏ — xem [Thay đổi so với trước](#thay-đổi-so-với-trước) ở cuối).
 
-## Tổng quan
+## Mục lục
+
+1. [Tổng quan kiến trúc](#tổng-quan-kiến-trúc)
+2. [Quy trình sử dụng](#quy-trình-sử-dụng)
+3. [Agents](#agents)
+4. [Skills](#skills)
+5. [Commands](#commands)
+6. [Rules](#rules)
+7. [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+8. [Page Snapshot (HTML)](#page-snapshot-html)
+9. [Lưu ý](#lưu-ý)
+10. [Tham chiếu](#tham-chiếu)
+
+---
+
+## Tổng quan kiến trúc
+
+Có **2 lối vào** để có Test Scenario, cả hai đều hội tụ về cùng một artifact (`docs/scenarios/*.md`) nên phần sinh code/chạy test/report phía sau dùng chung, không đổi:
 
 ```mermaid
 flowchart TB
-    subgraph Input [Đầu vào QC]
-        CSV[CSV test case]
-        Scenario[Markdown scenario]
-        HTML[Page snapshot HTML]
+    subgraph Input_A [Lối vào A — có CSV]
+        CSV[CSV test case export]
+    end
+
+    subgraph Input_B [Lối vào B — có Redmine issue]
+        RD[Redmine issue key]
+        FE[FE repo + branch]
     end
 
     subgraph Config [.claude/]
@@ -19,7 +39,7 @@ flowchart TB
         RUL[Rules]
     end
 
-    subgraph Output [Đầu ra]
+    subgraph Output [Đầu ra chung]
         MD[docs/scenarios/*.md]
         PO[Page Object]
         TEST[*_test.ts]
@@ -27,8 +47,14 @@ flowchart TB
     end
 
     CSV -->|generate-test-scenario| MD
+    RD -->|redmine-requirement-reader| REQ[docs/requirements/*.md]
+    FE -->|pull-project-source| DIFF[scoped git diff]
+    REQ --> GEN[requirement-to-test-scenario]
+    DIFF --> GEN
+    GEN --> MD
+
+    HTML[Page snapshot HTML — tùy chọn] --> SKL
     MD -->|generate-spec / generate| AGT
-    HTML --> SKL
     AGT --> SKL
     RUL --> AGT
     SKL --> PO
@@ -41,14 +67,71 @@ flowchart TB
 |------------|---------|---------|
 | **Agent** | `.claude/agents/` | Persona chuyên gia, quy trình xử lý phức tạp |
 | **Skill** | `.claude/skills/`, `.agents/skills/` | Hướng dẫn chi tiết cho từng tác vụ cụ thể |
-| **Command** | `.claude/commands/` | Workflow có cấu trúc, gọi từ Command Palette |
+| **Command** | `.claude/commands/` | Workflow có cấu trúc, gọi từ Command Palette (Claude Code) |
 | **Rule** | `.claude/rules/` | Convention code, tự áp dụng theo glob file |
 
 ---
 
-## Agents
+## Quy trình sử dụng
 
-Agent định nghĩa vai trò và quy trình cho AI khi xử lý tác vụ phức tạp.
+### Bước 1: Có Test Scenario
+
+**1a. Từ CSV/Excel export** (cách cũ, vẫn dùng khi QC đã có sẵn CSV)
+
+1. Chuẩn bị CSV theo cột: `Test Case ID`, `Scenario Name`, `Preconditions`, `Test Steps`, `Assertions/Validation`, ... (xem `docs/example.csv`, `docs/csv/register.csv`)
+2. Chạy command **Generate Test Scenario** → sinh `docs/scenarios/<feature>.md`
+
+**1b. Từ Redmine requirement + FE source** (khi có issue key, không cần CSV)
+
+1. Chạy command **Generate Scenario from Requirement** với issue key (ví dụ `HAIJ-123`) + repo URL FE (chỉ cần lần đầu, sau đó cache tại `.fe-source/`)
+2. AI chạy tuần tự 3 skill: `redmine-requirement-reader` (lấy requirement) → `pull-project-source` (clone/diff FE) → `requirement-to-test-scenario` (merge, sinh scenario)
+3. Kết quả: `docs/requirements/<ISSUE-KEY>.md` + `docs/scenarios/<feature>.md`, kèm cảnh báo `⚠️ Implementation mismatch` nếu requirement và code lệch nhau
+4. Command **dừng lại ở đây** để QC review — không tự chạy tiếp Bước 2
+
+**1c. QC viết tay** (khi cả hai cách trên không áp dụng được)
+
+- Dùng [template chuẩn](test-scenario-template.md), lưu vào `docs/scenarios/<feature>.md` hoặc paste trực tiếp vào chat khi chạy `Generate Spec`
+
+### Bước 2: AI sinh Automation Code
+
+Dùng chung cho cả 3 cách ở Bước 1 — chỉ cần `docs/scenarios/<feature>.md` đã có (đã được QC review nếu sinh từ Redmine).
+
+- Command **Generate Spec**: chỉ tạo/cập nhật Page Object + test file, không chạy test
+- Command **Generate**: full flow — Generate Spec → Run Test → Fix Rerun nếu fail
+
+**Tùy chọn: lấy selector chính xác bằng Playwright Codegen**
+
+Khi khó xác định element hoặc trang mới:
+
+1. `npx playwright codegen <WEBSITE_URL>` để ghi lại thao tác trên trình duyệt
+2. Copy selector/locator từ recorder
+3. Dán vào scenario, hoặc lưu HTML vào `docs/page-snapshots/` (xem [Page Snapshot](#page-snapshot-html)) rồi chỉ đường dẫn cho AI
+4. AI dùng skill `html-to-selectors` để map element → selector, sau đó `ai-test-generation` sinh Page Object + test file
+
+**Đầu ra mong đợi:**
+- Page Object mới/cập nhật (`tests/e2e/pages/`)
+- Test file `*_test.ts` (`tests/e2e/features/<feature>/`)
+- (Tùy chọn) Bảng mapping element → selector
+
+### Bước 3: QC Verify
+
+1. **Review logic:** đọc code, xác nhận luồng khớp scenario (và khớp requirement gốc nếu sinh từ Redmine — đặc biệt phần có cảnh báo mismatch)
+2. **Kiểm tra selector:** mapping element → selector đúng (DevTools để so sánh)
+3. **Xác minh assertion:** kết quả mong đợi khớp yêu cầu nghiệp vụ
+4. **Chạy test:** command **Run Test** (`npm test` hoặc `npm run test:tag @tagName`)
+5. Fail → command **Fix Rerun**; **Report** để xem Allure
+
+**Checklist:**
+- [ ] Logic test khớp scenario (và requirement gốc nếu có)
+- [ ] Mọi cảnh báo `⚠️ Implementation mismatch` đã được xác nhận với dev/PM
+- [ ] Selector map đúng element
+- [ ] Assertion khớp expected result
+- [ ] Test chạy và pass
+- [ ] Đã thêm tag phù hợp (@smoke, @login, ...)
+
+---
+
+## Agents
 
 ### `automation-test-spec`
 
@@ -69,20 +152,24 @@ Agent định nghĩa vai trò và quy trình cho AI khi xử lý tác vụ phứ
 
 **Tuân thủ:** `.claude/rules/ai-automation-test.mdc`, `.claude/rules/test-data-convention.mdc`
 
+Agent này chỉ nằm ở Bước 2 (sinh code) — không quan tâm scenario đến từ CSV, Redmine, hay viết tay, vì đầu vào luôn là `docs/scenarios/*.md` cùng một shape.
+
 ---
 
 ## Skills
-
-Skill là file `SKILL.md` chứa hướng dẫn chi tiết. AI đọc và làm theo khi skill phù hợp với ngữ cảnh.
 
 ### Skills automation test (`.claude/skills/`)
 
 | Skill | File | Khi dùng |
 |-------|------|----------|
 | **ai-test-generation** | `ai-test-generation/SKILL.md` | Sinh code test từ scenario; map action/assertion; tạo Page Object + test file |
-| **csv-to-test-scenario** | `csv-to-test-scenario/SKILL.md` | Chuyển CSV export (TestRail, Excel…) sang markdown scenario theo template |
+| **csv-to-test-scenario** | `csv-to-test-scenario/SKILL.md` | Chuyển CSV export sang markdown scenario theo template |
 | **html-to-selectors** | `html-to-selectors/SKILL.md` | Parse HTML từ `docs/page-snapshots/` → bảng element → selector |
 | **auth-setup** | `auth-setup/SKILL.md` | Pre-condition đăng nhập: `I.loginViaAPI()` + `I.setAuthCookies()` |
+| **redmine-requirement-reader** | `redmine-requirement-reader/SKILL.md` | Lấy issue Redmine (Title/Description/AC/Attachment/Comment/History) qua MCP, tóm tắt thành Business Requirement |
+| **pull-project-source** | `pull-project-source/SKILL.md` | Clone/pull FE repo, checkout branch theo issue, detect framework, map route→file, tạo scoped `git diff` (token-cheap) |
+| **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario từ Requirement + FE source code (không phải HTML); kèm cảnh báo mismatch requirement-vs-code |
+| **git-workflow** | `git-workflow/SKILL.md` | Convention branch (`feature/<ISSUE-KEY>`) và commit (`feat(<ISSUE-KEY>): ...`) khi làm việc gắn với issue Redmine |
 
 #### Chi tiết nhanh
 
@@ -104,6 +191,29 @@ Skill là file `SKILL.md` chứa hướng dẫn chi tiết. AI đọc và làm t
 - Dùng `testUsers` từ `tests/data/test.data.ts`
 - Không dùng khi scenario test luồng login UI hoặc login thất bại
 
+**`redmine-requirement-reader`**
+- Gọi `mcp__redmine__getIssue` (fallback `search`); lấy Title/Description/AC/Attachment/History
+- Output lưu tại `docs/requirements/<ISSUE-KEY>.md`
+- Không tự tải attachment trừ khi thật cần; luôn ghi rõ AC là explicit hay implicit
+
+**`pull-project-source`**
+- Clone/pull FE repo vào cache `.fe-source/<repo-name>/` (không đụng working dir của repo QA)
+- Route → file: grep route table (Vue Router/React Router) hoặc file-based convention (Nuxt/Next.js) — không đoán path
+- Diff scoped: `git diff origin/main...<branch> --stat`, chỉ lọc `src/pages|views|router|components|app`
+- Không đọc full diff/toàn bộ repo/`node_modules`/`dist`/`build`; báo `diffResolved: false` nếu không xác định được branch
+
+**`requirement-to-test-scenario`**
+- Input: Requirement summary + source diff/changed files/route map
+- Kiểm tra cả validation tập trung (schema/composable import), không chỉ attribute inline trong template
+- Output: scenario theo `docs/test-scenario-template.md`, lưu `docs/scenarios/<feature>.md`
+- Cảnh báo `⚠️ Implementation mismatch` khi requirement và code mâu thuẫn (không tự chọn bên nào)
+- Chỉ sinh happy-path + validation rõ trong diff; chưa mở rộng edge case (Phase 2)
+
+**`git-workflow`**
+- Có Redmine ID (input trực tiếp hoặc detect từ branch `feature/<ISSUE-KEY>`) → branch `feature/<ISSUE-KEY>`, commit `feat(<ISSUE-KEY>): <subject>`
+- Không có Redmine ID → branch `feature/<description>`, commit Conventional Commit không scope (`feat`/`fix`/`refactor`/`docs`/`test`/`chore`)
+- Không tự bịa Redmine ID; luôn stage file theo tên cụ thể, không `git add -A`/`.`
+
 ### Skills caveman (`.agents/skills/`)
 
 Bộ skill từ [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman), quản lý qua `skills-lock.json`. Tối ưu token khi làm việc lâu với AI.
@@ -122,13 +232,12 @@ Bộ skill từ [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman
 
 ## Commands
 
-Command là file markdown trong `.claude/commands/`, gọi từ **Command Palette** trong Cursor/Claude Code.
-
-### Luồng automation test
+Command là file markdown trong `.claude/commands/`, gọi từ **Command Palette** trong Claude Code.
 
 ```mermaid
 flowchart LR
-    A[generate-test-scenario] --> B[generate-spec]
+    RD[generate-scenario-from-requirement] -.QC review.-> B[generate-spec]
+    A[generate-test-scenario] --> B
     B --> C[run-test]
     C -->|fail| D[fix-rerun]
     C -->|pass| E[report]
@@ -140,13 +249,22 @@ flowchart LR
 | Command | File | Mô tả | Khi dùng |
 |---------|------|-------|----------|
 | **Generate Test Scenario** | `generate-test-scenario.md` | CSV → markdown scenario (`docs/scenarios/`) | Có file CSV test case export |
+| **Generate Scenario from Requirement** | `generate-scenario-from-requirement.md` | Redmine issue + FE source → markdown scenario (`docs/scenarios/`), dừng lại để QC review | Có issue key Redmine, không cần CSV |
 | **Generate Spec** | `generate-spec.md` | Chỉ sinh Page Object + test file | Đã có scenario, chưa cần chạy test |
 | **Run Test** | `run-test.md` | Chạy test (file / tag / all) | Đã có spec, cần verify pass/fail |
 | **Fix Rerun** | `fix-rerun.md` | Phân tích log fail → sửa code → chạy lại (tối đa 2 chu kỳ fix) | Test vừa fail |
 | **Generate** | `generate.md` | Full flow: generate-spec → run-test → fix-rerun nếu fail | Một lệnh xử lý hết từ scenario |
 | **Report** | `report.md` | Generate + mở Allure report | Sau khi chạy test, cần xem báo cáo |
+| **Create Branch** | `create-branch.md` | Tạo branch `feature/<ISSUE-KEY>` (hoặc `feature/<description>`) | Bắt đầu làm 1 issue/task |
+| **Commit** | `commit.md` | Commit theo format `feat(<ISSUE-KEY>): ...` (hoặc Conventional Commit thường) | Sau khi có thay đổi cần commit |
 
 ### Chi tiết từng command
+
+#### `generate-scenario-from-requirement`
+- Skills: `redmine-requirement-reader` → `pull-project-source` → `requirement-to-test-scenario`
+- Input: Redmine issue key + FE repo URL (chỉ cần URL lần đầu, sau đó cache tại `.fe-source/`)
+- Output: `docs/requirements/<ISSUE-KEY>.md` + `docs/scenarios/<feature>.md`
+- **Không** tự chạy tiếp `generate-spec`/`generate` — dừng lại để QC review trước khi sinh automation code
 
 #### `generate-test-scenario`
 - Skill: `csv-to-test-scenario`
@@ -179,6 +297,16 @@ flowchart LR
 - Kiểm tra `./allure-results/` không rỗng
 - `npm run allure:generate` → `npm run allure:open`
 
+#### `create-branch`
+- Skill: `git-workflow`
+- Có issue key → `git checkout -b feature/<ISSUE-KEY>`; không có → hỏi description → `feature/<description>`
+- Luôn `git status` trước, không switch branch nếu có uncommitted changes chưa xác nhận
+
+#### `commit`
+- Skill: `git-workflow`
+- Redmine ID: input trực tiếp → detect từ branch hiện tại → không có
+- Stage file theo tên cụ thể; commit qua heredoc, không `--no-verify`/`--amend`
+
 ---
 
 ## Rules
@@ -189,6 +317,7 @@ Rule (`.mdc`) là convention áp dụng tự động khi AI làm việc với fi
 |------|------|-------|----------------|
 | **AI Automation Test** | `.claude/rules/ai-automation-test.mdc` | `tests/e2e/**/*.ts` | Cấu trúc Page Object, test file; map action/assertion; locator priority; tag; đa ngôn ngữ (JP) |
 | **Test Data Convention** | `.claude/rules/test-data-convention.mdc` | `tests/**/*.ts` | Dữ liệu test tập trung tại `tests/data/test.data.ts`; env vars; không hardcode credential |
+| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.mdc` | `docs/scenarios/**/*.md`, `docs/requirements/**/*.md` | Format `docs/requirements/<ISSUE-KEY>.md`; traceability comment + `TC-<ISSUE-KEY>-NNN` + mismatch callout trong scenario; quy tắc git/Redmine access read-only |
 
 ### `ai-automation-test.mdc` — điểm chính
 
@@ -198,6 +327,15 @@ Rule (`.mdc`) là convention áp dụng tự động khi AI làm việc với fi
 - **Dynamic content:** `waitForElement` 5–10s trước khi tương tác
 - **Assertion:** dùng đúng text hiển thị (kể cả tiếng Nhật)
 - **Page mới:** cập nhật `codecept.conf.ts` + `steps.d.ts`
+
+### `requirement-scenario-convention.mdc` — điểm chính
+
+- `docs/requirements/<ISSUE-KEY>.md`: tên file = issue key, thứ tự section cố định, không tự chế AC
+- `docs/scenarios/*.md` (nguồn Redmine): dòng đầu `<!-- Source: Redmine ... -->`, ID `TC-<ISSUE-KEY>-NNN`
+- Mismatch: `> ⚠️ Implementation mismatch: ...` ngay dưới Test Case liên quan, không gộp vào Expected Result
+- Diff chưa resolve: đánh dấu `<!-- Source diff: not resolved ... -->`
+- Git: chỉ clone/checkout vào `.fe-source/`, diff luôn `--stat` trước, filter theo `src/pages|views|router|components|app`
+- Redmine: chỉ dùng tool read-only (`getIssue`, `search`, `getWikiPage(s)`), không tự tải attachment trừ khi thật cần
 
 ### `test-data-convention.mdc` — điểm chính
 
@@ -213,22 +351,30 @@ Rule (`.mdc`) là convention áp dụng tự động khi AI làm việc với fi
 ```
 .claude/
 ├── agents/
-│   └── automation-test-spec.md    # Agent sinh test spec
+│   └── automation-test-spec.md               # Agent sinh test spec
 ├── commands/
-│   ├── generate.md                # Full flow
-│   ├── generate-spec.md           # Chỉ sinh code
-│   ├── generate-test-scenario.md  # CSV → scenario
-│   ├── run-test.md                # Chạy test
-│   ├── fix-rerun.md               # Sửa + chạy lại
-│   └── report.md                  # Allure report
+│   ├── generate.md                           # Full flow
+│   ├── generate-spec.md                      # Chỉ sinh code
+│   ├── generate-test-scenario.md             # CSV → scenario
+│   ├── generate-scenario-from-requirement.md # Redmine + FE source → scenario
+│   ├── run-test.md                           # Chạy test
+│   ├── fix-rerun.md                          # Sửa + chạy lại
+│   ├── report.md                             # Allure report
+│   ├── create-branch.md                      # Tạo branch feature/<ISSUE-KEY>
+│   └── commit.md                             # Commit feat(<ISSUE-KEY>): ...
 ├── rules/
-│   ├── ai-automation-test.mdc     # Convention E2E code
-│   └── test-data-convention.mdc   # Convention test data
+│   ├── ai-automation-test.mdc                # Convention E2E code
+│   ├── requirement-scenario-convention.mdc   # Convention scenario/requirement từ Redmine
+│   └── test-data-convention.mdc              # Convention test data
 └── skills/
     ├── ai-test-generation/
     ├── auth-setup/
     ├── csv-to-test-scenario/
-    └── html-to-selectors/
+    ├── html-to-selectors/
+    ├── redmine-requirement-reader/
+    ├── pull-project-source/
+    ├── requirement-to-test-scenario/
+    └── git-workflow/
 
 .agents/
 └── skills/                        # Caveman skills (token optimization)
@@ -239,35 +385,58 @@ Rule (`.mdc`) là convention áp dụng tự động khi AI làm việc với fi
     ├── caveman-help/
     ├── caveman-review/
     └── caveman-stats/
+
+docs/
+├── AI-CONFIG.md                   # Tài liệu này — nguồn duy nhất
+├── test-scenario-template.md      # Template scenario
+├── requirements/                  # Sinh bởi redmine-requirement-reader (<ISSUE-KEY>.md)
+├── scenarios/                     # Sinh bởi cả 2 lối vào (CSV / Redmine) hoặc viết tay
+├── page-snapshots/                # HTML snapshot (tùy chọn)
+├── csv/, example.csv              # Ví dụ CSV input
+
+.mcp.json                          # Khai báo Redmine MCP server (env-var only, không chứa key thật)
+.fe-source/                        # Cache clone FE repo (gitignored, do pull-project-source quản lý)
 ```
 
 ---
 
-## Workflow gợi ý
+## Page Snapshot (HTML)
 
-### Từ CSV đến test chạy pass
+`docs/page-snapshots/` lưu HTML/DOM snapshot của các trang để AI map chính xác element → selector khi sinh automation code (skill `html-to-selectors`). Tùy chọn — không bắt buộc nếu QC mô tả element rõ ràng trong scenario, hoặc nếu `requirement-to-test-scenario` đã đọc được đủ thông tin từ FE source.
 
-1. `Generate Test Scenario` — chuyển `docs/csv/*.csv` → `docs/scenarios/*.md`
-2. (Tùy chọn) Thêm HTML snapshot vào `docs/page-snapshots/`
-3. `Generate` hoặc `Generate Spec` — sinh Page Object + test
-4. `Run Test` — verify
-5. Nếu fail → `Fix Rerun`
-6. `Report` — xem Allure
+**Cách lấy HTML:**
 
-### Chỉ cập nhật code test
+1. Mở trang cần test trên trình duyệt → F12 → Elements → chuột phải vào form/container chính → Copy → Copy outerHTML
+2. Lưu file: `docs/page-snapshots/<tên-trang>.html` (ví dụ: `login.html`, `quick-resume.html`)
+3. Khi gửi prompt cho AI: chỉ đường dẫn file hoặc dán nội dung vào chat
 
-1. Sửa scenario hoặc paste vào chat
-2. `Generate Spec`
-3. `Run Test`
+**Lưu ý:** chỉ lưu HTML cần thiết (form, phần chính), tránh file quá lớn; cập nhật snapshot khi UI thay đổi.
 
 ---
 
-## Tham chiếu liên quan
+## Lưu ý
+
+- **Thay đổi selector:** UI đổi có thể làm hỏng selector; QC cần verify kỹ
+- **Nội dung động:** Element load chậm cần `waitForElement`; rule AI đã cover trường hợp này
+- **Đa ngôn ngữ:** App hỗ trợ tiếng Nhật; dùng đúng text hiển thị trong assertion
+- **Mismatch requirement-vs-code:** chỉ là cảnh báo heuristic (text match, không phải AST) — luôn cần người xác nhận, không phải kết luận cuối cùng
+- **`.mcp.json` (Redmine):** teammate chưa có `REDMINE_API_KEY` vẫn mở project bình thường, chỉ không dùng được command `Generate Scenario from Requirement`
+
+---
+
+## Tham chiếu
 
 | Tài liệu | Mô tả |
 |----------|--------|
-| [AI-WORKFLOW.md](AI-WORKFLOW.md) | Workflow 3 bước QC ↔ AI |
 | [test-scenario-template.md](test-scenario-template.md) | Template viết scenario |
-| [scenario-template.yaml](scenario-template.yaml) | Template YAML (alternative) |
+| [scenarios/](scenarios/) | Ví dụ scenario đã sinh (CSV và Redmine) |
+| [requirements/](requirements/) | Ví dụ requirement summary sinh từ Redmine |
 | [page-snapshots/](page-snapshots/) | HTML snapshot cho selector mapping |
 | [README.md](../README.md) | Cài đặt dự án và chạy test |
+
+### Thay đổi so với trước
+
+Tài liệu này gộp và thay thế:
+- `docs/AI-WORKFLOW.md` (đã xoá) — nội dung 3 bước workflow đã chuyển vào [Quy trình sử dụng](#quy-trình-sử-dụng)
+- `docs/README.md` (đã xoá) — hướng dẫn page snapshot đã chuyển vào [Page Snapshot (HTML)](#page-snapshot-html)
+- `docs/scenario-template.yaml` (đã xoá) — định dạng YAML thay thế chưa từng được skill/command nào dùng tới, không còn giá trị giữ lại

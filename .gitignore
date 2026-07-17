@@ -5,4 +5,5 @@ dist/
 .DS_Store
 *.log
 allure-results/
-allure-report/ 
+allure-report/
+.fe-source/

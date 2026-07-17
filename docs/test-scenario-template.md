@@ -47,6 +47,6 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 ---
 
 **Tham chiếu thêm:**
-- Format YAML: `docs/scenario-template.yaml`
 - Ví dụ scenario: `docs/scenarios/*.md`
 - Convention sinh code: `.claude/rules/ai-automation-test.mdc`
+- Tài liệu tổng hợp workflow: `docs/AI-CONFIG.md`

@@ -93,6 +93,17 @@ TEST_USER_USERNAME=
 npm run generate:def
 ```
 
+### 8. Cấu hình Redmine MCP (tùy chọn — cần cho `Generate Scenario from Requirement`)
+
+Command `Generate Scenario from Requirement` (sinh scenario từ issue Redmine + FE source) cần Redmine MCP server đã khai báo tại `.mcp.json` đọc credential từ `.env`:
+
+```env
+REDMINE_URL=https://redmine.example.com/
+REDMINE_API_KEY=
+```
+
+Không có credential, Claude Code vẫn mở project được nhưng MCP server `redmine` sẽ không kết nối — chỉ ảnh hưởng command này, không ảnh hưởng luồng CSV/manual scenario hiện có.
+
 ### Tóm tắt nhanh
 
 ```bash
@@ -121,7 +132,7 @@ npm run generate:def
 ```
 ├── config/                 # File cấu hình
 ├── docs/                   # Tài liệu
-│   ├── AI-WORKFLOW.md     # Quy trình AI cho automation test
+│   ├── AI-CONFIG.md       # Tài liệu tổng hợp: workflow + agents/skills/commands/rules
 │   ├── test-scenario-template.md  # Template viết scenario
 │   └── page-snapshots/    # HTML snapshot (tùy chọn)
 ├── tests/
@@ -239,18 +250,13 @@ Scenario('Login with valid credentials @api', async ({ I }) => {
 
 ## Quy trình test hỗ trợ AI
 
-Dự án hỗ trợ workflow AI để tăng tốc viết automation test:
+Dự án hỗ trợ workflow AI để tăng tốc viết automation test, có scenario theo 1 trong 2 cách rồi sinh code:
 
-1. **QC viết test scenario** — Mô tả Pre-condition, Steps, Expected result (không cần selector)
+1. **Có Test Scenario** — viết tay, chuyển từ CSV, hoặc sinh từ Redmine issue + FE source (`Generate Scenario from Requirement`)
 2. **AI sinh automation code** — Đọc scenario, map element → selector, sinh Page Object + test file
 3. **QC verify** — Review logic, kiểm tra selector, chạy test
 
-Xem chi tiết:
-
-- [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md) — quy trình QC ↔ AI (3 bước)
-- [docs/AI-CONFIG.md](docs/AI-CONFIG.md) — agents, skills, commands, rules
-- Template scenario: [docs/test-scenario-template.md](docs/test-scenario-template.md)
-- Page snapshots (tùy chọn): [docs/page-snapshots/](docs/page-snapshots/)
+Xem chi tiết: [docs/AI-CONFIG.md](docs/AI-CONFIG.md) — tài liệu tổng hợp workflow + agents/skills/commands/rules. Template scenario: [docs/test-scenario-template.md](docs/test-scenario-template.md).
 
 ## License
 
