@@ -15,15 +15,18 @@ Extract element → selector mapping from HTML for Page Object generation.
 
 ## Selector Priority
 
-1. `[data-testid="..."]` — most stable
-2. `#id` — stable if unique
+Use the highest-priority selector actually present on the element — don't wait for `data-testid`, it's rare in real HTML; `#id`/`[name]` are the common case.
+
+1. `[data-testid="..."]` — most stable, but rarely present — treat as bonus, not default
+2. `#id` — stable if unique — most common pick in practice
 3. `[name="..."]` — good for form inputs
 4. `label[for="..."]` — checkbox/radio labels
 5. `//xpath` — last resort
 
 ## Process
 
-1. Read HTML (file path or pasted snippet)
+0. **Clean first.** Apply skill `clean-html-snapshot` (`scripts/clean-html-snapshot.js`) to the HTML — file path or pasted snippet — stripping script/style/comments/head/hidden elements/svg internals before analysis. Keeps prompt context small; never removes attributes or structure this skill needs.
+1. Read the cleaned HTML (file path or pasted snippet)
 2. Identify interactive elements: `input`, `button`, `select`, `textarea`, `a`, `label`
 3. For each element: pick best selector per priority above
 4. Output mapping table

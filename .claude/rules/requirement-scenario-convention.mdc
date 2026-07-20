@@ -1,6 +1,6 @@
 ---
 description: Convention for scenarios/requirements generated from Redmine + FE source (pull-project-source, redmine-requirement-reader, requirement-to-test-scenario skills). Applies when writing/updating docs/scenarios or docs/requirements files.
-globs: "docs/scenarios/**/*.md, docs/requirements/**/*.md"
+globs: "docs/scenarios/**/*.md, docs/requirements/**/requirement.md"
 alwaysApply: false
 ---
 
@@ -11,9 +11,9 @@ Rules for output produced by the Redmine/git-based scenario pipeline
 point byte-shape-compatible with the existing CSV/manual pipeline so
 `generate-spec`/`generate` need zero changes.
 
-## `docs/requirements/<ISSUE-KEY>.md`
+## `docs/requirements/<ISSUE-KEY>/requirement.md`
 
-- Filename is the exact Redmine issue key (e.g. `HAIJ-123.md`), no feature name, no free text.
+- Folder is the exact Redmine issue key (e.g. `docs/requirements/HAIJ-123/`), file inside is always named `requirement.md` — no feature name, no free text.
 - Fixed section order: `## Description` → `## Acceptance Criteria` → `## Attachments` → `## History Notes`. Do not reorder, do not add sections.
 - Acceptance Criteria: if there is no dedicated custom field, write literally `"No explicit AC field — derived from Description"` — never fabricate bullet points that aren't grounded in Redmine content.
 - Attachments are listed by name/type only. Do not paste downloaded attachment content into this file.
@@ -31,7 +31,7 @@ point byte-shape-compatible with the existing CSV/manual pipeline so
 - If the source diff could not be resolved (`diffResolved: false` from `pull-project-source`), the file must carry:
   `<!-- Source diff: not resolved — requirement-only, lower confidence -->`
   immediately below the `Source:` comment line — never silently presented as fully code-grounded.
-- No selectors, no automation code, no invented edge/negative cases in this file — those belong to `ai-test-generation` (downstream) and Coverage Checker (Phase 2, not yet built), respectively.
+- No selectors, no automation code, no invented edge/negative cases in this file — those belong to agent `automation-test-spec` (downstream) and Coverage Checker (Phase 2, not yet built), respectively.
 
 ## Git / source access (`pull-project-source`)
 

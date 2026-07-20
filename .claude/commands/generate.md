@@ -26,7 +26,7 @@ Use when you want a single command to do everything. To run each step separately
 
 ### Step 1: Generate test spec
 
-- Execute the **generate-spec** command content: read scenario, use agent `automation-test-spec` and skill `ai-test-generation`, create/update Page Object and test file, update `codecept.conf.ts` and `steps.d.ts` if new page.
+- Execute the **generate-spec** command content: read scenario, use agent `automation-test-spec`, create/update Page Object and test file, update `codecept.conf.ts` and `steps.d.ts` if new page.
 - Output a short summary: which scenario was covered and which files were created or modified.
 
 ### Step 2: Run test spec

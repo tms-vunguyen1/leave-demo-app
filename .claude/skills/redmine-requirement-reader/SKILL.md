@@ -27,7 +27,7 @@ that other skills (`requirement-to-test-scenario`) can consume.
 
 ## Output Format
 
-Save to `docs/requirements/<ISSUE-KEY>.md`:
+Save to `docs/requirements/<ISSUE-KEY>/requirement.md`:
 
 ```markdown
 # Requirement: <ISSUE-KEY> — <Title>

@@ -18,7 +18,7 @@ the scenario so QC can review before any code is generated.
 
 ## AI tasks (execute in order)
 
-1. **Fetch requirement** — run skill `redmine-requirement-reader` on the issue key → `docs/requirements/<ISSUE-KEY>.md`.
+1. **Fetch requirement** — run skill `redmine-requirement-reader` on the issue key → `docs/requirements/<ISSUE-KEY>/requirement.md`.
 2. **Pull source** — run skill `pull-project-source` with the repo URL/branch → working dir, framework, changed-file list, `diffResolved` flag.
 3. **Generate scenario** — run skill `requirement-to-test-scenario` with the outputs of steps 1 and 2 → `docs/scenarios/<feature>.md`.
 4. **Report to QC**: issue key, framework detected, changed files considered, scenario file(s) written, any mismatch warnings, whether the diff was resolved.
@@ -27,7 +27,7 @@ This command does **not** auto-chain into `generate-spec`/`generate`. Requiremen
 
 ## Output
 
-- `docs/requirements/<ISSUE-KEY>.md` — requirement summary (intermediate artifact, kept for traceability).
+- `docs/requirements/<ISSUE-KEY>/requirement.md` — requirement summary (intermediate artifact, kept for traceability).
 - `docs/scenarios/<feature>.md` — same template shape as any other scenario source:
   - `## Feature: ...`
   - `## Page: ...`

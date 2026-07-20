@@ -41,7 +41,7 @@ Write the result in the exact template structure from `docs/test-scenario-templa
 - `**Steps:** 1. ... 2. ...`
 - `**Expected Result:** - ...`
 
-Add one traceability comment right after the Feature heading (additive metadata only — does not change the fields `ai-test-generation`/`generate-spec` already parse):
+Add one traceability comment right after the Feature heading (additive metadata only — does not change the fields `generate-spec`/agent `automation-test-spec` already parse):
 
 `<!-- Source: Redmine <ISSUE-KEY>, FE repo @ <branch>/<short-sha> -->`
 

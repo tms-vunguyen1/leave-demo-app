@@ -18,7 +18,7 @@ Only **create/update** Page Object and test file from scenario. Does not run tes
 ## AI tasks
 
 - Read the test scenario (Pre-condition, Steps, Expected). If user has not provided it → ask for the file path or pasted content.
-- Apply **agent** `automation-test-spec` and **skill** `ai-test-generation`: read `.claude/rules/ai-automation-test.mdc`, `docs/test-scenario-template.md`; if HTML is available use `docs/page-snapshots/`.
+- Apply **agent** `automation-test-spec`: read `.claude/rules/ai-automation-test.mdc`, `docs/test-scenario-template.md`; if HTML is available use `docs/page-snapshots/`.
 - Create or update:
   - Page Object in `tests/e2e/pages/`
   - Test file in `tests/e2e/features/<feature>/<feature>_test.ts`
