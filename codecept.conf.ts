@@ -17,6 +17,10 @@ export const config = {
   helpers: {
     Playwright: {
       url: process.env.WEBSITE_URL || 'http://localhost:3000',
+      basicAuth:
+        process.env.BASIC_AUTH_USERNAME && process.env.BASIC_AUTH_PASSWORD
+          ? { username: process.env.BASIC_AUTH_USERNAME, password: process.env.BASIC_AUTH_PASSWORD }
+          : undefined,
       browser: 'chromium',
       waitForNavigation: 'domcontentloaded',
       waitForTimeout: 5000,
