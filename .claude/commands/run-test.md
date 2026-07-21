@@ -18,6 +18,7 @@ Only **run** tests (single file, by tag, or all). Does not generate spec or auto
 
 - Run `bash enviroment.sh` first.
   - If the file is missing or the command fails (e.g. fresh clone without nvm set up), fall back manually: `nvm use v20` then `npx playwright install --with-deps`, and report the fallback to the user instead of silently continuing.
+- If tests were just generated or modified, suggest running **validate-spec** first when lint/type errors are suspected.
 - Determine run scope:
   - **Single file:** `npx codeceptjs run tests/e2e/features/<feature>/<feature>_test.ts`
   - **By tag:** `npm run test:tag @<tag_name>` (e.g. `@smoke`)

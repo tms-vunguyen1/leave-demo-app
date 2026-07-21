@@ -70,7 +70,7 @@ Nếu lệnh `rtk` chưa nhận sau khi cài, chạy `source ~/.zshrc` hoặc m�
 
 ### 6. Cấu hình môi trường
 
-Cách khuyến nghị: mở Claude Code, chạy lệnh `Setup Project` (`.claude/commands/setup-project.md`) — trả lời vài câu hỏi nhóm sẵn (định danh dự án, URL, auth flow...), AI sẽ tự điền `.env`, wire auth helper, dọn boilerplate placeholder, sau khi bạn xác nhận preview.
+Cách khuyến nghị: mở Claude Code, chạy lệnh **Init Project** (`.claude/commands/init-project.md`) — trả lời vài câu hỏi nhóm sẵn (định danh dự án, URL, auth flow...), AI sẽ tự điền `project.config.yaml`, `.env`, wire auth helper, dọn boilerplate placeholder, sau khi bạn xác nhận preview.
 
 Cách thủ công (nếu không dùng Claude Code):
 

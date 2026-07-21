@@ -2,8 +2,11 @@ import { setCommonPlugins } from '@codeceptjs/configure';
 import * as dotenv from 'dotenv';
 import { devices } from 'playwright';
 
-// Load environment variables
+import { applyConfigToEnv } from './config/loadProjectConfig';
+
+// Load environment variables (.env overrides project.config.yaml)
 dotenv.config();
+applyConfigToEnv();
 
 // setHeadlessWhen(process.env.HEADLESS === 'true');
 
@@ -54,6 +57,9 @@ export const config = {
     },
     AuthHelper: {
       require: './tests/helpers/auth.helper.ts',
+    },
+    VisualHelper: {
+      require: './tests/helpers/visual.helper.ts',
     },
   },
   include: {

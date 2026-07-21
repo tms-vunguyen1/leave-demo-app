@@ -24,11 +24,15 @@ Only **create/update** Page Object and test file from scenario. Does not run tes
   - Test file in `tests/e2e/features/<feature>/<feature>_test.ts`
 - For new pages: update `codecept.conf.ts` and `steps.d.ts`.
 - Output a short summary: which scenario was covered and which files were created or modified.
+- Suggest **check-coverage** to verify scenario ↔ test mapping.
 
 ---
 
 ## Related commands
 
+- **review-scenario** — Review scenario before generating (recommended for Redmine/CSV output).
+- **check-coverage** — Verify automation covers scenario after generation.
+- **validate-spec** — Lint + typecheck before running.
 - **run-test** — Run tests after generating.
 - **fix-rerun** — Fix code and rerun when tests fail.
 - **generate** — Full flow: generate → run → fix-rerun (if fail).

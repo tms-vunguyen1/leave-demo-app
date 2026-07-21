@@ -1,4 +1,4 @@
-# Setup Project
+# Init Project
 
 Interview QC and configure this base template for a specific project by following `@.claude/skills/setup-project/SKILL.md`.
 
@@ -9,7 +9,7 @@ Interview QC and configure this base template for a specific project by followin
 
 ## How to use
 
-1. Run this command from the Command Palette: `Setup Project`.
+1. Run this command from the Command Palette: **Init Project** (file: `.claude/commands/init-project.md`).
 2. Answer the grouped questions (project identity, environment/URL, auth flow, conventions, workflow preference, Redmine/MCP).
 3. Review the preview of file changes and confirm before anything is written.
 

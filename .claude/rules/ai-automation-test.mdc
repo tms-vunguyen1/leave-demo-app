@@ -81,7 +81,23 @@ Scenario('TC-XXX-001: Test case name', async ({ I }) => {
 }).tag('@tagName');
 ```
 
-- **Traceability:** Prefer scenario ID in title (e.g. `TC-AUTH-001: Login with invalid password`) and tag (e.g. `.tag('@login')`) for linking to test management (TestRail, Jira).
+- **Traceability:** Prefer scenario ID in title (e.g. `TC-AUTH-001: Login with invalid password`) and tag (e.g. `.tag('@login')`). Apply skill `test-management-sync` — add `@TC-<ID>` tag when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
+
+## Visual regression
+
+When scenario says "verify UI", "check layout", or "visual check":
+
+1. Tag scenario: `.tag('@visual')`
+2. Call `page.captureVisualCheckpoint('feature-step-name')` or `I.captureVisualCheckpoint('name')`
+3. First run: save approved baseline to `tests/visual/baselines/<name>.png`
+4. Set `VISUAL_COMPARE=true` in `.env` for size-based diff guard (full pixel diff: integrate Percy/Applitools later)
+
+```typescript
+Scenario('TC-UI-001: Dashboard layout', async () => {
+  page.goto();
+  await page.captureVisualCheckpoint('dashboard-default');
+}).tag('@visual');
+```
 
 ## New Page
 
@@ -92,7 +108,3 @@ When creating a new page, update:
 ## Multi-language
 
 App supports Japanese. Use exact displayed text in assertions (e.g. `'ログインできませんでした'`).
-
-## Visual / UI verification
-
-When scenario says "verify UI", "check layout", or "visual check", suggest `I.saveScreenshot('name')` and note that visual diff tools (e.g. Percy, Playwright screenshot comparison) can be adopted later.

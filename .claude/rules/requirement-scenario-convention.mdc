@@ -1,5 +1,5 @@
 ---
-description: Convention for scenarios/requirements generated from Redmine + FE source (pull-project-source, redmine-requirement-reader, requirement-to-test-scenario skills). Applies when writing/updating docs/scenarios or docs/requirements files.
+description: Convention for scenarios/requirements generated from Redmine + app source (pull-project-source, redmine-requirement-reader, requirement-to-test-scenario skills). Applies when writing/updating docs/scenarios or docs/requirements files.
 globs: "docs/scenarios/**/*.md, docs/requirements/**/requirement.md"
 alwaysApply: false
 ---
@@ -23,7 +23,7 @@ point byte-shape-compatible with the existing CSV/manual pipeline so
 
 - Must still match `docs/test-scenario-template.md` exactly: `## Feature` → `## Page` → `### Test Case` → `**Pre-condition:**` → `**Steps:**` → `**Expected Result:**`. No new top-level sections.
 - First line of the file (right after any front content, before `## Feature`) must be the traceability comment:
-  `<!-- Source: Redmine <ISSUE-KEY>, FE repo @ <branch>/<short-sha> -->`
+  `<!-- Source: Redmine <ISSUE-KEY>, app repo <repo-key> @ <branch>/<short-sha> -->`
   This is the only allowed deviation from the plain template — it's an HTML comment, invisible to downstream markdown parsing, never a heading or bullet.
 - Test Case ID format: `TC-<ISSUE-KEY>-NNN` (NNN zero-padded 3 digits, sequential per file) — distinguishes Redmine-sourced cases from CSV-sourced `TC-NNN` at a glance.
 - `⚠️ Implementation mismatch` callouts (from `requirement-to-test-scenario`) go as a blockquote line directly under the relevant `### Test Case`, never merged into `**Expected Result:**` and never silently dropped:
@@ -31,13 +31,13 @@ point byte-shape-compatible with the existing CSV/manual pipeline so
 - If the source diff could not be resolved (`diffResolved: false` from `pull-project-source`), the file must carry:
   `<!-- Source diff: not resolved — requirement-only, lower confidence -->`
   immediately below the `Source:` comment line — never silently presented as fully code-grounded.
-- No selectors, no automation code, no invented edge/negative cases in this file — those belong to agent `automation-test-spec` (downstream) and Coverage Checker (Phase 2, not yet built), respectively.
+- No selectors, no automation code, no invented edge/negative cases unless grounded in AC or source (Phase 2) — those belong to agent `automation-test-spec` (downstream)
 
 ## Git / source access (`pull-project-source`)
 
-- FE repo clone cache lives only at `.fe-source/<repo-name>/` (gitignored) — never clone into any other path in this QA repo, never commit anything under `.fe-source/`.
-- Use `rtk git -C .fe-source/<repo-name> ...` for `fetch`/`pull`/`diff`/`log`/`branch`; use raw `git clone`/`git -C ... checkout` only for the two operations `rtk git` doesn't support.
-- Diff reads are always `--stat` first, then filtered to `src/pages|views|router|components|app` — never a full unfiltered diff, never a whole-repo read.
+- App-under-test clone cache lives only at `.app-under-test/<repo-key>/` (gitignored) — one folder per repo key from `project.config.yaml` → `appsUnderTest.repos`; never clone into any other path in this QA repo, never commit anything under `.app-under-test/`.
+- Use `rtk git -C .app-under-test/<repo-key> ...` for `fetch`/`pull`/`diff`/`log`/`branch` (fallback raw `git` when RTK not installed); use raw `git clone`/`git -C ... checkout` only for the two operations `rtk git` doesn't support.
+- Diff reads are always `--stat` first, then filtered per-repo via `pathFilters` — never a full unfiltered diff, never a whole-repo read.
 
 ## Redmine access (`redmine-requirement-reader`)
 

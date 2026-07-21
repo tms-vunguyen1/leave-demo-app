@@ -36,6 +36,14 @@ export class BasePage {
   }
 
   /**
+   * Visual regression checkpoint — saves to output/visual/; compare with tests/visual/baselines/.
+   * Tag test with @visual. Set VISUAL_COMPARE=true to enable size-based diff check.
+   */
+  async captureVisualCheckpoint(name: string) {
+    this.I.captureVisualCheckpoint(name);
+  }
+
+  /**
    * Take screenshot of current page
    */
   async screenshot(name: string) {
