@@ -39,10 +39,12 @@ install_node() {
 
   nvm alias default "$NODE_VERSION" >/dev/null
   nvm use "$NODE_VERSION" >/dev/null
+  
 }
 
 install_nvm
 load_nvm
 install_node
+npm i --save-dev @dotenvx/dotenvx
 
 echo "Done: node $(node -v), npm $(npm -v)"

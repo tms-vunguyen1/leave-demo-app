@@ -2,8 +2,8 @@
 # Updated by Init Project command (skill: setup-project).
 
 project:
-  name: "Automation Testing Base Template"
-  redminePrefix: ""
+  name: "Ha Refund Payment Workflow"
+  redminePrefix: "ha-payment"
   uiLanguage: ja
 
 # Apps under test — local clones cached at .app-under-test/<repo-key>/
@@ -12,7 +12,7 @@ appsUnderTest:
   default: web
   repos:
     web:
-      url: ""
+      url: "https://github.com/hinodelabo/ha-payment-workflow"
       defaultBranch: main
       diffBaseBranch: main
       pathFilters:
@@ -46,6 +46,6 @@ testManagement:
   linkTagToCaseId: true # add @TC-XXX tag on generated tests
 
 workflow:
-  primaryScenarioSource: csv # csv | redmine
+  primaryScenarioSource: redmine # csv | redmine
   preferFullGenerateFlow: false
   usePageSnapshots: false

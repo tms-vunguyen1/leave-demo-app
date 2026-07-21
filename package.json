@@ -41,6 +41,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@dotenvx/dotenvx": "^2.15.1",
     "@types/chai": "^5.0.1",
     "@types/node": "^20.17.29",
     "@typescript-eslint/eslint-plugin": "^8.26.0",
