@@ -111,8 +111,8 @@ Chạy trước khi làm bất kỳ scenario/test nào — sau khi clone base re
 **1b. Từ Redmine requirement + mã nguồn FE** (khi có issue key, không cần CSV)
 
 1. Chạy command **Generate Scenario from Requirement** với issue key (ví dụ `HAIJ-123`) + repo key/URL app (chỉ cần URL lần đầu cho mỗi repo — cache tại `.app-under-test/<repo-key>/`)
-2. AI chạy tuần tự 3 skill: `redmine-requirement-reader` (lấy requirement) → `pull-project-source` (clone/diff FE) → `requirement-to-test-scenario` (hợp nhất, sinh scenario)
-3. Kết quả: `docs/requirements/<ISSUE-KEY>/requirement.md` + `docs/scenarios/<feature>.md`, kèm cảnh báo `⚠️ Implementation mismatch` nếu requirement và code lệch nhau
+2. AI chạy tuần tự 3 skill: `redmine-requirement-reader` (lấy requirement) → `pull-project-source` (clone/diff FE) → `requirement-to-test-scenario` (draft AC-first từ requirement, code chỉ để xác nhận sau)
+3. Kết quả: `docs/requirements/<ISSUE-KEY>/requirement.md` + `docs/scenarios/<feature>.md` (mỗi case có confidence tag), kèm section `## ⚠️ Implementation Mismatches` cuối file nếu requirement và code lệch nhau
 4. Command **dừng lại ở đây** để QC rà soát — không tự chạy tiếp Bước 3
 
 **1c. QC viết tay** (khi cả hai cách trên không áp dụng được)
@@ -136,7 +136,7 @@ Khi khó xác định element hoặc trang mới:
 1. `npx playwright codegen <WEBSITE_URL>` để ghi lại thao tác trên trình duyệt
 2. Copy selector/locator từ recorder
 3. Dán vào scenario, hoặc lưu HTML vào `docs/page-snapshots/` (xem [Page Snapshot](#page-snapshot-html)) rồi chỉ đường dẫn cho AI
-4. AI dùng skill `html-to-selectors` (tự động dọn dẹp HTML trước khi phân tích) để map element → selector, sau đó agent `automation-test-spec` sinh Page Object + test file
+4. AI dùng skill `html-to-selectors` (bước 0 tự gọi `html-to-outline` để rút gọn HTML thành outline YAML trước khi phân tích) để map element → selector, sau đó agent `automation-test-spec` sinh Page Object + test file
 
 **Đầu ra mong đợi:**
 - Page Object mới/cập nhật (`tests/e2e/pages/`)
@@ -211,12 +211,13 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | Skill | File | Khi dùng |
 |-------|------|----------|
 | **csv-to-test-scenario** | `csv-to-test-scenario/SKILL.md` | Chuyển CSV export sang markdown scenario theo template |
-| **html-to-selectors** | `html-to-selectors/SKILL.md` | Parse HTML từ `docs/page-snapshots/` → bảng element → selector |
-| **clean-html-snapshot** | `clean-html-snapshot/SKILL.md` | Lược bớt script/style/comment/head/phần tử ẩn/svg internals khỏi HTML snapshot (dùng `scripts/clean-html-snapshot.js`), tự động chạy ở bước 0 của `html-to-selectors` |
+| **html-to-selectors** | `html-to-selectors/SKILL.md` | Parse outline (từ `html-to-outline`) của HTML `docs/page-snapshots/` → bảng element → selector |
+| **html-to-outline** | `html-to-outline/SKILL.md` | Rút gọn HTML snapshot thành outline YAML chỉ gồm element tương tác/label/table + attribute cần cho selector (dùng `scripts/html-to-outline.js`); phần tử ẩn được gắn `hidden: true`, không xoá |
+| **clean-html-snapshot** | `clean-html-snapshot/SKILL.md` | Lược bớt script/style/comment/head/svg internals khỏi HTML snapshot trước khi commit (dùng `scripts/clean-html-snapshot.js`) — không dùng bởi `html-to-selectors` nữa |
 | **auth-setup** | `auth-setup/SKILL.md` | Điều kiện tiên quyết đăng nhập: `I.loginViaAPI()` + `I.setAuthCookies()` |
 | **redmine-requirement-reader** | `redmine-requirement-reader/SKILL.md` | Lấy issue Redmine (Title/Description/AC/Attachment/Comment/History) qua MCP, tóm tắt thành yêu cầu nghiệp vụ |
 | **pull-project-source** | `pull-project-source/SKILL.md` | Clone/pull app repo đang test, checkout branch theo issue, nhận diện framework, git diff có phạm vi (hỗ trợ đa repo qua `appsUnderTest.repos`) |
-| **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario từ Requirement + mã nguồn FE (không dùng HTML); kèm cảnh báo lệch requirement-so-với-code |
+| **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario AC-first từ Requirement, sau đó mới đọc mã nguồn FE để xác nhận (không dùng HTML); mỗi case có confidence tag, mismatch gom section riêng cuối file |
 | **git-workflow** | `git-workflow/SKILL.md` | Quy ước branch (`feature/<ISSUE-KEY>`) và commit (`feat(<ISSUE-KEY>): ...`) khi làm việc gắn issue Redmine |
 | **setup-project** | `setup-project/SKILL.md` | Phỏng vấn QC để cấu hình base template cho từng dự án |
 | **test-management-sync** | `test-management-sync/SKILL.md` | Quy ước liên kết test ↔ TestRail/Jira/Redmine qua case ID và tag |
@@ -229,13 +230,22 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Giữ nguyên tiếng Nhật; không sinh selector hay code automation
 
 **`html-to-selectors`**
-- Bước 0: tự động gọi `clean-html-snapshot` để dọn HTML trước khi phân tích
+- Bước 0: gọi `html-to-outline` để có outline YAML (thay vì đọc HTML trực tiếp)
+- Mỗi node outline map thẳng 1 dòng bảng: `tag/id/name/testid` đã có sẵn, `label` đã xác nhận
 - Thứ tự ưu tiên selector: `[data-testid]` > `#id` > `[name]` > `label[for]` > XPath — `data-testid` hiếm gặp thực tế, chỉ là điểm cộng, không đợi; `#id`/`[name]` mới là lựa chọn phổ biến
-- Đánh dấu `⚠️` khi chỉ còn XPath
+- Đánh dấu `⚠️` khi chỉ còn XPath; node có `hidden: true` → ghi chú "cần mở modal/tab trước" trong cột Notes
+
+**`html-to-outline`**
+- Dùng `scripts/html-to-outline.js` (cheerio + yaml) — chạy thẳng trên HTML gốc hoặc đã qua `clean-html-snapshot`, không bắt buộc phải clean trước
+- Chỉ giữ: input/select/textarea/button/a, heading/label rời, table (tối đa 20 rows) — cùng attribute cần cho selector (`id/name/data-testid/type/required/.../label`)
+- Bỏ hẳn `class`, `style` (không ẩn), `data-v-*`, div/span layout thuần (flatten, không giữ shell rỗng)
+- Phần tử ẩn (`display:none`/`[hidden]`/`[aria-hidden="true"]`, kể cả kế thừa từ ancestor) → gắn `hidden: true`, **không xoá** — tránh mất field trong modal/tab đóng
+- **Lưu + cache:** input từ `docs/page-snapshots/<page>.html` → tự lưu outline tại `docs/page-outlines/<page>.yaml` (commit song song, versioned); nếu file yaml đã có và mới hơn html nguồn → trả thẳng cache, không parse lại; input ad-hoc (path khác, stdin/snippet) chỉ in ra stdout, không lưu file
 
 **`clean-html-snapshot`**
 - Dùng `scripts/clean-html-snapshot.js` (cheerio) — `npm run clean:html -- <file>` hoặc pipe qua stdin cho snippet dán trực tiếp
-- Loại bỏ: `<script>`, `<style>`, comment, `<head>/<meta>/<link>`, nội dung con của `<svg>`, phần tử ẩn (`display:none`, `[hidden]`, `[aria-hidden="true"]`)
+- Chỉ dùng khi cần lưu gọn HTML snapshot để commit; không còn là bước 0 của `html-to-selectors`
+- Loại bỏ: `<script>`, `<style>`, comment, `<head>/<meta>/<link>`, nội dung con của `<svg>` — **không xoá phần tử ẩn nữa** (bug cũ: xoá nguyên subtree hidden làm mất field, đã fix — giờ giữ nguyên, việc đánh dấu hidden chuyển sang `html-to-outline`)
 - Giữ nguyên cấu trúc/attribute còn lại và text (kể cả tiếng Nhật) — bảo toàn, không rút gọn thêm
 
 **`auth-setup`**
@@ -360,7 +370,7 @@ flowchart LR
 - Skill: `csv-to-test-scenario`
 - Template: `docs/test-scenario-template.md`
 - Ví dụ CSV: `docs/example.csv`, `docs/csv/sample-register.csv`
-- Ví dụ scenario: `docs/scenarios/register.md`
+- Ví dụ scenario: `docs/scenarios/sample-register.md`
 - Đầu ra: `docs/scenarios/<feature>.md`
 
 #### `generate-spec`
@@ -418,7 +428,7 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
 |------|------|-------|----------------|
 | **AI Automation Test** | `.claude/rules/ai-automation-test.mdc` | `tests/e2e/**/*.ts` | Cấu trúc Page Object, test file; map action/assertion; locator priority; tag; đa ngôn ngữ (JP) |
 | **Test Data Convention** | `.claude/rules/test-data-convention.mdc` | `tests/**/*.ts` | Dữ liệu test tập trung tại `tests/data/test.data.ts`; biến môi trường; không hardcode credential |
-| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.mdc` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + callout mismatch trong scenario; quy tắc git/Redmine chỉ đọc |
+| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.mdc` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + confidence tag mỗi Test Case + mismatch gom vào section riêng cuối file; quy tắc git/Redmine chỉ đọc |
 
 ### `ai-automation-test.mdc` — điểm chính
 
@@ -432,9 +442,11 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
 ### `requirement-scenario-convention.mdc` — điểm chính
 
 - `docs/requirements/<ISSUE-KEY>/requirement.md`: tên thư mục = issue key, tên file luôn là `requirement.md`, thứ tự section cố định, không tự chế AC
-- `docs/scenarios/*.md` (nguồn Redmine): dòng đầu `<!-- Source: Redmine ... -->`, ID `TC-<ISSUE-KEY>-NNN`
-- Mismatch: `> ⚠️ Implementation mismatch: ...` ngay dưới Test Case liên quan, không gộp vào Expected Result
-- Diff chưa giải quyết: đánh dấu `<!-- Source diff: not resolved ... -->`
+- `docs/scenarios/*.md` (nguồn Redmine): sinh **AC-first** (Phase 1 viết từ requirement, chưa đọc code) rồi mới đọc code để xác nhận (Phase 1.5) — code không bao giờ đổi lại Steps/Expected Result, chỉ nâng confidence tag
+- Mỗi Test Case gắn đúng 1 confidence tag trong `[...]` sau ID: `[AC]`, `[AC — needs source confirmation]`, `[AC+Code-confirmed]`, `[Code-inferred]` (Phase 2)
+- Dòng đầu `<!-- Source: Redmine ... -->`, ID `TC-<ISSUE-KEY>-NNN`
+- Mismatch: gom vào 1 section `## ⚠️ Implementation Mismatches` cuối file — `- TC-<ID>: requirement nói X, source (<file>) là Y`; không nhét inline dưới Test Case, không đổi Expected Result theo code
+- Diff chưa giải quyết: đánh dấu `<!-- Source diff: not resolved ... -->`, mọi Test Case giữ tag `[AC]`
 - Git: chỉ clone/checkout vào `.app-under-test/<repo-key>/`; đọc `appsUnderTest.repos` từ `project.config.yaml`; diff luôn `--stat` trước, lọc theo `pathFilters`; RTK tùy chọn (dự phòng `git` thuần)
 - Redmine: chỉ dùng tool chỉ đọc (`getIssue`, `search`, `getWikiPage(s)`), không tự tải attachment trừ khi thật cần
 
@@ -478,6 +490,7 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
     ├── auth-setup/
     ├── csv-to-test-scenario/
     ├── html-to-selectors/
+    ├── html-to-outline/
     ├── clean-html-snapshot/
     ├── redmine-requirement-reader/
     ├── pull-project-source/
@@ -500,15 +513,16 @@ tests/
 ├── helpers/auth/
 ├── helpers/visual.helper.ts       # Checkpoint visual (tag `@visual`)
 ├── visual/baselines/              # Baseline ảnh chụp màn hình đã duyệt
-├── e2e/pages/register.page.ts
-└── e2e/features/register/
+├── e2e/pages/sample-register.page.ts
+└── e2e/features/sample-register/
 
 docs/
 ├── AI-CONFIG.md
 ├── test-scenario-template.md
 ├── requirements/
-├── scenarios/                     # Ví dụ chuẩn: register.md
+├── scenarios/                     # Ví dụ chuẩn: sample-register.md
 ├── page-snapshots/
+├── page-outlines/                 # Outline YAML tự sinh từ page-snapshots/ (html-to-outline), commit song song
 └── csv/sample-register.csv
 
 .mcp.json                          # Redmine MCP (chỉ biến môi trường)
@@ -521,14 +535,16 @@ docs/
 
 `docs/page-snapshots/` lưu HTML/DOM snapshot của các trang để AI map chính xác element → selector khi sinh automation code (skill `html-to-selectors`). Tùy chọn — không bắt buộc nếu QC mô tả element rõ ràng trong scenario, hoặc nếu `requirement-to-test-scenario` đã đọc được đủ thông tin từ mã nguồn FE.
 
+Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<page>.html`, nó tự lưu outline YAML tại `docs/page-outlines/<page>.yaml` — commit file này song song với snapshot. Lần sau chạy lại cùng trang: nếu `.html` chưa đổi (theo mtime), script trả thẳng cache, không parse lại. Chỉ cần re-snapshot (ghi đè `.html`) khi UI đổi để buộc tính lại.
+
 **Cách lấy HTML:**
 
 1. Mở trang cần test trên trình duyệt → F12 → Elements → chuột phải vào form/container chính → Copy → Copy outerHTML
 2. Lưu file: `docs/page-snapshots/<tên-trang>.html` (ví dụ: `login.html`, `quick-resume.html`)
-3. (Khuyến nghị) Chạy `npm run clean:html -- docs/page-snapshots/<tên-trang>.html` (hoặc skill `clean-html-snapshot`) để lược bớt script/style/comment/phần tử ẩn, giảm dung lượng trước khi commit
+3. (Khuyến nghị) Chạy `npm run clean:html -- docs/page-snapshots/<tên-trang>.html` (hoặc skill `clean-html-snapshot`) để lược bớt script/style/comment, giảm dung lượng file commit (không xoá phần tử ẩn)
 4. Khi gửi prompt cho AI: chỉ đường dẫn file hoặc dán nội dung vào chat
 
-**Lưu ý:** chỉ lưu HTML cần thiết (form, phần chính), tránh file quá lớn; skill `html-to-selectors` đã tự động dọn dẹp HTML (bước 0) trước khi phân tích, nhưng nên chạy `clean:html` thủ công trước khi commit để file trong git nhẹ hơn; cập nhật snapshot khi UI thay đổi.
+**Lưu ý:** chỉ lưu HTML cần thiết (form, phần chính), tránh file quá lớn; skill `html-to-selectors` tự gọi `html-to-outline` (bước 0) để rút gọn thành outline trước khi phân tích — chạy trực tiếp trên HTML gốc, không cần `clean:html` trước; `clean:html` chỉ nên chạy thủ công nếu muốn file commit trong git nhẹ hơn; cập nhật snapshot khi UI thay đổi.
 
 ---
 
@@ -564,4 +580,5 @@ docs/
 | [scenarios/](scenarios/) | Ví dụ scenario đã sinh (CSV và Redmine) |
 | [requirements/](requirements/) | Ví dụ tóm tắt requirement sinh từ Redmine |
 | [page-snapshots/](page-snapshots/) | HTML snapshot để map selector |
+| [page-outlines/](page-outlines/) | Outline YAML tự sinh + cache từ page-snapshots/ (html-to-outline) |
 | [README.md](../README.md) | Cài đặt dự án và chạy test |

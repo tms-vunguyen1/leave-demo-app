@@ -1,17 +1,17 @@
 ---
 name: clean-html-snapshot
-description: Strip script/style/comments/hidden elements/svg internals/head metadata from an HTML page snapshot before it is used, using scripts/clean-html-snapshot.js (cheerio-based). Use right after saving a raw snapshot into docs/page-snapshots/, or on a pasted HTML snippet, to keep prompt context small without losing selector-relevant structure.
+description: Strip script/style/comments/svg internals/head metadata from an HTML page snapshot before it is committed, using scripts/clean-html-snapshot.js (cheerio-based). Use right after saving a raw snapshot into docs/page-snapshots/, or on a pasted HTML snippet, to keep the committed file small. Does not touch visibility — hidden elements are kept as-is.
 ---
 
 # Clean HTML Snapshot
 
-Shrink a raw HTML/DOM snapshot before it is committed or fed to other skills, without touching structure or attributes that `html-to-selectors` depends on.
+Shrink a raw HTML/DOM snapshot before it is committed, without touching structure, attributes, or visibility. For feeding a snapshot into selector/spec generation, use `html-to-outline` instead — it's cheaper and consumes raw or cleaned HTML equally well.
 
 ## When to Use
 
-- Right after saving a raw "Copy outerHTML" export into `docs/page-snapshots/<page>.html`, before committing it.
+- Right after saving a raw "Copy outerHTML" export into `docs/page-snapshots/<page>.html`, before committing it — keeps the committed file smaller for humans/diffs.
 - On a pasted HTML snippet in chat, before analyzing it, if it looks large.
-- Automatically invoked as Step 0 inside `html-to-selectors` — you normally don't need to call this yourself when using that skill.
+- **Not** used by `html-to-selectors` anymore — that skill consumes `html-to-outline` directly (see that skill), since a compact element outline is far cheaper to read than even-cleaned HTML.
 
 ## What Gets Removed
 
@@ -19,13 +19,13 @@ Shrink a raw HTML/DOM snapshot before it is committed or fed to other skills, wi
 - `<head>`, `<meta>`, `<link>` tags
 - HTML comments
 - Children of `<svg>` (icon internals — the `<svg>` tag itself and its attributes are kept)
-- Elements that are hidden: inline `style="display:none"`, `[hidden]`, `[aria-hidden="true"]`
 
 ## What Is Preserved
 
 - All remaining element structure (no divs/spans collapsed)
 - All attributes on kept elements (`data-testid`, `id`, `name`, `for`, etc.)
 - All text node content, including Japanese labels, exactly as-is
+- **Hidden elements are kept as-is** (previously this skill deleted any subtree matching `style="display:none"`/`[hidden]`/`[aria-hidden="true"]`, which silently dropped fields living inside closed modals/tabs/accordions — fixed; this skill no longer removes anything based on visibility). If you need hidden-state awareness downstream, use `html-to-outline`, which tags hidden nodes instead of deleting them.
 
 ## Process
 
@@ -45,5 +45,5 @@ Shrink a raw HTML/DOM snapshot before it is committed or fed to other skills, wi
 
 ## Notes
 
-- Conservative by design: only removes elements that can never carry a usable selector or meaningful assertion text. If a needed element seems to have disappeared, check whether it was hidden (`display:none`/`[hidden]`/`aria-hidden`) at snapshot time — that's expected for e.g. inactive modals/tabs; re-snapshot after making it visible if you need to select it.
+- Conservative by design: only removes markup that can never carry a usable selector or meaningful assertion text (script/style/head/comments/svg internals). Never removes elements based on visibility — nothing disappears just because it was hidden at snapshot time.
 - Does not minify or reformat whitespace; only removes the categories above.

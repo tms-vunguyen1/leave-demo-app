@@ -26,11 +26,13 @@ point byte-shape-compatible with the existing CSV/manual pipeline so
   `<!-- Source: Redmine <ISSUE-KEY>, app repo <repo-key> @ <branch>/<short-sha> -->`
   This is the only allowed deviation from the plain template — it's an HTML comment, invisible to downstream markdown parsing, never a heading or bullet.
 - Test Case ID format: `TC-<ISSUE-KEY>-NNN` (NNN zero-padded 3 digits, sequential per file) — distinguishes Redmine-sourced cases from CSV-sourced `TC-NNN` at a glance.
-- `⚠️ Implementation mismatch` callouts (from `requirement-to-test-scenario`) go as a blockquote line directly under the relevant `### Test Case`, never merged into `**Expected Result:**` and never silently dropped:
-  `> ⚠️ Implementation mismatch: requirement says X, source (<file>) shows Y — confirm intended behavior before automating.`
+- Each `### Test Case` title carries exactly one confidence bracket tag right after the ID, before the title text: `[AC]` (requirement-only, not yet/couldn't be source-confirmed), `[AC — needs source confirmation]`, `[AC+Code-confirmed]`, or `[Code-inferred]` (Phase 2 case that exists because of source behavior, not explicit AC) — plus a category bracket for Phase 2 (`[Negative]`, `[Permission]`, `[Boundary]`, etc). Never leave a Test Case untagged.
+- `⚠️ Implementation mismatch` findings (from `requirement-to-test-scenario`) never go inside a `### Test Case` block — they go as bullet lines in one `## ⚠️ Implementation Mismatches` section at the very end of the file, referencing the Test Case ID:
+  `- TC-<ISSUE-KEY>-NNN: requirement says X, source (<file>) shows Y — confirm intended behavior before automating.`
+  A Test Case's own `**Expected Result:**` always keeps the requirement's wording verbatim, even when a mismatch is reported for it. Omit the section entirely when there are no mismatches — never an empty heading.
 - If the source diff could not be resolved (`diffResolved: false` from `pull-project-source`), the file must carry:
   `<!-- Source diff: not resolved — requirement-only, lower confidence -->`
-  immediately below the `Source:` comment line — never silently presented as fully code-grounded.
+  immediately below the `Source:` comment line, and every Test Case in the file stays tagged `[AC]` — never silently presented as code-confirmed.
 - No selectors, no automation code, no invented edge/negative cases unless grounded in AC or source (Phase 2) — those belong to agent `automation-test-spec` (downstream)
 
 ## Git / source access (`pull-project-source`)

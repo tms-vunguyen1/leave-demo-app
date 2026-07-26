@@ -17,15 +17,6 @@ function cleanHtml(html) {
 
   $('svg').empty();
 
-  $('[style], [hidden], [aria-hidden="true"]').each((_, el) => {
-    const $el = $(el);
-    const style = ($el.attr('style') || '').toLowerCase();
-    const isHiddenStyle = /display\s*:\s*none/.test(style);
-    const isHiddenAttr = $el.attr('hidden') !== undefined;
-    const isAriaHidden = $el.attr('aria-hidden') === 'true';
-    if (isHiddenStyle || isHiddenAttr || isAriaHidden) $el.remove();
-  });
-
   return $.html();
 }
 
@@ -37,7 +28,8 @@ function main() {
   const args = process.argv.slice(2);
   const outIdx = args.indexOf('--out');
   const outPath = outIdx !== -1 ? args[outIdx + 1] : null;
-  const positional = args.filter((a, i) => a !== '--out' && i !== outIdx + 1)[0];
+  const rest = outIdx !== -1 ? args.filter((_, i) => i !== outIdx && i !== outIdx + 1) : args;
+  const positional = rest[0];
 
   const label = positional || '<stdin>';
   const original = positional ? fs.readFileSync(positional, 'utf8') : fs.readFileSync(0, 'utf8');

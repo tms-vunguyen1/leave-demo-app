@@ -7,21 +7,8 @@ type AuthHelper = import('./tests/helpers/auth.helper');
 type VisualHelper = import('./tests/helpers/visual.helper');
 
 declare namespace CodeceptJS {
-  interface SupportObject {
-    I: I;
-    current: any;
-    registerPage: registerPage;
-    staffLoginPage: staffLoginPage;
-  }
-  interface Methods
-    extends Playwright,
-      REST,
-      JSONResponse,
-      ChaiWrapper,
-      APIHelper,
-      CommonHelper,
-      AuthHelper,
-      VisualHelper {}
+  interface SupportObject { I: I, current: any }
+  interface Methods extends Playwright, REST, JSONResponse, ChaiWrapper, APIHelper, CommonHelper, AuthHelper, VisualHelper {}
   interface I extends ReturnType<steps_file>, WithTranslation<Methods> {}
   namespace Translation {
     interface Actions {}

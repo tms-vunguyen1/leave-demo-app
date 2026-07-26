@@ -103,6 +103,15 @@ export const config = {
       grep: '@smoke',
       browsers: ['chromium'],
     },
+    // Runs @responsive-tagged scenarios once per viewport. Usage: npm run test:responsive
+    responsive: {
+      grep: '@responsive',
+      browsers: [
+        { browser: 'chromium', windowSize: '1920x1080', outputName: 'desktop' },
+        { browser: 'chromium', windowSize: '768x1024', outputName: 'tablet' },
+        { browser: 'chromium', windowSize: '375x667', outputName: 'mobile' },
+      ],
+    },
   },
   bootstrap: false,
   teardown: false,

@@ -28,6 +28,9 @@ jobs:
       - name: Lint and typecheck
         run: npm run validate:spec
 
+      - name: Check steps.d.ts is up to date
+        run: npm run check:def
+
   test:
     runs-on: ubuntu-latest
     needs: validate

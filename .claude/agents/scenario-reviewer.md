@@ -14,7 +14,7 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 ## Reference
 
 - Template: `docs/test-scenario-template.md`
-- Golden example: `docs/scenarios/register.md`
+- Golden example: `docs/scenarios/sample-register.md`
 - Redmine conventions: `.claude/rules/requirement-scenario-convention.mdc`
 - Project manifest: `project.config.yaml` (for expected repo key, UI language)
 
