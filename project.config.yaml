@@ -1,0 +1,51 @@
+# Project manifest — commit-safe, no secrets. Secrets go in .env only.
+# Updated by Init Project command (skill: setup-project).
+
+project:
+  name: "Ha Refund Payment Workflow"
+  redminePrefix: "ha-payment"
+  uiLanguage: ja
+
+# Apps under test — local clones cached at .app-under-test/<repo-key>/
+# Add more repos as needed (e.g. admin, mobile-web, api-gateway).
+appsUnderTest:
+  default: web
+  repos:
+    web:
+      url: "https://github.com/hinodelabo/ha-payment-workflow"
+      defaultBranch: main
+      diffBaseBranch: main
+      pathFilters:
+        - src/pages
+        - src/views
+        - src/router
+        - src/components
+        - src/app
+    # admin:
+    #   url: ""
+    #   defaultBranch: main
+    #   diffBaseBranch: develop
+    #   pathFilters:
+    #     - src/pages
+    #     - src/views
+
+auth:
+  strategy: ui-form # api-cookie | ui-form | sso | none
+  # app (web repo) only exposes form+session login at /login (routes/web.php),
+  # no /api/auth/login endpoint exists — api-cookie is not usable for this app.
+  apiLoginPath: /api/auth/login
+  cookieName: temp # Laravel config/session.php default (env SESSION_COOKIE); confirm per target env
+  loginPath: /login
+  # SSO only (when strategy: sso) — URLs/patterns only, no secrets
+  ssoLoginUrl: ""
+  ssoSuccessUrlPattern: ""
+
+testManagement:
+  provider: none # testrail | jira | redmine | none
+  caseIdPrefix: "" # e.g. HAIJ for TC-HAIJ-001
+  linkTagToCaseId: true # add @TC-XXX tag on generated tests
+
+workflow:
+  primaryScenarioSource: redmine # csv | redmine
+  preferFullGenerateFlow: false
+  usePageSnapshots: false

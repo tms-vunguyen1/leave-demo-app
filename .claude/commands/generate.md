@@ -17,6 +17,8 @@ Use when you want a single command to do everything. To run each step separately
 | Command | Description |
 |--------|--------|
 | **generate-spec** | Only create/update Page Object + test file from scenario. |
+| **validate-spec** | ESLint + TypeScript check before running tests. |
+| **check-coverage** | Scenario vs test file coverage mapping. |
 | **run-test** | Only run tests (single file / by tag / all). |
 | **fix-rerun** | Analyze fail log, fix code, rerun (up to 2 fix+run cycles). |
 
@@ -26,7 +28,10 @@ Use when you want a single command to do everything. To run each step separately
 
 ### Step 1: Generate test spec
 
-- Execute the **generate-spec** command content: read scenario, use agent `automation-test-spec` and skill `ai-test-generation`, create/update Page Object and test file, update `codecept.conf.ts` and `steps.d.ts` if new page.
+- If scenario was just created (Redmine/CSV) and not yet reviewed → suggest **review-scenario** first; proceed only on ✅ or QC-confirmed ⚠️.
+- Execute the **generate-spec** command content: read scenario, use agent `automation-test-spec`, create/update Page Object and test file, update `codecept.conf.ts` and `steps.d.ts` if new page.
+- Run **validate-spec** (`npm run validate:spec`) and fix any lint/type errors before running tests.
+- Run **check-coverage** (agent `coverage-checker`) — report gaps; fix blockers before run-test if verdict is ❌.
 - Output a short summary: which scenario was covered and which files were created or modified.
 
 ### Step 2: Run test spec

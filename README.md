@@ -70,6 +70,10 @@ Nếu lệnh `rtk` chưa nhận sau khi cài, chạy `source ~/.zshrc` hoặc m�
 
 ### 6. Cấu hình môi trường
 
+Cách khuyến nghị: mở Claude Code, chạy lệnh **Init Project** (`.claude/commands/init-project.md`) — trả lời vài câu hỏi nhóm sẵn (định danh dự án, URL, auth flow...), AI sẽ tự điền `project.config.yaml`, `.env`, wire auth helper, dọn boilerplate placeholder, sau khi bạn xác nhận preview.
+
+Cách thủ công (nếu không dùng Claude Code):
+
 ```bash
 cp .env.sample .env
 ```
@@ -174,6 +178,14 @@ npm run test:ui
 npm run test:parallel
 ```
 
+### Chạy test responsive (nhiều viewport)
+
+Chạy scenario gắn tag `@responsive` lần lượt ở 3 kích thước viewport (desktop 1920x1080, tablet 768x1024, mobile 375x667) — cấu hình tại `codecept.conf.ts` → `multiple.responsive`.
+
+```bash
+npm run test:responsive
+```
+
 ### Chạy theo tag
 
 ```bash
@@ -257,6 +269,10 @@ Dự án hỗ trợ workflow AI để tăng tốc viết automation test, có sc
 3. **QC verify** — Review logic, kiểm tra selector, chạy test
 
 Xem chi tiết: [docs/AI-CONFIG.md](docs/AI-CONFIG.md) — tài liệu tổng hợp workflow + agents/skills/commands/rules. Template scenario: [docs/test-scenario-template.md](docs/test-scenario-template.md).
+
+## Lưu ý
+
+- **Visual regression (`@visual`, `page.captureVisualCheckpoint()`) hiện chỉ là heuristic tạm thời**: so sánh kích thước file (byte) giữa ảnh mới và baseline, lệch >15% mới báo fail — không phải so sánh pixel thật. Không phát hiện được các thay đổi layout giữ nguyên dung lượng ảnh, và có thể báo fail giả khi nội dung text đổi. Xem `tests/helpers/visual.helper.ts`. So sánh pixel thật (Percy/Applitools) nằm ở roadmap Phase 5 trong `docs/AI-CONFIG.md`, chưa triển khai.
 
 ## License
 

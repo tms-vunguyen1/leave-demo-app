@@ -5,10 +5,12 @@
   "author": "Phuong Vo",
   "scripts": {
     "test": "codeceptjs run --steps",
+    "test:ci": "codeceptjs run --steps --grep '^(?!.*@example)'",
     "test:headless": "export HEADLESS=true && codeceptjs run --steps --verbose",
     "test:ui": "codeceptjs run --steps --verbose --plugins allure",
     "test:show": "codecept-ui --app",
     "test:parallel": "codeceptjs run-workers 4 --suites",
+    "test:responsive": "codeceptjs run-multiple responsive",
     "test:tag": "codeceptjs run --grep",
     "test:smoke": "codeceptjs run --grep @smoke",
     "test:full": "codeceptjs run --steps",
@@ -17,9 +19,13 @@
     "allure:open": "allure open ./output/allure-report",
     "allure:openfile": "allure open",
     "generate:def": "npx codeceptjs def",
-    "register:page": "node scripts/register-page.js",
+    "check:def": "npm run generate:def && git diff --exit-code steps.d.ts",
+    "clean:html": "node scripts/clean-html-snapshot.js",
+    "html:outline": "node scripts/html-to-outline.js",
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
+    "typecheck": "tsc --noEmit",
+    "validate:spec": "npm run lint && npm run typecheck",
     "format": "prettier --write \"**/*.{ts,js,json}\"",
     "clean": "rimraf output reports allure-results allure-report",
     "pretest": "npm run clean"
@@ -33,9 +39,11 @@
     "dotenv": "^16.3.1",
     "playwright": "^1.50.1",
     "ts-node": "^10.9.1",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@dotenvx/dotenvx": "^2.15.1",
     "@types/chai": "^5.0.1",
     "@types/node": "^20.17.29",
     "@typescript-eslint/eslint-plugin": "^8.26.0",
@@ -43,6 +51,7 @@
     "allure-codeceptjs": "^3.2.0",
     "allure-commandline": "^2.32.2",
     "chai": "^5.2.0",
+    "cheerio": "1.0.0",
     "eslint": "^8.54.0",
     "eslint-config-prettier": "^10.0.0",
     "eslint-plugin-import": "^2.31.0",

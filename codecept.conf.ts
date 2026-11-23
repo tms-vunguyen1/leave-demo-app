@@ -2,8 +2,11 @@ import { setCommonPlugins } from '@codeceptjs/configure';
 import * as dotenv from 'dotenv';
 import { devices } from 'playwright';
 
-// Load environment variables
+import { applyConfigToEnv } from './config/loadProjectConfig';
+
+// Load environment variables (.env overrides project.config.yaml)
 dotenv.config();
+applyConfigToEnv();
 
 // setHeadlessWhen(process.env.HEADLESS === 'true');
 
@@ -55,6 +58,9 @@ export const config = {
     AuthHelper: {
       require: './tests/helpers/auth.helper.ts',
     },
+    VisualHelper: {
+      require: './tests/helpers/visual.helper.ts',
+    },
   },
   include: {
     I: './tests/steps_file.ts',
@@ -96,6 +102,15 @@ export const config = {
     smoke: {
       grep: '@smoke',
       browsers: ['chromium'],
+    },
+    // Runs @responsive-tagged scenarios once per viewport. Usage: npm run test:responsive
+    responsive: {
+      grep: '@responsive',
+      browsers: [
+        { browser: 'chromium', windowSize: '1920x1080', outputName: 'desktop' },
+        { browser: 'chromium', windowSize: '768x1024', outputName: 'tablet' },
+        { browser: 'chromium', windowSize: '375x667', outputName: 'mobile' },
+      ],
     },
   },
   bootstrap: false,

@@ -1,0 +1,139 @@
+import fs from 'fs';
+import path from 'path';
+
+import { parse } from 'yaml';
+
+export type AuthStrategyType = 'api-cookie' | 'ui-form' | 'sso' | 'none';
+
+export interface AppUnderTestRepoConfig {
+  url: string;
+  defaultBranch: string;
+  diffBaseBranch: string;
+  pathFilters: string[];
+}
+
+export interface ProjectConfig {
+  project: {
+    name: string;
+    redminePrefix: string;
+    uiLanguage: string;
+  };
+  appsUnderTest: {
+    default: string;
+    repos: Record<string, AppUnderTestRepoConfig>;
+  };
+  auth: {
+    strategy: AuthStrategyType;
+    apiLoginPath: string;
+    cookieName: string;
+    loginPath: string;
+    emailField: string;
+    passwordField: string;
+    submitButton: string;
+    ssoLoginUrl: string;
+    ssoSuccessUrlPattern: string;
+  };
+  testManagement: {
+    provider: 'none' | 'testrail' | 'jira' | 'redmine';
+    caseIdPrefix: string;
+    linkTagToCaseId: boolean;
+  };
+  workflow: {
+    primaryScenarioSource: 'csv' | 'redmine';
+    preferFullGenerateFlow: boolean;
+    usePageSnapshots: boolean;
+  };
+}
+
+const CONFIG_PATH = path.resolve(process.cwd(), 'project.config.yaml');
+
+const DEFAULT_CONFIG: ProjectConfig = {
+  project: {
+    name: 'Automation Testing Base Template',
+    redminePrefix: '',
+    uiLanguage: 'ja',
+  },
+  appsUnderTest: {
+    default: 'web',
+    repos: {
+      web: {
+        url: '',
+        defaultBranch: 'main',
+        diffBaseBranch: 'main',
+        pathFilters: ['src/pages', 'src/views', 'src/router', 'src/components', 'src/app'],
+      },
+    },
+  },
+  auth: {
+    strategy: 'api-cookie',
+    apiLoginPath: '/api/auth/login',
+    cookieName: 'auth_token',
+    loginPath: '/login',
+    emailField: '#email',
+    passwordField: '[name="password"]',
+    submitButton: 'button[type="submit"]',
+    ssoLoginUrl: '',
+    ssoSuccessUrlPattern: '',
+  },
+  testManagement: {
+    provider: 'none',
+    caseIdPrefix: '',
+    linkTagToCaseId: true,
+  },
+  workflow: {
+    primaryScenarioSource: 'csv',
+    preferFullGenerateFlow: false,
+    usePageSnapshots: false,
+  },
+};
+
+export function loadProjectConfig(configPath: string = CONFIG_PATH): ProjectConfig {
+  if (!fs.existsSync(configPath)) {
+    return DEFAULT_CONFIG;
+  }
+
+  const raw = fs.readFileSync(configPath, 'utf8');
+  const parsed = parse(raw) as Partial<ProjectConfig>;
+
+  return {
+    project: { ...DEFAULT_CONFIG.project, ...parsed.project },
+    appsUnderTest: {
+      default: parsed.appsUnderTest?.default ?? DEFAULT_CONFIG.appsUnderTest.default,
+      repos: { ...DEFAULT_CONFIG.appsUnderTest.repos, ...parsed.appsUnderTest?.repos },
+    },
+    auth: { ...DEFAULT_CONFIG.auth, ...parsed.auth },
+    testManagement: { ...DEFAULT_CONFIG.testManagement, ...parsed.testManagement },
+    workflow: { ...DEFAULT_CONFIG.workflow, ...parsed.workflow },
+  };
+}
+
+/**
+ * Sync non-secret auth settings from project.config.yaml into process.env.
+ * Existing .env values take precedence (secrets and overrides win).
+ */
+export function applyConfigToEnv(config: ProjectConfig = loadProjectConfig()): void {
+  const setDefault = (key: string, value: string | undefined) => {
+    if (value !== undefined && value !== '' && !process.env[key]) {
+      process.env[key] = value;
+    }
+  };
+
+  setDefault('AUTH_STRATEGY', config.auth.strategy);
+  setDefault('AUTH_API_LOGIN_PATH', config.auth.apiLoginPath);
+  setDefault('AUTH_COOKIE_NAME', config.auth.cookieName);
+  setDefault('AUTH_LOGIN_PATH', config.auth.loginPath);
+  setDefault('AUTH_EMAIL_FIELD', config.auth.emailField);
+  setDefault('AUTH_PASSWORD_FIELD', config.auth.passwordField);
+  setDefault('AUTH_SUBMIT_BUTTON', config.auth.submitButton);
+  setDefault('SSO_LOGIN_URL', config.auth.ssoLoginUrl);
+  setDefault('SSO_SUCCESS_URL_PATTERN', config.auth.ssoSuccessUrlPattern);
+}
+
+export function getDefaultAppRepo(config: ProjectConfig = loadProjectConfig()): AppUnderTestRepoConfig {
+  const key = config.appsUnderTest.default;
+  return config.appsUnderTest.repos[key] ?? DEFAULT_CONFIG.appsUnderTest.repos.web;
+}
+
+export function listAppRepoKeys(config: ProjectConfig = loadProjectConfig()): string[] {
+  return Object.keys(config.appsUnderTest.repos);
+}

@@ -8,16 +8,18 @@ Only **run** tests (single file, by tag, or all). Does not generate spec or auto
 - After changing code and want to rerun quickly.
 
 ## How to use
-1. Check file `enviroment.sh`and run command here for setup enviroment node.
-1. (Optional) Specify the test file or tag to run; if not specified, AI will ask or run all.
-2. Run this command (Command Palette → "Run Test").
+1. Run `bash enviroment.sh` to set up the Node environment (nvm use v20 + `playwright install --with-deps`).
+2. (Optional) Specify the test file or tag to run; if not specified, AI will ask or run all.
+3. Run this command (Command Palette → "Run Test").
 
 ---
 
 ## AI tasks
 
+- Run `bash enviroment.sh` first.
+  - If the file is missing or the command fails (e.g. fresh clone without nvm set up), fall back manually: `nvm use v20` then `npx playwright install --with-deps`, and report the fallback to the user instead of silently continuing.
+- If tests were just generated or modified, suggest running **validate-spec** first when lint/type errors are suspected.
 - Determine run scope:
-  - Run bash `enviroment.sh`
   - **Single file:** `npx codeceptjs run tests/e2e/features/<feature>/<feature>_test.ts`
   - **By tag:** `npm run test:tag @<tag_name>` (e.g. `@smoke`)
   - **All:** `npm test`

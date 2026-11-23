@@ -81,18 +81,88 @@ Scenario('TC-XXX-001: Test case name', async ({ I }) => {
 }).tag('@tagName');
 ```
 
-- **Traceability:** Prefer scenario ID in title (e.g. `TC-AUTH-001: Login with invalid password`) and tag (e.g. `.tag('@login')`) for linking to test management (TestRail, Jira).
+- **Traceability:** Prefer scenario ID in title (e.g. `TC-AUTH-001: Login with invalid password`) and tag (e.g. `.tag('@login')`). Apply skill `test-management-sync` — add `@TC-<ID>` tag when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
+
+## Multi-screen Flow
+
+When a scenario crosses more than one screen (e.g. login → dashboard → settings), instantiate one Page Object per screen in `Before()` and pass control from one to the next inside the Scenario body — do not merge unrelated screens into a single Page Object just because they appear in the same flow.
+
+```typescript
+Feature('Checkout Flow');
+import LoginPage from '../../pages/login.page';
+import CartPage from '../../pages/cart.page';
+import CheckoutPage from '../../pages/checkout.page';
+
+let loginPage: LoginPage;
+let cartPage: CartPage;
+let checkoutPage: CheckoutPage;
+
+Before(({ I }) => {
+  loginPage = new LoginPage(I);
+  cartPage = new CartPage(I);
+  checkoutPage = new CheckoutPage(I);
+});
+
+Scenario('TC-CHECKOUT-001: Guest completes checkout after login', async ({ I }) => {
+  loginPage.goto();
+  loginPage.login('user@example.com', 'password123');
+  I.seeCurrentUrlEquals('/dashboard'); // assert the transition before moving to the next screen
+
+  cartPage.goto();
+  cartPage.addItem('SKU-001');
+  cartPage.proceedToCheckout();
+  I.seeCurrentUrlEquals('/checkout');
+
+  checkoutPage.submitOrder();
+  I.see('Order confirmed');
+}).tag('@checkout');
+```
+
+- **One Page Object per screen**, named after the variable that best matches it (`loginPage`, `cartPage`, not `page1`/`page2`).
+- **Assert the transition** (`seeCurrentUrlEquals`, a heading unique to the next screen) right after the action that navigates — this pinpoints which screen broke when the test fails, instead of failing deep into the flow with no context.
+- Each new Page Object still follows **New Page** below (register in `codecept.conf.ts` + regenerate `steps.d.ts`) — for a 5-screen flow that is 5 registrations; run `npm run check:def` after adding all of them in one pass.
+- If two screens truly share one concern (e.g. a shared header/nav present on every page), extract that into its own small Page Object (or a mixin method on `BasePage`) rather than duplicating locators across every screen's Page Object.
+
+## Visual regression
+
+When scenario says "verify UI", "check layout", or "visual check":
+
+1. Tag scenario: `.tag('@visual')`
+2. Call `page.captureVisualCheckpoint('feature-step-name')` or `I.captureVisualCheckpoint('name')`
+3. First run: save approved baseline to `tests/visual/baselines/<name>.png`
+4. Set `VISUAL_COMPARE=true` in `.env` for size-based diff guard (full pixel diff: integrate Percy/Applitools later)
+
+```typescript
+Scenario('TC-UI-001: Dashboard layout', async () => {
+  page.goto();
+  await page.captureVisualCheckpoint('dashboard-default');
+}).tag('@visual');
+```
+
+## Responsive / viewport testing
+
+When scenario says "check responsive", "verify on mobile/tablet", or tests the same page across screen sizes:
+
+1. Tag scenario: `.tag('@responsive')`
+2. Write the scenario once — assertions should hold at every viewport (e.g. "menu accessible", not "menu shows 5 items inline", if desktop/mobile render it differently)
+3. Run across viewports: `npm run test:responsive` (executes `codecept.conf.ts` → `multiple.responsive`, which reruns `@responsive` scenarios at desktop `1920x1080`, tablet `768x1024`, mobile `375x667`)
+4. Add/adjust viewports in `codecept.conf.ts` → `multiple.responsive.browsers` rather than hardcoding `I.resizeWindow()` per test
+
+```typescript
+Scenario('TC-NAV-001: Navigation menu is reachable at any screen size', async ({ I }) => {
+  page.goto();
+  I.seeElement('[data-testid="nav-toggle"], nav'); // adapt to whichever the current viewport renders
+}).tag('@responsive');
+```
+
+- Each viewport run is a full separate CodeceptJS process (see `output/<suite>_<hash>/`), so keep `@responsive` scenarios focused — this is not a substitute for the full regression suite at every size.
 
 ## New Page
 
 When creating a new page, update:
 1. `codecept.conf.ts` → `include: { xxxPage: './tests/e2e/pages/xxx.page.ts' }`
-2. `steps.d.ts` → add type and `SupportObject`
+2. Run `npm run generate:def` to regenerate `steps.d.ts` (do not hand-edit it — `npm run check:def` fails CI if it drifts from what `generate:def` produces)
 
 ## Multi-language
 
 App supports Japanese. Use exact displayed text in assertions (e.g. `'ログインできませんでした'`).
-
-## Visual / UI verification
-
-When scenario says "verify UI", "check layout", or "visual check", suggest `I.saveScreenshot('name')` and note that visual diff tools (e.g. Percy, Playwright screenshot comparison) can be adopted later.

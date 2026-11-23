@@ -5,31 +5,30 @@
  */
 export const testUsers = {
   qc: {
-    email: process.env.TEST_USER_EMAIL || 'le.le05@tomosia.com',
-    password: process.env.TEST_USER_PASSWORD || 'Hinode12345',
+    email: process.env.TEST_USER_EMAIL || 'xxx',
+    password: process.env.TEST_USER_PASSWORD || 'xxx',
   },
-  /** Valid username (login by username) - same account as qc when applicable */
-  qcUsername: process.env.TEST_USER_USERNAME || 'user_name_744996',
-};
-
-export const users = {
-  admin: {
-    email: 'admin@example.com',
-    password: 'admin123',
+  qcUsername: process.env.TEST_USER_USERNAME || 'qc_user',
+  /**
+   * Staff login (app/Http/Controllers/Staff/AuthController.php, guard: staff).
+   * Form fields are `login_id` / `password` (no email field for staff login).
+   * TODO(QC): no valid admin staff account provisioned yet — set TEST_ADMIN_LOGIN_ID /
+   * TEST_ADMIN_PASSWORD in .env before running TC-HA-PAY-110-001/004.
+   */
+  adminStaff: {
+    loginId: process.env.STAFF_ADMIN_LOGIN_ID || process.env.TEST_ADMIN_LOGIN_ID || '',
+    password: process.env.STAFF_ADMIN_PASSWORD || process.env.TEST_ADMIN_PASSWORD || '',
   },
-  customer: {
-    email: 'customer@example.com',
-    password: 'customer123',
+  generalStaff: {
+    loginId: process.env.STAFF_GENERAL_LOGIN_ID || process.env.TEST_STAFF_LOGIN_ID || '',
+    password: process.env.STAFF_GENERAL_PASSWORD || process.env.TEST_STAFF_PASSWORD || '',
   },
-};
-
-export const testData = {
-  products: [
-    { id: 1, name: 'Product 1', price: 100 },
-    { id: 2, name: 'Product 2', price: 200 },
-  ],
-  orders: [
-    { id: 1, status: 'pending' },
-    { id: 2, status: 'completed' },
-  ],
+  /**
+   * Intentionally-invalid staff login used only to exercise the negative/unified-error
+   * path (TC-HA-PAY-110-003). Not a real account — no QC-provided value needed.
+   */
+  invalidStaff: {
+    loginId: 'invalid-login-id-not-registered',
+    password: 'WrongPassword123!',
+  },
 };

@@ -6,4 +6,4 @@ dist/
 *.log
 allure-results/
 allure-report/
-.fe-source/
+.app-under-test/
