@@ -27,8 +27,16 @@
     "typecheck": "tsc --noEmit",
     "validate:spec": "npm run lint && npm run typecheck",
     "format": "prettier --write \"**/*.{ts,js,json}\"",
+    "prepare": "husky",
     "clean": "rimraf output reports allure-results allure-report",
     "pretest": "npm run clean"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{js,json}": "prettier --write"
   },
   "dependencies": {
     "@codeceptjs/configure": "^1.0.2",
@@ -56,6 +64,8 @@
     "eslint-config-prettier": "^10.0.0",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-prettier": "^5.2.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
     "prettier": "^3.5.2"
   }
 }

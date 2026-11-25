@@ -50,6 +50,8 @@ Sau lần cài đầu, mở terminal mới hoặc chạy `source ~/.zshrc` (ho�
 npm install
 ```
 
+Lệnh này cũng kích hoạt git hook `pre-commit` (husky). Clone mới mà chưa chạy `npm install` thì hook không chạy — xem [Kiểm tra trước khi commit](#kiểm-tra-trước-khi-commit).
+
 ### 4. Cài Playwright browsers
 
 Script load nvm, chọn Node 20 và cài Playwright kèm system dependencies.
@@ -259,6 +261,33 @@ Scenario('Login with valid credentials @api', async ({ I }) => {
 5. Dùng custom helpers cho thao tác dùng chung
 6. Xử lý authentication đúng cách
 7. Dọn dẹp test data sau khi chạy
+
+## Kiểm tra trước khi commit
+
+Hook `pre-commit` (husky + lint-staged) chạy tự động khi `git commit`:
+
+| Bước | Phạm vi | Khi có lỗi |
+|--------|--------|--------|
+| `eslint --fix` | file `*.ts` đã stage | Sửa được thì tự sửa; còn lỗi thì **chặn commit** |
+| `prettier --write` | file `*.ts`, `*.js`, `*.json` đã stage | Format lại và đưa vào commit |
+
+ESLint chỉ chạy trên `*.ts` cho khớp `npm run lint` (`eslint . --ext .ts`): `tsconfig.json` chỉ `include` `**/*.ts`, nên lint file `.js` sẽ lỗi `parserOptions.project`. File `.js` vì vậy chỉ chạy prettier.
+
+Hook **không** chạy `tsc`: lint-staged chỉ thao tác trên file đã stage, còn `tsc` luôn đọc cả working tree — giữ nó trong hook sẽ vừa chặn nhầm vì file chưa stage, vừa cho lọt khi bản đã stage lỗi mà working tree đã sửa. Lỗi type được bắt ở CI (`npm run validate:spec`), và ở máy thì `ts-node` type-check mỗi lần chạy `npm test`.
+
+Chạy tay khi cần:
+
+```bash
+npm run validate:spec   # lint + typecheck toàn project (giống CI)
+npm run lint:fix        # tự sửa lỗi lint
+npm run format          # format toàn bộ ts/js/json
+```
+
+Bỏ qua hook (chỉ khi thật sự cần — CI vẫn kiểm tra lại):
+
+```bash
+git commit --no-verify -m "..."
+```
 
 ## Quy trình test hỗ trợ AI
 
