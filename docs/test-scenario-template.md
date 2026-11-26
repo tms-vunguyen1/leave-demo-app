@@ -12,6 +12,8 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 
 ### Test Case: [Mã TC] [Tên test case]
 
+> Mã TC: `TC-<ISSUE-KEY>-NNN` khi scenario sinh từ Redmine (ví dụ `TC-HAIJ-123-001`), `TC-NNN` khi viết tay/từ CSV. `NNN` 3 chữ số, đánh số tuần tự trong từng file.
+
 **Pre-condition:** [Điều kiện trước khi chạy, ví dụ: User đã có tài khoản hợp lệ]
 
 **Steps:**
@@ -31,7 +33,7 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 ## Feature: Authentication
 ## Page: /member/reg_login
 
-### Test Case: TC-AUTH-001: Login with invalid password
+### Test Case: TC-HAIJ-123-001: Login with invalid password
 
 **Pre-condition:** User has valid account
 

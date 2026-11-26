@@ -43,7 +43,7 @@ auth:
 testManagement:
   provider: none # testrail | jira | redmine | none
   caseIdPrefix: "" # e.g. HAIJ for TC-HAIJ-001
-  linkTagToCaseId: true # add @TC-XXX tag on generated tests
+  linkTagToCaseId: true # add @TC-<ID> tag on generated tests (e.g. @TC-HAIJ-123-001)
 
 workflow:
   primaryScenarioSource: redmine # csv | redmine

@@ -73,7 +73,7 @@ Before(({ I }) => {
   // Pre-condition: login if needed
 });
 
-Scenario('TC-XXX-001: Test case name', async ({ I }) => {
+Scenario('TC-<ISSUE-KEY>-NNN: Test case name', async ({ I }) => {
   page.goto();
   page.action1('param');
   page.action2();
@@ -81,7 +81,7 @@ Scenario('TC-XXX-001: Test case name', async ({ I }) => {
 }).tag('@tagName');
 ```
 
-- **Traceability:** Prefer scenario ID in title (e.g. `TC-AUTH-001: Login with invalid password`) and tag (e.g. `.tag('@login')`). Apply skill `test-management-sync` — add `@TC-<ID>` tag when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
+- **Traceability:** Prefer scenario ID in title (e.g. `TC-HAIJ-123-001: Login with invalid password`) and tag (e.g. `.tag('@login')`). Apply skill `test-management-sync` — also tag the full test case ID (e.g. `.tag('@TC-HAIJ-123-001')`) when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
 
 ## Multi-screen Flow
 
@@ -103,7 +103,7 @@ Before(({ I }) => {
   checkoutPage = new CheckoutPage(I);
 });
 
-Scenario('TC-CHECKOUT-001: Guest completes checkout after login', async ({ I }) => {
+Scenario('TC-HAIJ-124-001: Guest completes checkout after login', async ({ I }) => {
   loginPage.goto();
   loginPage.login('user@example.com', 'password123');
   I.seeCurrentUrlEquals('/dashboard'); // assert the transition before moving to the next screen
@@ -133,7 +133,7 @@ When scenario says "verify UI", "check layout", or "visual check":
 4. Set `VISUAL_COMPARE=true` in `.env` for size-based diff guard (full pixel diff: integrate Percy/Applitools later)
 
 ```typescript
-Scenario('TC-UI-001: Dashboard layout', async () => {
+Scenario('TC-HAIJ-125-001: Dashboard layout', async () => {
   page.goto();
   await page.captureVisualCheckpoint('dashboard-default');
 }).tag('@visual');
@@ -149,7 +149,7 @@ When scenario says "check responsive", "verify on mobile/tablet", or tests the s
 4. Add/adjust viewports in `codecept.conf.ts` → `multiple.responsive.browsers` rather than hardcoding `I.resizeWindow()` per test
 
 ```typescript
-Scenario('TC-NAV-001: Navigation menu is reachable at any screen size', async ({ I }) => {
+Scenario('TC-HAIJ-126-001: Navigation menu is reachable at any screen size', async ({ I }) => {
   page.goto();
   I.seeElement('[data-testid="nav-toggle"], nav'); // adapt to whichever the current viewport renders
 }).tag('@responsive');

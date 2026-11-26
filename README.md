@@ -224,32 +224,47 @@ npm run allure:open
 
 ### Ví dụ UI test
 
+File: `tests/e2e/features/auth/auth_test.ts`
+
 ```typescript
 Feature('Authentication');
+import LoginPage from '../../pages/login.page';
+import { testUsers } from '../../../data/test.data';
 
-Scenario('Login with valid credentials', async ({ I, loginPage }) => {
+let loginPage: LoginPage;
+
+Before(({ I }) => {
+  loginPage = new LoginPage(I);
+});
+
+Scenario('TC-HAIJ-123-001: Login with valid credentials', async ({ I }) => {
   loginPage.goto();
-  loginPage.login('test@example.com', 'password123');
+  loginPage.login(testUsers.qc.email, testUsers.qc.password);
 
   I.see('Welcome back!');
   I.seeCurrentUrlEquals('/dashboard');
-});
+}).tag('@smoke');
 ```
 
 ### Ví dụ API test
 
+Không có thư mục riêng cho API test — đặt cùng chỗ với test UI (`tests/e2e/features/<feature>/<feature>_test.ts`) và gắn `.tag('@api')`. File nằm ngoài `tests/e2e/features/**/*_test.ts` sẽ không được `codecept.conf.ts` quét, tức là **không bao giờ chạy**.
+
+File: `tests/e2e/features/auth/auth_api_test.ts`
+
 ```typescript
 Feature('API Authentication');
+import { testUsers } from '../../../data/test.data';
 
-Scenario('Login with valid credentials @api', async ({ I }) => {
+Scenario('TC-HAIJ-123-002: Login with valid credentials', async ({ I }) => {
   const response = await I.sendPostRequest('/api/auth/login', {
-    email: 'test@example.com',
-    password: 'password123'
+    email: testUsers.qc.email,
+    password: testUsers.qc.password,
   });
 
   I.assertEqual(response.status, 200);
   I.assertHasProperty(response.data, 'token');
-});
+}).tag('@api');
 ```
 
 ## Thực hành tốt
@@ -297,7 +312,9 @@ Dự án hỗ trợ workflow AI để tăng tốc viết automation test, có sc
 2. **AI sinh automation code** — Đọc scenario, map element → selector, sinh Page Object + test file
 3. **QC verify** — Review logic, kiểm tra selector, chạy test
 
-Xem chi tiết: [docs/AI-CONFIG.md](docs/AI-CONFIG.md) — tài liệu tổng hợp workflow + agents/skills/commands/rules. Template scenario: [docs/test-scenario-template.md](docs/test-scenario-template.md).
+**AI agent (Claude Code, Cursor, …):** đọc nhanh [AGENTS.md](AGENTS.md) — tóm tắt cấu trúc repo, lệnh npm, quy ước test và luồng làm việc.
+
+**Chi tiết đầy đủ:** [docs/AI-CONFIG.md](docs/AI-CONFIG.md) — workflow + agents/skills/commands/rules. Template scenario: [docs/test-scenario-template.md](docs/test-scenario-template.md).
 
 ## Lưu ý
 

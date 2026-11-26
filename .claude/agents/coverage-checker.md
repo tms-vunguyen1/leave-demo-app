@@ -44,7 +44,7 @@ You are a QC automation auditor. Compare scenario markdown (source of truth) aga
    | Pre-condition URL/page | `page.goto()` or navigation to correct path |
 
 5. **Traceability**
-   - Scenario ID in `Scenario('TC-XXX-001: ...')` title
+   - Scenario ID in `Scenario('TC-<ISSUE-KEY>-NNN: ...')` (or `TC-NNN`) title
    - Tags align with feature (`@login`, `@register`) and TMS if configured in `project.config.yaml` → `testManagement`
    - Redmine scenarios: `<!-- Source: Redmine ... -->` present
 

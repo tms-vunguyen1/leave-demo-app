@@ -455,7 +455,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 - `docs/scenarios/*.md` (nguồn Redmine): sinh **AC-first** (Phase 1 viết từ requirement, chưa đọc code) rồi mới đọc code để xác nhận (Phase 1.5) — code không bao giờ đổi lại Steps/Expected Result, chỉ nâng confidence tag
 - Mỗi Test Case gắn đúng 1 confidence tag trong `[...]` sau ID: `[AC]`, `[AC — needs source confirmation]`, `[AC+Code-confirmed]`, `[Code-inferred]` (Phase 2)
 - Dòng đầu `<!-- Source: Redmine ... -->`, ID `TC-<ISSUE-KEY>-NNN`
-- Mismatch: gom vào 1 section `## ⚠️ Implementation Mismatches` cuối file — `- TC-<ID>: requirement nói X, source (<file>) là Y`; không nhét inline dưới Test Case, không đổi Expected Result theo code
+- Mismatch: gom vào 1 section `## ⚠️ Implementation Mismatches` cuối file — `- TC-<ISSUE-KEY>-NNN: requirement nói X, source (<file>) là Y`; không nhét inline dưới Test Case, không đổi Expected Result theo code
 - Diff chưa giải quyết: đánh dấu `<!-- Source diff: not resolved ... -->`, mọi Test Case giữ tag `[AC]`
 - Git: chỉ clone/checkout vào `.app-under-test/<repo-key>/`; đọc `appsUnderTest.repos` từ `project.config.yaml`; diff luôn `--stat` trước, lọc theo `pathFilters`; RTK tùy chọn (dự phòng `git` thuần)
 - Redmine: chỉ dùng tool chỉ đọc (`getIssue`, `search`, `getWikiPage(s)`), không tự tải attachment trừ khi thật cần
