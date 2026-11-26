@@ -180,7 +180,7 @@ Khi khó xác định element hoặc trang mới:
 5. Điều kiện tiên quyết đăng nhập → skill `auth-setup` (`loginViaAPI` + `setAuthCookies`)
 6. Page mới → cập nhật `codecept.conf.ts` và `steps.d.ts`
 
-**Tuân thủ:** `.claude/rules/ai-automation-test.mdc`, `.claude/rules/test-data-convention.mdc`
+**Tuân thủ:** `.claude/rules/ai-automation-test.md`, `.claude/rules/test-data-convention.md`
 
 Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario đến từ CSV, Redmine, hay viết tay, vì đầu vào luôn là `docs/scenarios/*.md` cùng một cấu trúc.
 
@@ -221,6 +221,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **git-workflow** | `git-workflow/SKILL.md` | Quy ước branch (`feature/<ISSUE-KEY>`) và commit (`feat(<ISSUE-KEY>): ...`) khi làm việc gắn issue Redmine |
 | **setup-project** | `setup-project/SKILL.md` | Phỏng vấn QC để cấu hình base template cho từng dự án |
 | **test-management-sync** | `test-management-sync/SKILL.md` | Quy ước liên kết test ↔ TestRail/Jira/Redmine qua case ID và tag |
+| **fix-rerun-workflow** | `fix-rerun-workflow/SKILL.md` | Workflow phiên làm việc sau khi test E2E fail; gồm cả chính sách STOP/ALLOW (chỉ nạp khi gọi fix-rerun) |
 
 #### Chi tiết nhanh
 
@@ -279,6 +280,15 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Có Redmine ID (nhập trực tiếp hoặc phát hiện từ branch `feature/<ISSUE-KEY>`) → branch `feature/<ISSUE-KEY>`, commit `feat(<ISSUE-KEY>): <subject>`
 - Không có Redmine ID → branch `feature/<description>`, commit Conventional Commits không scope (`feat`/`fix`/`refactor`/`docs`/`test`/`chore`)
 - Không tự bịa Redmine ID; luôn stage file theo tên cụ thể, không `git add -A`/`.`
+
+**`fix-rerun-workflow`**
+- Dùng khi command `fix-rerun` hoặc bước retry của `generate` sau fail E2E
+- Skill: phân loại → gate → sửa → chạy lại → báo cáo
+- Cổng STOP/ALLOW, phân loại lỗi, giới hạn số vòng: mục **Policy** trong `SKILL.md` (không lặp lại trong command)
+  - **STOP:** sai môi trường, thiếu/sai dữ liệu, sai role sau login đúng, element không xuất hiện sau chờ đủ, **mọi** lệch assertion text/URL/visibility
+  - **ALLOW (4 nhóm):** locator cùng element, một vòng tăng wait, login/role theo scenario, thứ tự bước so với `docs/scenarios/*.md`
+  - **Thứ tự phân loại:** `environment` → `test-data` → `auth` trước khi sửa selector; tối đa 2 chu kỳ fix+run
+- Để ở skill thay vì rule: rule tự nạp mỗi khi đụng `tests/e2e/**`, kể cả lúc viết test mới; skill chỉ nạp khi gọi fix-rerun
 
 **`setup-project`**
 - Bước 0 quét `project.config.yaml`/`.env`/`.env.sample`/`test.data.ts`/`auth/`/`config/loadProjectConfig.ts` để không hỏi lại trường đã rõ
@@ -341,7 +351,7 @@ flowchart LR
 | **Validate Spec** | `validate-spec.md` | ESLint + `tsc --noEmit` trên `tests/` | Sau generate-spec, trước run-test |
 | **Check Coverage** | `check-coverage.md` | Đối chiếu scenario với test file (bước, assertion, traceability) | Sau generate-spec, trước merge |
 | **Run Test** | `run-test.md` | Chạy test (file / tag / all) | Đã có spec + coverage OK |
-| **Fix Rerun** | `fix-rerun.md` | Phân loại lỗi → sửa code → chạy lại (tối đa 2 chu kỳ fix) | Test vừa fail |
+| **Fix Rerun** | `fix-rerun.md` + skill `fix-rerun-workflow` | Kích hoạt workflow sửa lỗi; các bước và chính sách STOP/ALLOW ở skill | Test vừa fail |
 | **Generate** | `generate.md` | Luồng đầy đủ: generate-spec → validate-spec → check-coverage → run-test → fix-rerun nếu fail | Một lệnh xử lý hết từ scenario |
 | **Report** | `report.md` | Generate + mở Allure report | Sau khi chạy test, cần xem báo cáo |
 | **Create Branch** | `create-branch.md` | Tạo branch `feature/<ISSUE-KEY>` (hoặc `feature/<description>`) | Bắt đầu làm 1 issue/task |
@@ -380,7 +390,7 @@ flowchart LR
 
 #### `validate-spec`
 - Chạy `npm run validate:spec` (= `npm run lint` + `npm run typecheck`)
-- Sửa lỗi theo `.claude/rules/ai-automation-test.mdc` trước khi chạy E2E
+- Sửa lỗi theo `.claude/rules/ai-automation-test.md` trước khi chạy E2E
 
 #### `check-coverage`
 - Agent: `coverage-checker`
@@ -396,9 +406,9 @@ flowchart LR
   - All: `npm test`
 
 #### `fix-rerun`
-- Phân loại lỗi: selector / timeout / assertion / environment / test-data / scenario-logic / auth
-- Sửa theo `ai-automation-test.mdc` trong đúng nhóm lỗi
-- Tối đa 3 lần chạy (1 lần đầu + 2 chu kỳ fix)
+- Command: chỉ là trigger phiên làm việc — bảo đảm có log fail, nạp skill
+- Skill: `fix-rerun-workflow/SKILL.md` (các bước workflow + STOP/ALLOW, phân loại lỗi, báo cáo QC, tối đa 3 lần chạy)
+- Code style khi ALLOW: `ai-automation-test.md`
 
 #### `generate`
 - Gộp `generate-spec` → `validate-spec` → `check-coverage` → `run-test` → `fix-rerun` (nếu fail)
@@ -422,15 +432,15 @@ flowchart LR
 
 ## Rules
 
-Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với file khớp `globs`.
+Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/sửa file khớp `paths` trong frontmatter.
 
-| Rule | File | Globs | Nội dung chính |
+| Rule | File | Paths | Nội dung chính |
 |------|------|-------|----------------|
-| **AI Automation Test** | `.claude/rules/ai-automation-test.mdc` | `tests/e2e/**/*.ts` | Cấu trúc Page Object, test file; map action/assertion; locator priority; tag; đa ngôn ngữ (JP) |
-| **Test Data Convention** | `.claude/rules/test-data-convention.mdc` | `tests/**/*.ts` | Dữ liệu test tập trung tại `tests/data/test.data.ts`; biến môi trường; không hardcode credential |
-| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.mdc` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + confidence tag mỗi Test Case + mismatch gom vào section riêng cuối file; quy tắc git/Redmine chỉ đọc |
+| **AI Automation Test** | `.claude/rules/ai-automation-test.md` | `tests/e2e/**/*.ts` | Cấu trúc Page Object, test file; map action/assertion; locator priority; tag; đa ngôn ngữ (JP) |
+| **Test Data Convention** | `.claude/rules/test-data-convention.md` | `tests/**/*.ts` | Dữ liệu test tập trung tại `tests/data/test.data.ts`; biến môi trường; không hardcode credential |
+| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.md` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + confidence tag mỗi Test Case + mismatch gom vào section riêng cuối file; quy tắc git/Redmine chỉ đọc |
 
-### `ai-automation-test.mdc` — điểm chính
+### `ai-automation-test.md` — điểm chính
 
 - **Page Object:** `tests/e2e/pages/<feature>.page.ts`, extend `BasePage`
 - **Test file:** `tests/e2e/features/<feature>/<feature>_test.ts`
@@ -439,7 +449,7 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
 - **Assertion:** dùng đúng text hiển thị (kể cả tiếng Nhật)
 - **Page mới:** cập nhật `codecept.conf.ts` + `steps.d.ts`
 
-### `requirement-scenario-convention.mdc` — điểm chính
+### `requirement-scenario-convention.md` — điểm chính
 
 - `docs/requirements/<ISSUE-KEY>/requirement.md`: tên thư mục = issue key, tên file luôn là `requirement.md`, thứ tự section cố định, không tự chế AC
 - `docs/scenarios/*.md` (nguồn Redmine): sinh **AC-first** (Phase 1 viết từ requirement, chưa đọc code) rồi mới đọc code để xác nhận (Phase 1.5) — code không bao giờ đổi lại Steps/Expected Result, chỉ nâng confidence tag
@@ -450,7 +460,7 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
 - Git: chỉ clone/checkout vào `.app-under-test/<repo-key>/`; đọc `appsUnderTest.repos` từ `project.config.yaml`; diff luôn `--stat` trước, lọc theo `pathFilters`; RTK tùy chọn (dự phòng `git` thuần)
 - Redmine: chỉ dùng tool chỉ đọc (`getIssue`, `search`, `getWikiPage(s)`), không tự tải attachment trừ khi thật cần
 
-### `test-data-convention.mdc` — điểm chính
+### `test-data-convention.md` — điểm chính
 
 - Import: `import { testUsers } from '../../data/test.data'`
 - Account chuẩn: `testUsers.qc`, `testUsers.qcUsername`
@@ -482,9 +492,9 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
 │   ├── create-branch.md                      # Tạo branch feature/<ISSUE-KEY>
 │   └── commit.md                             # Commit feat(<ISSUE-KEY>): ...
 ├── rules/
-│   ├── ai-automation-test.mdc                # Quy ước code E2E
-│   ├── requirement-scenario-convention.mdc   # Quy ước scenario/requirement từ Redmine
-│   └── test-data-convention.mdc              # Quy ước dữ liệu test
+│   ├── ai-automation-test.md                 # Quy ước code E2E
+│   ├── requirement-scenario-convention.md    # Quy ước scenario/requirement từ Redmine
+│   └── test-data-convention.md               # Quy ước dữ liệu test
 └── skills/
     ├── setup-project/
     ├── auth-setup/
@@ -496,6 +506,7 @@ Rule (`.mdc`) là quy ước áp dụng tự động khi AI làm việc với fi
     ├── pull-project-source/
     ├── requirement-to-test-scenario/
     ├── test-management-sync/
+    ├── fix-rerun-workflow/
     └── git-workflow/
 
 project.config.yaml                # Manifest dự án (an toàn khi commit, không secret)

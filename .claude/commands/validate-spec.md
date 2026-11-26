@@ -18,7 +18,7 @@ Run static checks on generated Page Object and test files **before** running E2E
 
 1. Run `npm run validate:spec` and capture output.
 2. If ESLint or TypeScript reports errors:
-   - Fix Page Object / test files per `.claude/rules/ai-automation-test.mdc`.
+   - Fix Page Object / test files per `.claude/rules/ai-automation-test.md`.
    - Re-run `npm run validate:spec` until clean or report remaining blockers.
 3. Report pass/fail summary to QC.
 

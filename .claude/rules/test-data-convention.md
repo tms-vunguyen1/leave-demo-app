@@ -1,7 +1,7 @@
 ---
 description: Convention for managing test data in tests/data/. Applies when generating or updating test files that need credentials or test fixtures.
-globs: "tests/**/*.ts"
-alwaysApply: false
+paths:
+  - "tests/**/*.ts"
 ---
 
 # Test Data Convention

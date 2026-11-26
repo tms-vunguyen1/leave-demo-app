@@ -20,7 +20,7 @@ Use when you want a single command to do everything. To run each step separately
 | **validate-spec** | ESLint + TypeScript check before running tests. |
 | **check-coverage** | Scenario vs test file coverage mapping. |
 | **run-test** | Only run tests (single file / by tag / all). |
-| **fix-rerun** | Analyze fail log, fix code, rerun (up to 2 fix+run cycles). |
+| **fix-rerun** | Analyze fail log; skill `fix-rerun-workflow` (STOP/ALLOW policy); rerun within its cycle limit. |
 
 ---
 
@@ -41,7 +41,7 @@ Use when you want a single command to do everything. To run each step separately
 ### Step 3: Retry fix on failure
 
 - If tests **pass** → Report success and finish.
-- If tests **fail** → Execute the **fix-rerun** command content: analyze log, fix code, rerun; repeat up to 2 fix+run cycles (max 3 runs total). If still failing → report the error clearly and suggest QC checks (selector, env, data).
+- If tests **fail** → Execute **fix-rerun** (command + skill `fix-rerun-workflow`, rule `ai-automation-test`): analyze log, STOP or ALLOW fix, rerun within the skill's cycle limit. If still failing or STOP → report per the skill.
 
 ---
 

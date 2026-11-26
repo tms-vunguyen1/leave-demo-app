@@ -18,7 +18,7 @@ Only **create/update** Page Object and test file from scenario. Does not run tes
 ## AI tasks
 
 - Read the test scenario (Pre-condition, Steps, Expected). If user has not provided it → ask for the file path or pasted content.
-- Apply **agent** `automation-test-spec`: read `.claude/rules/ai-automation-test.mdc`, `docs/test-scenario-template.md`; if HTML is available use `docs/page-snapshots/`.
+- Apply **agent** `automation-test-spec`: read `.claude/rules/ai-automation-test.md`, `docs/test-scenario-template.md`; if HTML is available use `docs/page-snapshots/`.
 - Create or update:
   - Page Object in `tests/e2e/pages/`
   - Test file in `tests/e2e/features/<feature>/<feature>_test.ts`
@@ -34,5 +34,5 @@ Only **create/update** Page Object and test file from scenario. Does not run tes
 - **check-coverage** — Verify automation covers scenario after generation.
 - **validate-spec** — Lint + typecheck before running.
 - **run-test** — Run tests after generating.
-- **fix-rerun** — Fix code and rerun when tests fail.
+- **fix-rerun** — Skill `fix-rerun-workflow`; rerun when test fails.
 - **generate** — Full flow: generate → run → fix-rerun (if fail).

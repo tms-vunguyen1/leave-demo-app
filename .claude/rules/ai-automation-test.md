@@ -1,7 +1,7 @@
 ---
 description: Convention and mapping when AI generates automation test code from test scenario. Applies when generating Page Object or test file for CodeceptJS.
-globs: "tests/e2e/**/*.ts"
-alwaysApply: false
+paths:
+  - "tests/e2e/**/*.ts"
 ---
 
 # AI Automation Test Code Generation

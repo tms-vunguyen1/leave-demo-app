@@ -46,5 +46,5 @@ npm test
 ## Related commands
 
 - **generate-spec** — Generate spec before running.
-- **fix-rerun** — Analyze log, fix code and rerun when tests fail.
+- **fix-rerun** — Analyze log; skill `fix-rerun-workflow`; rerun when allowed.
 - **generate** — Full flow: generate → run → fix-rerun (if fail).

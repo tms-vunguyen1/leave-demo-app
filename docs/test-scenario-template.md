@@ -48,5 +48,5 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 
 **Tham chiếu thêm:**
 - Golden example: `docs/scenarios/sample-register.md` (từ `docs/csv/sample-register.csv`)
-- Convention sinh code: `.claude/rules/ai-automation-test.mdc`
+- Convention sinh code: `.claude/rules/ai-automation-test.md`
 - Tài liệu tổng hợp workflow: `docs/AI-CONFIG.md`

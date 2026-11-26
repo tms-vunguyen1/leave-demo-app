@@ -1,7 +1,8 @@
 ---
 description: Convention for scenarios/requirements generated from Redmine + app source (pull-project-source, redmine-requirement-reader, requirement-to-test-scenario skills). Applies when writing/updating docs/scenarios or docs/requirements files.
-globs: "docs/scenarios/**/*.md, docs/requirements/**/requirement.md"
-alwaysApply: false
+paths:
+  - "docs/scenarios/**/*.md"
+  - "docs/requirements/**/requirement.md"
 ---
 
 # Requirement + Source Scenario Convention
