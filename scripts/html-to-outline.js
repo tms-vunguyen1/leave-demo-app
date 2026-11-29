@@ -7,6 +7,7 @@
 // lives inside a closed modal/tab/accordion silently disappears.
 const fs = require('fs');
 const path = require('path');
+
 const cheerio = require('cheerio');
 const YAML = require('yaml');
 
@@ -45,9 +46,12 @@ function isHidden($el) {
 
 function stripNonSelectorNoise($) {
   $('script, style, head, meta, link').remove();
-  $('*').addBack().contents().each((_, node) => {
-    if (node.type === 'comment') $(node).remove();
-  });
+  $('*')
+    .addBack()
+    .contents()
+    .each((_, node) => {
+      if (node.type === 'comment') $(node).remove();
+    });
   $('svg').empty();
 }
 
@@ -140,7 +144,12 @@ function buildTableNode($, el, forceHidden) {
   const allRows = (bodyRows.length ? bodyRows : $el.find('tr').slice(headers.length ? 1 : 0)).toArray();
   // Native .map, not cheerio's — cheerio/jQuery .map() auto-flattens array
   // return values one level, which would collapse each row's cells together.
-  const rows = allRows.slice(0, MAX_TABLE_ROWS).map((tr) => $(tr).find('td, th').toArray().map((td) => clip($(td).text())));
+  const rows = allRows.slice(0, MAX_TABLE_ROWS).map((tr) =>
+    $(tr)
+      .find('td, th')
+      .toArray()
+      .map((td) => clip($(td).text()))
+  );
   const node = { tag: 'table' };
   const id = el.attribs && el.attribs.id;
   if (id) node.id = id;
@@ -288,7 +297,9 @@ function main() {
   const reductionPct = before > 0 ? (((before - after) / before) * 100).toFixed(1) : '0.0';
   const sign = Number(reductionPct) >= 0 ? '-' : '+';
   const savedNote = autoOut ? ` (saved: ${autoOut})` : '';
-  process.stderr.write(`[html-to-outline] ${label}: ${formatSize(before)} → ${formatSize(after)} (${sign}${Math.abs(reductionPct)}%)${savedNote}\n`);
+  process.stderr.write(
+    `[html-to-outline] ${label}: ${formatSize(before)} → ${formatSize(after)} (${sign}${Math.abs(reductionPct)}%)${savedNote}\n`
+  );
 }
 
 main();

@@ -15,8 +15,20 @@ module.exports = {
   env: {
     node: true,
   },
-  // steps.d.ts: generated — verify with npm run check:def (CI gate)
-  ignorePatterns: ['.eslintrc.js', 'steps.d.ts'],
+  // steps.d.ts: generated — verify with npm run check:def. steps.js: standalone fixer outside tsconfig, so typed lint can't parse it
+  ignorePatterns: ['.eslintrc.js', 'steps.d.ts', 'steps.js'],
+  overrides: [
+    {
+      // Plain Node CLI scripts: not in tsconfig, so parse them without the TS
+      // project (no type-aware rules) instead of leaving them unlinted.
+      files: ['scripts/**/*.js'],
+      parserOptions: { project: null, sourceType: 'script', ecmaVersion: 2022 },
+      rules: {
+        '@typescript-eslint/no-require-imports': 'off',
+        '@typescript-eslint/no-var-requires': 'off',
+      },
+    },
+  ],
   rules: {
     '@typescript-eslint/interface-name-prefix': 'off',
     '@typescript-eslint/explicit-function-return-type': 'off',

@@ -1,16 +1,16 @@
 /**
- * Pre-commit: ESLint only on what `npm run lint` (`eslint . --ext .ts`) lints — staged `.ts` files.
- * `.js` files sit outside tsconfig.json, so typed ESLint fails on them with `parserOptions.project`.
- * steps.d.ts: generated, and in .eslintrc.js → ignorePatterns (passing it explicitly warns → --max-warnings=0 fails);
- * sync via npm run check:def (CI).
+ * Pre-commit: ESLint only on paths ESLint would lint in a normal `eslint .` run.
+ * Files in .eslintrc.js → ignorePatterns must not be passed explicitly (ESLint warns → --max-warnings=0 fails).
+ * steps.d.ts: generated — sync via npm run check:def (CI). steps.js: standalone fixer outside tsconfig (ignored).
+ * scripts/*.js: linted via the override in .eslintrc.js (no TS project).
  */
-const SKIP_ESLINT = /(?:^|\/)steps\.d\.ts$/;
+const SKIP_ESLINT = /(?:^|\/)(?:steps\.d\.ts|steps\.js|\.eslintrc\.js)$/;
 
 const quote = (file) => `"${file.replace(/"/g, '\\"')}"`;
 
 module.exports = {
   '*.{ts,js}': (filenames) => {
-    const eslintTargets = filenames.filter((f) => f.endsWith('.ts') && !SKIP_ESLINT.test(f));
+    const eslintTargets = filenames.filter((f) => !SKIP_ESLINT.test(f));
     const commands = [];
 
     if (eslintTargets.length > 0) {

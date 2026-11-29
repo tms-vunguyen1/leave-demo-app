@@ -35,12 +35,14 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | `npm run test:cleanup-orphans` | Remove leftover seeded data after an interrupted run |
 | `npm run generate:def` | Regenerate `steps.d.ts` after adding a new Page Object |
 | `npm run check:def` | CI gate: `steps.d.ts` must match `generate:def` output |
-| `npm run lint` / `lint:fix` / `typecheck` / `validate:config` | Individual parts of `validate:spec` |
+| `npm run lint` / `lint:fix` / `typecheck` / `validate:config` | Individual parts of `validate:spec` (ESLint also covers the plain `.js` CLIs in `scripts/`) |
 | `npm run allure:generate` / `allure:open` | Reporting after a test run |
+| `npm run report:fail` | Markdown summary of failing TCs → `output/fail-reports/latest.md` (skill `fail-test-report`) |
+| `npm run clean` | Clear artifacts before a run (`pretest`) — **keeps** `output/fail-reports/` |
 | `npm run html:outline` | Extract a selector-relevant YAML outline from an HTML snapshot (skill `html-to-outline`) |
 | `npm run clean:html` | Clean HTML snapshots before committing |
 | `npm run auth:clear-cache` | Clear per-role Playwright storageState cache (`output/auth-storage/`) |
-| Pre-commit (husky) | `.lintstagedrc.cjs`: ESLint every staged `.ts` except generated `steps.d.ts` (matches `npm run lint`), then Prettier on staged `.ts`/`.js`/`.json`. No `tsc` — type errors are caught by `validate:spec` in CI |
+| Pre-commit (husky) | `.lintstagedrc.cjs`: ESLint every staged `.ts`/`.js` except generated `steps.d.ts` and the standalone `steps.js`, then Prettier. No `tsc` — type errors are caught by `validate:spec` in CI |
 
 Claude Code: the matching commands live in `.claude/commands/` (described in [docs/AI-CONFIG.md](docs/AI-CONFIG.md#commands)).
 
@@ -77,7 +79,8 @@ Init Project (once)
   → Test Scenario (CSV | Redmine+FE | handwritten) → docs/scenarios/*.md
   → [QC review, especially after Redmine]
   → Generate Spec → Validate Spec → [Check Coverage]
-  → Run Test → (on failure) Fix Rerun (skill fix-rerun-workflow, max 2 cycles)
+  → Run Test → (on failure) Fail Test Report (skill fail-test-report, full-run triage)
+                → Fix Rerun (skill fix-rerun-workflow, max 2 cycles)
 
 When spec or Redmine is stale (epic or issue):
   → Sync Scenario (skill sync-scenario) → QC approves gap report

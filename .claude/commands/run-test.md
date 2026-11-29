@@ -24,7 +24,7 @@ Only **run** tests (single file, by tag, or all). Does not generate spec or auto
   - **By tag:** `npm run test:tag @<tag_name>` (e.g. `@smoke`)
   - **All:** `npm test`
 - Execute the command and record output (pass/fail, error logs if any).
-- Report the result clearly to the user. If fail → suggest using the **fix-rerun** command.
+- Report the result clearly to the user. If fail → suggest **fail-test-report** (markdown summary of failing TCs) and/or the **fix-rerun** command per case.
 
 ---
 
@@ -46,5 +46,6 @@ npm test
 ## Related commands
 
 - **generate-spec** — Generate spec before running.
+- **fail-test-report** — Markdown summary of failing TCs after a run (skill `fail-test-report`, `npm run report:fail`).
 - **fix-rerun** — Analyze log; skill `fix-rerun-workflow`; rerun when allowed.
 - **generate** — Full flow: generate → run → fix-rerun (if fail).

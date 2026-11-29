@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const fs = require('fs');
+
 const cheerio = require('cheerio');
 
 function cleanHtml(html) {

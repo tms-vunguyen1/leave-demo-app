@@ -257,6 +257,21 @@ npm run allure:generate
 npm run allure:open
 ```
 
+### Tóm tắt các TC bị lỗi (markdown)
+
+```bash
+npm run report:fail                                  # đọc kết quả trong ./allure-results của lần chạy gần nhất
+npm run report:fail -- --log ./output/last-run.log   # khi không còn allure-results thì đọc từ file log đã lưu
+```
+
+Báo cáo được ghi vào `output/fail-reports/latest.md`, kèm một bản lưu theo thời gian chạy (giữ 20 bản gần nhất). Mỗi TC bị lỗi là một dòng trong bảng, gồm:
+
+- loại lỗi dự đoán, và gợi ý nên dừng lại báo QC hay được phép tự sửa (theo quy trình `fix-rerun-workflow`);
+- số lần lỗi trên tổng số lần chạy, để nhận ra test lúc đạt lúc lỗi (flaky) khi chạy song song;
+- link tới scenario và đường dẫn screenshot / video / trace.
+
+`npm run clean` không xoá thư mục `output/fail-reports/`.
+
 ## Viết test
 
 ### Ví dụ UI test

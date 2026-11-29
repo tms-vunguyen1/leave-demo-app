@@ -38,4 +38,5 @@ npm run allure:open
 ## Related commands
 
 - **run-test** — Run tests to produce allure-results
+- **fail-test-report** — Markdown summary of failing cases (`npm run report:fail`)
 - **generate** — Full flow (generate → run → fix if fail)

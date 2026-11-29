@@ -246,6 +246,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **setup-project** | `setup-project/SKILL.md` | Phỏng vấn QC để cấu hình base template cho từng dự án |
 | **test-management-sync** | `test-management-sync/SKILL.md` | Quy ước liên kết test ↔ TestRail/Jira/Redmine qua case ID và tag |
 | **fix-rerun-workflow** | `fix-rerun-workflow/SKILL.md` | Workflow phiên làm việc sau khi test E2E fail; gồm cả chính sách STOP/ALLOW (chỉ nạp khi gọi fix-rerun) |
+| **fail-test-report** | `fail-test-report/SKILL.md` | Sau khi chạy nhiều test: gom các TC lỗi từ Allure hoặc file log vào `output/fail-reports/latest.md`, kèm loại lỗi dự đoán, đánh dấu test chập chờn (flaky) và link scenario |
 
 #### Chi tiết nhanh
 
@@ -340,6 +341,15 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
   - **Thứ tự phân loại:** `environment` → `test-data` → `auth` trước khi sửa selector; tối đa 2 chu kỳ fix+run
 - Để ở skill thay vì rule: rule tự nạp mỗi khi đụng `tests/e2e/**`, kể cả lúc viết test mới; skill chỉ nạp khi gọi fix-rerun
 
+**`fail-test-report`**
+- Dùng sau `run-test` / `npm test` khi cần xem tất cả TC lỗi ở một chỗ, trước khi sửa hàng loạt bằng fix-rerun hoặc trước khi báo QC
+- Chạy `npm run report:fail` (script `scripts/generate-fail-report.js`). Nếu không còn `allure-results` thì dùng `--log <file>`: script đọc đoạn `-- FAILURES:` trong log nên cần log của lần chạy `npm test --steps`. Khi có `--log` thì log được ưu tiên hơn `allure-results`
+- Kết quả: `output/fail-reports/latest.md` và một bản lưu theo thời gian chạy (giữ 20 bản); `npm run clean` không xoá `output/fail-reports/`
+- Một TC chạy nhiều lần (chạy nhiều cấu hình, chạy song song, chạy lại) được gộp thành một dòng `Fail/Lần chạy`; nếu có lần đạt thì gắn `⚠️ flaky`. Một dòng có nhiều loại lỗi thì lấy mức xử lý **nghiêm nhất**
+- Script không sửa test, chỉ gợi ý nên dừng lại hay được sửa (STOP/ALLOW) theo cách phân loại của `fix-rerun-workflow`. Loại lỗi chỉ được đoán từ nội dung thông báo lỗi (trace chứa đường dẫn file, dễ làm đoán sai), nên AI phải kiểm tra lại trước khi kết luận
+- Unit test của script: `tests/unit/fail-report.test.ts` (`npm run test:unit`)
+- Có trong danh sách command: **fail-test-report**
+
 **`setup-project`**
 - Bước 0 quét `project.config.yaml`/`.env`/`.env.sample`/`test.data.ts`/`auth/`/`config/loadProjectConfig.ts` để không hỏi lại trường đã rõ
 - Phỏng vấn theo nhóm (định danh, môi trường, auth flow, quy ước, tùy chọn quy trình làm việc, Redmine/MCP) qua `AskUserQuestion`, tối đa 4 câu/lần
@@ -408,6 +418,7 @@ flowchart LR
 | **Fix Rerun** | `fix-rerun.md` + skill `fix-rerun-workflow` | Kích hoạt workflow sửa lỗi; các bước và chính sách STOP/ALLOW ở skill | Test vừa fail |
 | **Generate** | `generate.md` | Luồng đầy đủ: generate-spec → validate-spec → check-coverage → run-test → fix-rerun nếu fail | Một lệnh xử lý hết từ scenario |
 | **Report** | `report.md` | Generate + mở Allure report | Sau khi chạy test, cần xem báo cáo |
+| **Fail Test Report** | `fail-test-report.md` + skill `fail-test-report` | Gom các TC lỗi vào một file markdown, kèm loại lỗi, đánh dấu flaky và link scenario | Sau khi chạy nhiều test, trước fix-rerun hoặc khi báo QC |
 | **Create Branch** | `create-branch.md` | Tạo branch `feature/<ISSUE-KEY>` (hoặc `feature/<description>`) | Bắt đầu làm 1 issue/task |
 | **Commit** | `commit.md` | Commit theo format `feat(<ISSUE-KEY>): ...` (hoặc Conventional Commits thông thường) | Sau khi có thay đổi cần commit |
 
@@ -487,6 +498,11 @@ flowchart LR
 - Kiểm tra `./allure-results/` không rỗng
 - `npm run allure:generate` → `npm run allure:open`
 
+#### `fail-test-report`
+- Skill: `fail-test-report`
+- Chạy `npm run report:fail` rồi đọc `output/fail-reports/latest.md`; khi trả lời thì bổ sung thông tin của scenario tương ứng
+- Không sửa test; với mỗi TC lỗi thì gợi ý chạy **fix-rerun**, nói rõ case nào nghi là flaky
+
 #### `create-branch`
 - Skill: `git-workflow`
 - Có issue key → `git checkout -b feature/<ISSUE-KEY>`; không có → hỏi description → `feature/<description>`
@@ -562,6 +578,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 │   ├── run-test.md                           # Chạy test
 │   ├── fix-rerun.md                          # Sửa + chạy lại
 │   ├── report.md                             # Báo cáo Allure
+│   ├── fail-test-report.md                   # Tóm tắt các TC lỗi (markdown)
 │   ├── create-branch.md                      # Tạo branch feature/<ISSUE-KEY>
 │   └── commit.md                             # Commit feat(<ISSUE-KEY>): ...
 ├── rules/

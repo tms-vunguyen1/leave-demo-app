@@ -68,6 +68,15 @@ jobs:
         if: always()
         run: npm run allure:generate
 
+      # Skipped when the run left no results (nothing to report). Exit 2 = some TC failed:
+      # tolerated, the run step already failed. Exit 1 = script error → fail this step.
+      - name: Markdown fail report
+        if: always()
+        run: |
+          if ls allure-results/*-result.json >/dev/null 2>&1; then
+            npm run report:fail || [ $? -eq 2 ]
+          fi
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
