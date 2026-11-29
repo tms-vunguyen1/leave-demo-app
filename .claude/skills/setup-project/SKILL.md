@@ -68,7 +68,7 @@ If UI Form:
 - Password selector.
 - Submit selector.
 
-Test user roles needed (environment variable names only — never ask for actual credentials).
+Test user roles needed (environment variable names only — never ask for actual credentials). Each role is written to `project.config.yaml` → `auth.roles` as `usernameEnv` + `passwordEnv`; session reuse uses Playwright `storageState` (`auth.sessionCache`).
 
 ### Group D — Conventions
 
@@ -122,6 +122,8 @@ Preview:
   - Redmine prefix
   - `appsUnderTest`
   - `auth.strategy`
+  - `auth.roles` (env var names per role)
+  - `auth.sessionCache` / `sessionCacheDir`
   - `testManagement`
   - Workflow preferences
   - No secrets stored.
@@ -148,10 +150,10 @@ Preview:
 
 - **`tests/data/test.data.ts`**
   - Remove unused generic placeholders (after confirmation).
-  - Extend `testUsers` with required roles.
+  - `testUsers` mirrors `auth.roles` via `buildTestUsersFromRoles()`; add non-cached fixtures (e.g. invalid user) only when QC confirms.
 
 - **`docs/AI-CONFIG.md`**
-  - Add/update a **Thông tin dự án** section.
+  - Add/update the project info section (**"Thông tin dự án"** — keep the Vietnamese heading, `docs/AI-CONFIG.md` is written in Vietnamese).
   - Include:
     - Project name
     - Redmine key

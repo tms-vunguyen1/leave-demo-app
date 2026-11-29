@@ -10,6 +10,14 @@ paths:
 
 All test data in `tests/data/test.data.ts`. Do not hardcode credentials or fixtures in test files or Page Objects.
 
+## Roles (source of truth)
+
+1. Declare roles in **`project.config.yaml`** → `auth.roles` (role name + `usernameEnv` / `passwordEnv` only).
+2. Set credential values in **`.env`** only.
+3. `test.data.ts` mirrors roles via `buildTestUsersFromRoles()` — do not duplicate env var names in test files.
+
+Add a new role during **Init Project** or by editing `project.config.yaml` + `.env.sample`, then re-run/build `testUsers`.
+
 ## Standard Import
 
 ```typescript
@@ -20,25 +28,32 @@ import { testUsers } from '../../data/test.data';
 
 | Export | Use case |
 |--------|----------|
-| `testUsers.qc` | Standard QC account — use for most E2E tests |
-| `testUsers.qcUsername` | Username-based login scenarios |
+| `testUsers.qc` (and other keys from `auth.roles`) | Pre-condition login via `I.ensureRoleSession('<role>')` |
+| `testUsers.qcUsername` | Username display / username-only flows (`TEST_USER_USERNAME`) |
 
-## Adding New Test Data
+Each role entry exposes `email`, `loginId`, and `password` (same identifier string) for backward compatibility.
+
+## Adding Project-Specific Fixtures
+
+Negative or invalid users that must **not** be cached:
 
 ```typescript
 export const testUsers = {
-  qc: { ... },           // existing — do not change
-  newRole: {             // add new role here
-    email: process.env.NEW_ROLE_EMAIL || 'fallback@example.com',
-    password: process.env.NEW_ROLE_PASSWORD || 'FallbackPass123',
+  ...roleUsers,
+  qcUsername: process.env.TEST_USER_USERNAME || 'qc_user',
+  invalidUser: {
+    loginId: 'not-registered',
+    password: 'WrongPassword123!',
   },
 };
 ```
 
+Do **not** add `invalidUser` to `auth.roles` unless you need a cached session for that account.
+
 ## Rules
 
-1. **Env vars first** — always `process.env.X || 'fallback'` pattern
-2. **No real credentials in fallback** — use obviously fake values for non-QC accounts
+1. **Env vars first** — values only in `.env`; manifest lists env **names** only
+2. **No real credentials in fallback** — use `xxx` or obviously fake placeholders in code when env unset
 3. **Single source of truth** — import from `test.data.ts`, never hardcode in test/page files
 4. **Japanese UI text** — keep inline in assertions (`I.see('テキスト')`), not in test data
 

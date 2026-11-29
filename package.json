@@ -29,6 +29,7 @@
     "format": "prettier --write \"**/*.{ts,js,json}\"",
     "prepare": "husky",
     "clean": "rimraf output reports allure-results allure-report",
+    "auth:clear-cache": "node scripts/clear-auth-cache.js",
     "pretest": "npm run clean"
   },
   "lint-staged": {

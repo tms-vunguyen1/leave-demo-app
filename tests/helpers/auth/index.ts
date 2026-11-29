@@ -22,4 +22,16 @@ export function createAuthStrategyFromEnv(ctx: AuthStrategyContext): AuthStrateg
   return createAuthStrategy(resolveAuthStrategyType(), ctx);
 }
 
+export {
+  clearSessionCookies,
+  getAuthCookieName,
+  getSessionValidateUrl,
+  hasAuthCookie,
+  hasValidSession,
+  listCookieNames,
+  probeSessionEndpoint,
+  resolveBrowserContext,
+} from './browserContext';
+export { buildTestUsersFromRoles, getRoleCredentials, listConfiguredAuthRoles } from './roleCredentials';
+export { clearRoleSessionCache, ensureRoleSession, getRoleStorageStatePath } from './roleSession';
 export * from './types';

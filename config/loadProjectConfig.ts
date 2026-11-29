@@ -5,6 +5,13 @@ import { parse } from 'yaml';
 
 export type AuthStrategyType = 'api-cookie' | 'ui-form' | 'sso' | 'none';
 
+export interface AuthRoleConfig {
+  /** Env var for login identifier (email, login_id, username). */
+  usernameEnv: string;
+  /** Env var for password — value only in .env */
+  passwordEnv: string;
+}
+
 export interface AppUnderTestRepoConfig {
   url: string;
   defaultBranch: string;
@@ -32,6 +39,16 @@ export interface ProjectConfig {
     submitButton: string;
     ssoLoginUrl: string;
     ssoSuccessUrlPattern: string;
+    /** Reuse Playwright storageState per role (default true). */
+    sessionCache?: boolean;
+    /** Relative to repo root; default output/auth-storage (ignored by git via output/). */
+    sessionCacheDir?: string;
+    /** Max age of a reused role session, in minutes (default 60; 0 = no age limit). */
+    sessionCacheTtlMinutes?: number;
+    /** Optional endpoint answering 2xx only for a live session, e.g. /api/me. */
+    validatePath?: string;
+    /** Role → env var names only (no passwords). */
+    roles?: Record<string, AuthRoleConfig>;
   };
   testManagement: {
     provider: 'none' | 'testrail' | 'jira' | 'redmine';
@@ -74,6 +91,16 @@ const DEFAULT_CONFIG: ProjectConfig = {
     submitButton: 'button[type="submit"]',
     ssoLoginUrl: '',
     ssoSuccessUrlPattern: '',
+    sessionCache: true,
+    sessionCacheDir: 'output/auth-storage',
+    sessionCacheTtlMinutes: 60,
+    validatePath: '',
+    roles: {
+      qc: {
+        usernameEnv: 'TEST_USER_EMAIL',
+        passwordEnv: 'TEST_USER_PASSWORD',
+      },
+    },
   },
   testManagement: {
     provider: 'none',
@@ -101,7 +128,11 @@ export function loadProjectConfig(configPath: string = CONFIG_PATH): ProjectConf
       default: parsed.appsUnderTest?.default ?? DEFAULT_CONFIG.appsUnderTest.default,
       repos: { ...DEFAULT_CONFIG.appsUnderTest.repos, ...parsed.appsUnderTest?.repos },
     },
-    auth: { ...DEFAULT_CONFIG.auth, ...parsed.auth },
+    auth: {
+      ...DEFAULT_CONFIG.auth,
+      ...parsed.auth,
+      roles: parsed.auth?.roles ?? DEFAULT_CONFIG.auth.roles,
+    },
     testManagement: { ...DEFAULT_CONFIG.testManagement, ...parsed.testManagement },
     workflow: { ...DEFAULT_CONFIG.workflow, ...parsed.workflow },
   };
@@ -127,6 +158,14 @@ export function applyConfigToEnv(config: ProjectConfig = loadProjectConfig()): v
   setDefault('AUTH_SUBMIT_BUTTON', config.auth.submitButton);
   setDefault('SSO_LOGIN_URL', config.auth.ssoLoginUrl);
   setDefault('SSO_SUCCESS_URL_PATTERN', config.auth.ssoSuccessUrlPattern);
+  setDefault('AUTH_SESSION_CACHE_DIR', config.auth.sessionCacheDir);
+  setDefault('AUTH_VALIDATE_PATH', config.auth.validatePath);
+  if (config.auth.sessionCacheTtlMinutes !== undefined) {
+    setDefault('AUTH_SESSION_CACHE_TTL_MINUTES', String(config.auth.sessionCacheTtlMinutes));
+  }
+  if (config.auth.sessionCache === false) {
+    setDefault('AUTH_SESSION_CACHE', 'false');
+  }
 }
 
 export function getDefaultAppRepo(config: ProjectConfig = loadProjectConfig()): AppUnderTestRepoConfig {

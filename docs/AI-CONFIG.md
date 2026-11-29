@@ -29,6 +29,7 @@ Tài liệu duy nhất mô tả toàn bộ workflow AI trong dự án: quy trìn
 | **Tiền tố Redmine** | _(chưa cấu hình)_ |
 | **App repo mặc định** | `web` (`appsUnderTest.default`) |
 | **Chiến lược auth** | `api-cookie` |
+| **Role / session cache** | `auth.roles` → `I.ensureRoleSession()`; cache tại `output/auth-storage/` |
 | **Ngôn ngữ UI** | `ja` |
 | **Manifest** | [`project.config.yaml`](../project.config.yaml) |
 | **Bộ nạp cấu hình** | [`config/loadProjectConfig.ts`](../config/loadProjectConfig.ts) |
@@ -177,7 +178,7 @@ Khi khó xác định element hoặc trang mới:
 2. Phân tích HTML (nếu có) → bảng element → selector (skill `html-to-selectors`)
 3. Tạo/cập nhật Page Object trong `tests/e2e/pages/`
 4. Tạo/cập nhật test file `tests/e2e/features/<feature>/<feature>_test.ts`
-5. Điều kiện tiên quyết đăng nhập → skill `auth-setup` (`loginViaAPI` + `setAuthCookies`)
+5. Điều kiện tiên quyết đăng nhập → skill `auth-setup` (`I.ensureRoleSession('<role>')` theo `auth.roles`)
 6. Page mới → cập nhật `codecept.conf.ts` và `steps.d.ts`
 
 **Tuân thủ:** `.claude/rules/ai-automation-test.md`, `.claude/rules/test-data-convention.md`
@@ -214,7 +215,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **html-to-selectors** | `html-to-selectors/SKILL.md` | Parse outline (từ `html-to-outline`) của HTML `docs/page-snapshots/` → bảng element → selector |
 | **html-to-outline** | `html-to-outline/SKILL.md` | Rút gọn HTML snapshot thành outline YAML chỉ gồm element tương tác/label/table + attribute cần cho selector (dùng `scripts/html-to-outline.js`); phần tử ẩn được gắn `hidden: true`, không xoá |
 | **clean-html-snapshot** | `clean-html-snapshot/SKILL.md` | Lược bớt script/style/comment/head/svg internals khỏi HTML snapshot trước khi commit (dùng `scripts/clean-html-snapshot.js`) — không dùng bởi `html-to-selectors` nữa |
-| **auth-setup** | `auth-setup/SKILL.md` | Điều kiện tiên quyết đăng nhập: `I.loginViaAPI()` + `I.setAuthCookies()` |
+| **auth-setup** | `auth-setup/SKILL.md` | Pre-login: `I.ensureRoleSession()` + cache `storageState` theo role |
 | **redmine-requirement-reader** | `redmine-requirement-reader/SKILL.md` | Lấy issue Redmine (Title/Description/AC/Attachment/Comment/History) qua MCP, tóm tắt thành yêu cầu nghiệp vụ |
 | **pull-project-source** | `pull-project-source/SKILL.md` | Clone/pull app repo đang test, checkout branch theo issue, nhận diện framework, git diff có phạm vi (hỗ trợ đa repo qua `appsUnderTest.repos`) |
 | **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario AC-first từ Requirement, sau đó mới đọc mã nguồn FE để xác nhận (không dùng HTML); mỗi case có confidence tag, mismatch gom section riêng cuối file |
@@ -251,9 +252,14 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 
 **`auth-setup`**
 - Đọc chiến lược từ `project.config.yaml` → `auth.strategy` (đồng bộ sang `AUTH_STRATEGY` trong `.env`)
+- **Role:** `auth.roles` (tên role + `usernameEnv` / `passwordEnv`; giá trị chỉ trong `.env`)
+- **Cache session:** `auth.sessionCache` → lưu Playwright `storageState` tại `output/auth-storage/<role>.json` (gitignored); API `I.ensureRoleSession(roleKey)` / `I.loginAsRole(roleKey)`
+- **Phát hiện session đã chết:** `auth.sessionCacheTtlMinutes` (mặc định 60) loại cache theo tuổi; `auth.validatePath` (ví dụ `/api/me`) để chính app xác nhận — chi tiết trong skill `auth-setup`
+- **Tái sử dụng session:** cookie + `localStorage` được nạp vào context mà CodeceptJS đã tạo cho test (không restart browser → giữ `emulate`/windowSize, basicAuth, trace, video); state hết hạn/hỏng hoặc `isAuthenticated()` false → xóa và login lại đúng 1 lần; đổi role trong cùng worker thì clear cookie + xóa key `localStorage` của role cũ trước (không trộn session)
 - Các chiến lược: `api-cookie` (mặc định), `ui-form`, `sso` (template sẵn, QC tùy chỉnh theo IdP), `none`
-- Triển khai: `tests/helpers/auth/strategies/` + `tests/helpers/auth.helper.ts`
-- Không dùng khi scenario test luồng login UI hoặc login thất bại
+- Triển khai: `tests/helpers/auth/strategies/`, `roleSession.ts`, `roleCredentials.ts`, `tests/helpers/auth.helper.ts`
+- Không dùng `ensureRoleSession` khi scenario test luồng login UI hoặc login thất bại
+- Xóa cache: `npm run auth:clear-cache` (tất cả role) hoặc `npm run auth:clear-cache -- <role>` (một role)
 
 **`redmine-requirement-reader`**
 - Gọi `mcp__redmine__getIssue` (dự phòng `search`); lấy Title/Description/AC/Attachment/History
@@ -281,7 +287,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Không có Redmine ID → branch `feature/<description>`, commit Conventional Commits không scope (`feat`/`fix`/`refactor`/`docs`/`test`/`chore`)
 - Không tự bịa Redmine ID; luôn stage file theo tên cụ thể, không `git add -A`/`.`
 
-**`fix-rerun-workflow`**
+**`fix-rerun`**
 - Dùng khi command `fix-rerun` hoặc bước retry của `generate` sau fail E2E
 - Skill: phân loại → gate → sửa → chạy lại → báo cáo
 - Cổng STOP/ALLOW, phân loại lỗi, giới hạn số vòng: mục **Policy** trong `SKILL.md` (không lặp lại trong command)
@@ -462,10 +468,10 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 
 ### `test-data-convention.md` — điểm chính
 
+- Role khai báo `project.config.yaml` → `auth.roles`; `test.data.ts` build qua `buildTestUsersFromRoles()`
 - Import: `import { testUsers } from '../../data/test.data'`
-- Account chuẩn: `testUsers.qc`, `testUsers.qcUsername`
-- Pattern: `process.env.X || 'giá trị dự phòng'`
-- Không lưu selector, URL, expected text trong test data
+- Account chuẩn: `testUsers.<role>` (ví dụ `testUsers.qc`), `testUsers.qcUsername`
+- Giá trị credential: chỉ `.env`; không lưu selector, URL, expected text trong test data
 
 ---
 
@@ -506,7 +512,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
     ├── pull-project-source/
     ├── requirement-to-test-scenario/
     ├── test-management-sync/
-    ├── fix-rerun-workflow/
+    ├── fix-rerun/
     └── git-workflow/
 
 project.config.yaml                # Manifest dự án (an toàn khi commit, không secret)
@@ -522,6 +528,13 @@ config/
 
 tests/
 ├── helpers/auth/
+│   ├── roleSession.ts             # Login 1 lần/role rồi tái sử dụng session
+│   ├── sessionCache.ts            # Đọc/ghi/xóa file storageState theo role (ghi atomic)
+│   ├── storageState.ts            # Nạp & lưu cookie + localStorage vào context hiện tại
+│   ├── browserContext.ts          # Resolve BrowserContext + primitive cookie auth
+│   ├── roleCredentials.ts         # auth.roles → env / testUsers
+│   └── strategies/                # api-cookie | ui-form | sso | none
+├── helpers/auth.helper.ts         # ensureRoleSession, login, clearAuth
 ├── helpers/visual.helper.ts       # Checkpoint visual (tag `@visual`)
 ├── visual/baselines/              # Baseline ảnh chụp màn hình đã duyệt
 ├── e2e/pages/sample-register.page.ts
@@ -565,7 +578,7 @@ Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<
 |-------|------------|----------|
 | **1 — Nền tảng** | ✅ Hoàn thành | Pipeline hội tụ scenario, init-project, ví dụ chuẩn, validate-spec, `.app-under-test/` |
 | **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, phân loại lỗi fix-rerun, CI validate + loại trừ `@example` |
-| **3 — Mở rộng quy mô** | ✅ Hoàn thành | Manifest đa repo, chiến lược auth (kể cả template SSO), bộ nạp cấu hình |
+| **3 — Mở rộng quy mô** | ✅ Hoàn thành | Manifest đa repo, chiến lược auth (SSO), `auth.roles` + cache session theo role (`storageState`), bộ nạp cấu hình |
 | **4 — Mở rộng tính năng** | ✅ Hoàn thành | Visual helper (`@visual`), skill sync TMS, test case Phase 2 trong scenario |
 | **5 — Trưởng thành** | ⏳ Kế hoạch | So sánh pixel Percy/Applitools, TMS API sync tự động, registry framework Angular/Svelte |
 

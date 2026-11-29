@@ -1,3 +1,4 @@
+import { clearSessionCookies, hasValidSession } from '../browserContext';
 import { AuthStrategy, AuthStrategyContext } from '../types';
 
 /**
@@ -10,8 +11,8 @@ import { AuthStrategy, AuthStrategyContext } from '../types';
  * Optional env (IdP form-based login step):
  *   SSO_EMAIL_FIELD, SSO_PASSWORD_FIELD, SSO_SUBMIT_BUTTON
  *
- * Optional: SSO_USE_STORAGE_STATE=true + SSO_STORAGE_STATE_PATH=.auth/sso-state.json
- * for Playwright storageState reuse (implement in setSession after first manual login).
+ * Session reuse: handled by ensureRoleSession() (storageState per role under auth.sessionCacheDir) —
+ * no SSO-specific storageState wiring needed here.
  */
 export class SsoAuthStrategy implements AuthStrategy {
   constructor(private readonly ctx: AuthStrategyContext) {}
@@ -55,25 +56,14 @@ export class SsoAuthStrategy implements AuthStrategy {
   }
 
   async setSession(): Promise<void> {
-    // Optional: load Playwright storageState from SSO_STORAGE_STATE_PATH for faster reruns.
-    // Implement after first successful SSO login is captured manually.
+    // IdP redirect already set the browser session; ensureRoleSession() saves it as storageState.
   }
 
   async clear(): Promise<void> {
-    const Playwright = this.ctx.helpers.Playwright as {
-      _getContext: () => Promise<{ clearCookies: () => Promise<void> }>;
-    };
-    const context = await Playwright._getContext();
-    await context.clearCookies();
+    await clearSessionCookies(this.ctx);
   }
 
   async isAuthenticated(): Promise<boolean> {
-    const cookieName = process.env.AUTH_COOKIE_NAME || 'auth_token';
-    const Playwright = this.ctx.helpers.Playwright as {
-      _getContext: () => Promise<{ cookies: () => Promise<Array<{ name: string }>> }>;
-    };
-    const context = await Playwright._getContext();
-    const cookies = await context.cookies();
-    return cookies.some((c) => c.name === cookieName);
+    return hasValidSession(this.ctx);
   }
 }
