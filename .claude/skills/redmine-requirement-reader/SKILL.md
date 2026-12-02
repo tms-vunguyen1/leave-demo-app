@@ -12,6 +12,7 @@ that other skills (`requirement-to-test-scenario`) can consume.
 
 - User provides a Redmine issue key like `HAIJ-123`.
 - Orchestrator command `generate-scenario-from-requirement`, step 1.
+- Command `sync-scenario` when authority mode is `redmine-refresh`.
 - User asks to pull/read/summarize a requirement or ticket.
 
 ## Process

@@ -40,4 +40,4 @@ Convert a CSV test-case export into markdown test scenarios by following `@.clau
 - Skill: `@.claude/skills/csv-to-test-scenario/SKILL.md`
 - Template: `docs/test-scenario-template.md`
 - Example CSV export: `docs/example.csv`, `docs/csv/sample-register.csv`
-- Golden scenario output: `docs/scenarios/sample-register.md`
+- Output location: `docs/scenarios/<feature>.md` (the repo ships no sample scenario — follow the template's worked example)

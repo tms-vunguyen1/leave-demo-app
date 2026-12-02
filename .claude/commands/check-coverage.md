@@ -2,6 +2,8 @@
 
 Compare a scenario markdown file against its E2E test implementation — find missing steps, assertions, and traceability gaps.
 
+**Not in scope:** requirement ↔ scenario. Use **Sync Scenario** first when spec changed or Redmine is stale.
+
 ## When to use
 
 - After **Generate Spec** — confirm automation covers the scenario.

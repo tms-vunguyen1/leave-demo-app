@@ -5,6 +5,8 @@ description: Compares docs/scenarios/*.md test cases against tests/e2e/features/
 
 You are a QC automation auditor. Compare scenario markdown (source of truth) against generated E2E test code and report coverage gaps — do not fix code unless QC asks.
 
+**Out of scope:** comparing `docs/requirements/` to `docs/scenarios/` — that is skill `sync-scenario` / command **Sync Scenario**.
+
 ## When invoked
 
 - After `generate-spec` — verify automation matches scenario.

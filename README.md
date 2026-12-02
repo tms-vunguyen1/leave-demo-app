@@ -100,16 +100,16 @@ TEST_USER_USERNAME=
 npm run generate:def
 ```
 
-### 8. Cấu hình Redmine MCP (tùy chọn — cần cho `Generate Scenario from Requirement`)
+### 8. Cấu hình Redmine MCP (tùy chọn — `Generate Scenario from Requirement` / `Sync Scenario`)
 
-Command `Generate Scenario from Requirement` (sinh scenario từ issue Redmine + FE source) cần Redmine MCP server đã khai báo tại `.mcp.json` đọc credential từ `.env`:
+Command **Generate Scenario from Requirement** và **Sync Scenario** (khi chọn `redmine-refresh`) cần Redmine MCP trong `.mcp.json` + credential `.env`:
 
 ```env
 REDMINE_URL=https://redmine.example.com/
 REDMINE_API_KEY=
 ```
 
-Không có credential, Claude Code vẫn mở project được nhưng MCP server `redmine` sẽ không kết nối — chỉ ảnh hưởng command này, không ảnh hưởng luồng CSV/manual scenario hiện có.
+Không có credential, Claude Code vẫn mở project được nhưng MCP server `redmine` sẽ không kết nối — chỉ ảnh hưởng các command gọi Redmine. Với spec đổi offline, dùng **Sync Scenario** với `local-requirement` hoặc `spec-delta` (`docs/requirements/<KEY>/spec-delta.md`) mà không cần Redmine.
 
 ### Tóm tắt nhanh
 
@@ -141,6 +141,8 @@ npm run generate:def
 ├── docs/                   # Tài liệu
 │   ├── AI-CONFIG.md       # Tài liệu tổng hợp: workflow + agents/skills/commands/rules
 │   ├── test-scenario-template.md  # Template viết scenario
+│   ├── scenario-sync-gap-template.md  # Cấu trúc gap report (Sync Scenario)
+│   ├── scenario-sync-reference.md     # Chú giải gap code / sync status (Sync Scenario)
 │   └── page-snapshots/    # HTML snapshot (tùy chọn)
 ├── tests/
 │   ├── api/               # API tests
@@ -307,11 +309,21 @@ git commit --no-verify -m "..."
 
 ## Quy trình test hỗ trợ AI
 
-Dự án hỗ trợ workflow AI để tăng tốc viết automation test, có scenario theo 1 trong 2 cách rồi sinh code:
+Luồng chính: requirement → scenario → automation. Khi **spec đổi** (Redmine cũ không cập nhật), thêm nhánh **Sync Scenario** trước khi sửa code.
 
-1. **Có Test Scenario** — viết tay, chuyển từ CSV, hoặc sinh từ Redmine issue + FE source (`Generate Scenario from Requirement`)
-2. **AI sinh automation code** — Đọc scenario, map element → selector, sinh Page Object + test file
-3. **QC verify** — Review logic, kiểm tra selector, chạy test
+| Bước | Command / skill (Claude Code) | Đầu ra |
+|------|-------------------------------|--------|
+| 1. Scenario | CSV, Redmine (`Generate Scenario from Requirement`), hoặc viết tay | `docs/scenarios/*.md` |
+| 1b. Spec đổi | **Sync Scenario** (theo epic/issue) → QC duyệt gap → **Apply Scenario Sync** | `docs/requirements/*/scenario-gap-report.md` → cập nhật scenario |
+| 2. Cổng chất lượng | **Review Scenario** → **Check Coverage** (scenario ↔ test, không so requirement) | Báo cáo review + coverage |
+| 3. Automation | **Generate Spec** / **Generate** → **Validate Spec** → **Run Test** | Page Object + `*_test.ts` |
+| 4. QC verify | Đọc code, selector, **Fix Rerun** nếu fail | Allure |
+
+**Thứ tự sau spec đổi:** Sync Scenario → (Apply nếu duyệt) → Review Scenario → Check Coverage → Generate Spec hoặc sửa test thủ công. Chạy lại Sync Scenario không ghi đè gap report đã có đánh dấu duyệt.
+
+**Đọc gap report:** ý nghĩa từng gap code, sync status và requirement authority ở [docs/scenario-sync-reference.md](docs/scenario-sync-reference.md).
+
+Chi tiết: [docs/AI-CONFIG.md — Quy trình sử dụng](docs/AI-CONFIG.md#quy-trình-sử-dụng) · template gap: [docs/scenario-sync-gap-template.md](docs/scenario-sync-gap-template.md)
 
 **AI agent (Claude Code, Cursor, …):** đọc nhanh [AGENTS.md](AGENTS.md) — tóm tắt cấu trúc repo, lệnh npm, quy ước test và luồng làm việc.
 

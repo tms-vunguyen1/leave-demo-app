@@ -72,6 +72,13 @@ flowchart TB
     DIFF --> GEN
     GEN --> MD
 
+    subgraph Resync [Cập nhật khi spec đổi]
+        EPIC[Epic / issue scope]
+        EPIC -->|sync-scenario| GAP[scenario-gap-report / sync-gap-report]
+        GAP -->|QC duyệt| AP[apply-scenario-sync]
+        AP --> MD
+    end
+
     HTML[Page snapshot HTML — tùy chọn] --> SKL
     MD -->|generate-spec / generate| AGT
     AGT --> SKL
@@ -120,6 +127,20 @@ Chạy trước khi làm bất kỳ scenario/test nào — sau khi clone base re
 
 - Dùng [template chuẩn](test-scenario-template.md), lưu vào `docs/scenarios/<feature>.md` hoặc paste trực tiếp vào chat khi chạy `Generate Spec`
 
+**1d. Spec đổi / Redmine lỗi thời — Sync Scenario (theo epic hoặc từng issue)**
+
+Dùng khi khách đổi spec mà ticket Redmine cũ không cập nhật, hoặc trước khi sửa lại bộ automation sau một epic.
+
+1. (Tuỳ chọn) Ghi thay đổi offline: `docs/requirements/<ISSUE-KEY>/spec-delta.md` hoặc sửa tay `requirement.md` — xem [scenario-sync-gap-template.md](scenario-sync-gap-template.md).
+2. Chạy command **Sync Scenario** với scope **epic** hoặc **issue key** + chọn **requirement authority** (`redmine-refresh` | `local-requirement` | `spec-delta` | `pasted`).
+3. QC đọc gap report (ý nghĩa gap code / sync status: [scenario-sync-reference.md](scenario-sync-reference.md)):
+   - Per issue: `docs/requirements/<ISSUE-KEY>/scenario-gap-report.md`
+   - Epic: `docs/requirements/<EPIC-KEY>/sync-gap-report.md`
+4. QC đánh dấu mục duyệt trong file gap → command **Apply Scenario Sync** (chỉ cập nhật `docs/scenarios/`).
+5. **Review Scenario** → **Check Coverage** (scenario ↔ code) → mới **Generate Spec** / sửa test.
+
+**Lưu ý:** `check-coverage` / agent `coverage-checker` **không** so requirement ↔ scenario — chỉ scenario ↔ `*_test.ts`. Bước 1d bổ sung lớp đối chiếu requirement trước khi đụng automation.
+
 ### Bước 3: AI sinh Automation Code
 
 Dùng chung cho cả 3 cách ở Bước 2 — chỉ cần `docs/scenarios/<feature>.md` đã có (đã được QC rà soát nếu sinh từ Redmine).
@@ -127,7 +148,7 @@ Dùng chung cho cả 3 cách ở Bước 2 — chỉ cần `docs/scenarios/<feat
 - Command **Review Scenario**: danh sách kiểm tra đánh giá scenario trước khi sinh code (khuyến nghị sau Redmine/CSV)
 - Command **Generate Spec**: chỉ tạo/cập nhật Page Object + test file, không chạy test
 - Command **Validate Spec**: kiểm tra ESLint + TypeScript trước khi chạy test
-- Command **Check Coverage**: đối chiếu scenario với test file (bước, assertion, traceability)
+- Command **Check Coverage**: đối chiếu **scenario markdown** với test file (bước, assertion, traceability) — không thay thế Sync Scenario
 - Command **Generate**: luồng đầy đủ — Generate Spec → Validate Spec → Check Coverage → Run Test → Fix Rerun nếu fail
 
 **Tùy chọn: lấy selector chính xác bằng Playwright Codegen**
@@ -200,8 +221,8 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | | |
 |---|---|
 | **File** | `.claude/agents/coverage-checker.md` |
-| **Mục đích** | So sánh scenario markdown với test file — độ phủ bước/assertion, test mồ côi, traceability |
-| **Khi dùng** | Command `check-coverage`; sau `generate-spec`; trước khi merge PR |
+| **Mục đích** | So sánh **scenario markdown** với test file — độ phủ bước/assertion, test mồ côi, traceability (không so requirement ↔ scenario) |
+| **Khi dùng** | Command `check-coverage`; sau `apply-scenario-sync` + `review-scenario`; sau `generate-spec`; trước khi merge PR |
 
 **Đầu ra:** Kết luận (✅ / ⚠️ / ❌), bảng độ phủ, khoảng trống, test mồ côi, tóm tắt traceability TMS. Không tự sửa test trừ khi QC yêu cầu.
 
@@ -220,6 +241,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **redmine-requirement-reader** | `redmine-requirement-reader/SKILL.md` | Lấy issue Redmine (Title/Description/AC/Attachment/Comment/History) qua MCP, tóm tắt thành yêu cầu nghiệp vụ |
 | **pull-project-source** | `pull-project-source/SKILL.md` | Clone/pull app repo đang test, checkout branch theo issue, nhận diện framework, git diff có phạm vi (hỗ trợ đa repo qua `appsUnderTest.repos`) |
 | **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario AC-first từ Requirement, sau đó mới đọc mã nguồn FE để xác nhận (không dùng HTML); mỗi case có confidence tag, mismatch gom section riêng cuối file |
+| **sync-scenario** | `sync-scenario/SKILL.md` | So requirement (Redmine / local / spec-delta) với scenario hiện có → gap report; **không** sửa scenario đến khi QC duyệt; hỗ trợ scope epic |
 | **git-workflow** | `git-workflow/SKILL.md` | Quy ước branch (`feature/<ISSUE-KEY>`) và commit (`feat(<ISSUE-KEY>): ...`) khi làm việc gắn issue Redmine |
 | **setup-project** | `setup-project/SKILL.md` | Phỏng vấn QC để cấu hình base template cho từng dự án |
 | **test-management-sync** | `test-management-sync/SKILL.md` | Quy ước liên kết test ↔ TestRail/Jira/Redmine qua case ID và tag |
@@ -287,6 +309,15 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Diff có phạm vi: `git diff origin/<diffBaseBranch>...<branch> --stat`, chỉ lọc theo `pathFilters` của repo key đó
 - Không đọc toàn bộ diff/repo/`node_modules`/`dist`/`build`; báo `diffResolved: false` nếu không xác định được branch
 
+**`sync-scenario`**
+- Đầu vào: epic hoặc issue key + **requirement authority** (QC chọn: Redmine refresh, `requirement.md` local, `spec-delta.md`, hoặc AC dán chat)
+- Đầu ra: `docs/requirements/<ISSUE-KEY>/scenario-gap-report.md` hoặc `docs/requirements/<EPIC-KEY>/sync-gap-report.md` (template: [scenario-sync-gap-template.md](scenario-sync-gap-template.md))
+- **Mã gap & sync status:** 10 gap code (`UNCOVERED_AC`, `CHANGED_BEHAVIOR`, `MISSING_REQUIREMENT`, …) và 4 giá trị sync status (`✅ in sync` · `⚠️ drift (non-blocking)` · `❌ drift (blocking automation)` · `⛔ not assessed`) — ý nghĩa, mức độ, hành động: [scenario-sync-reference.md](scenario-sync-reference.md)
+- Không ghi `docs/scenarios/` hay test trong bước compare; cập nhật scenario qua command **Apply Scenario Sync** sau khi QC đánh dấu duyệt
+- Chạy lại khi gap report đã có đánh dấu của QC: ghi ra file mới kèm ngày, **không** ghi đè quyết định cũ
+- Nếu đề xuất xoá/đổi số `TC-…` mà `testManagement.linkTagToCaseId: true`: gap report liệt kê file test đang gắn `@TC-<ID>` để QC biết tag sẽ thành mồ côi
+- Sau sync đã apply: **Review Scenario** → **Check Coverage** → **generate-spec**
+
 **`requirement-to-test-scenario`**
 - Đầu vào: tóm tắt Requirement + source diff/danh sách file thay đổi/bản đồ route
 - Phase 1: luồng chính (happy-path) + validation trong diff/schema
@@ -346,6 +377,8 @@ Command là file markdown trong `.claude/commands/`, gọi từ **Command Palett
 flowchart LR
     IP[init-project] -.1 lần đầu.-> A
     RD[generate-scenario-from-requirement] -.QC review.-> R[review-scenario]
+    SYN[sync-scenario] -.QC duyệt gap.-> APS[apply-scenario-sync]
+    APS --> R
     R --> B[generate-spec]
     A[generate-test-scenario] --> R
     B --> V[validate-spec]
@@ -365,6 +398,8 @@ flowchart LR
 | **Init Project** | `init-project.md` | Phỏng vấn QC → cấu hình `project.config.yaml`, `.env`, auth flow, test data cho dự án cụ thể | Sau khi clone base repo, trước khi viết scenario/test đầu tiên |
 | **Generate Test Scenario** | `generate-test-scenario.md` | CSV → markdown scenario (`docs/scenarios/`) | Có file CSV test case export |
 | **Generate Scenario from Requirement** | `generate-scenario-from-requirement.md` | Redmine issue + mã nguồn FE → markdown scenario (`docs/scenarios/`), dừng lại để QC rà soát | Có issue key Redmine, không cần CSV |
+| **Sync Scenario** | `sync-scenario.md` | Requirement ↔ scenario hiện có → gap report (epic hoặc issue); không sửa scenario | Spec đổi, Redmine stale, trước khi cập nhật automation theo epic |
+| **Apply Scenario Sync** | `apply-scenario-sync.md` | Áp thay đổi đã QC duyệt từ gap report vào `docs/scenarios/` | Sau khi QC duyệt file gap |
 | **Review Scenario** | `review-scenario.md` | Danh sách kiểm tra đánh giá scenario trước khi sinh code | Sau sinh scenario (Redmine/CSV) hoặc trước generate-spec |
 | **Generate Spec** | `generate-spec.md` | Chỉ sinh Page Object + test file | Đã có scenario đã rà soát |
 | **Validate Spec** | `validate-spec.md` | ESLint + `tsc --noEmit` trên `tests/` | Sau generate-spec, trước run-test |
@@ -384,6 +419,20 @@ flowchart LR
 - Đầu ra: `project.config.yaml`, `.env`, `.env.sample`, `tests/helpers/auth/`, `tests/data/test.data.ts`, section "Thông tin dự án" trong `docs/AI-CONFIG.md`, `README.md` — chỉ ghi sau khi QC xác nhận preview
 - Chạy 1 lần sau khi clone base repo; có thể chạy lại để cấu hình lại
 
+#### `sync-scenario`
+- Skill: `sync-scenario`
+- Template: `docs/scenario-sync-gap-template.md` · chú giải mã/trạng thái: `docs/scenario-sync-reference.md`
+- Đầu vào: epic/issue key + requirement authority; danh sách issue con (nếu Redmine không liệt kê được epic)
+- Đầu ra: gap report — **không** sửa scenario/test
+- Tiếp theo: QC duyệt → **Apply Scenario Sync** → **Review Scenario** → **Check Coverage**
+
+#### `apply-scenario-sync`
+- Skill: `sync-scenario` (Phase B) + rule `requirement-scenario-convention.md`
+- Đầu vào: đường dẫn gap report + mục QC đã duyệt (`[x]` hoặc `APPROVE:`)
+- **Bảng quyết định (decision table)** theo mã gap: trong file command (`.claude/commands/apply-scenario-sync.md`); ý nghĩa & mức độ từng mã cho QC: [scenario-sync-reference.md](scenario-sync-reference.md)
+- Đầu ra: `docs/scenarios/*.md` cập nhật; ghi chú ngắn trong gap report
+- Không chạy test / không generate-spec tự động
+
 #### `generate-scenario-from-requirement`
 - Skills: `redmine-requirement-reader` → `pull-project-source` → `requirement-to-test-scenario`
 - Đầu vào: Redmine issue key + repo key/URL app (chỉ cần URL lần đầu cho mỗi repo — cache tại `.app-under-test/<repo-key>/`)
@@ -399,8 +448,7 @@ flowchart LR
 - Skill: `csv-to-test-scenario`
 - Template: `docs/test-scenario-template.md`
 - Ví dụ CSV: `docs/example.csv`, `docs/csv/sample-register.csv`
-- Ví dụ scenario: `docs/scenarios/sample-register.md`
-- Đầu ra: `docs/scenarios/<feature>.md`
+- Đầu ra: `docs/scenarios/<feature>.md` (thư mục được tạo khi có scenario đầu tiên — repo base chưa commit scenario mẫu)
 
 #### `generate-spec`
 - Agent: `automation-test-spec`
@@ -416,6 +464,7 @@ flowchart LR
 - Skill: `test-management-sync` (traceability)
 - Đầu vào: `docs/scenarios/<feature>.md` + `tests/e2e/features/<feature>/<feature>_test.ts`
 - Đầu ra: báo cáo độ phủ (kết luận, khoảng trống, test mồ côi)
+- **Phạm vi:** scenario ↔ automation only. Requirement ↔ scenario: **Sync Scenario** trước
 
 #### `run-test`
 - Chạy `bash enviroment.sh` trước (thiết lập Node 20 + Playwright)
@@ -470,6 +519,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 
 ### `requirement-scenario-convention.md` — điểm chính
 
+- Rule áp dụng cho cả gap report và spec delta (`docs/requirements/**/*gap-report*.md`, `docs/requirements/**/spec-delta.md`): bước compare chỉ ghi gap report, không sửa `docs/scenarios/`; scenario chỉ đổi qua **Apply Scenario Sync** với mục QC đã duyệt (`[x]` hoặc `APPROVE:`) — mã gap: [scenario-sync-reference.md](scenario-sync-reference.md)
 - `docs/requirements/<ISSUE-KEY>/requirement.md`: tên thư mục = issue key, tên file luôn là `requirement.md`, thứ tự section cố định, không tự chế AC
 - `docs/scenarios/*.md` (nguồn Redmine): sinh **AC-first** (Phase 1 viết từ requirement, chưa đọc code) rồi mới đọc code để xác nhận (Phase 1.5) — code không bao giờ đổi lại Steps/Expected Result, chỉ nâng confidence tag
 - Mỗi Test Case gắn đúng 1 confidence tag trong `[...]` sau ID: `[AC]`, `[AC — needs source confirmation]`, `[AC+Code-confirmed]`, `[Code-inferred]` (Phase 2)
@@ -505,6 +555,8 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 │   ├── generate-spec.md                      # Chỉ sinh code
 │   ├── generate-test-scenario.md             # CSV → scenario
 │   ├── generate-scenario-from-requirement.md # Redmine + mã nguồn FE → scenario
+│   ├── sync-scenario.md                    # Requirement ↔ scenario → gap report
+│   ├── apply-scenario-sync.md              # QC duyệt → cập nhật scenario
 │   ├── run-test.md                           # Chạy test
 │   ├── fix-rerun.md                          # Sửa + chạy lại
 │   ├── report.md                             # Báo cáo Allure
@@ -524,6 +576,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
     ├── redmine-requirement-reader/
     ├── pull-project-source/
     ├── requirement-to-test-scenario/
+    ├── sync-scenario/
     ├── test-management-sync/
     ├── fix-rerun/
     └── git-workflow/
@@ -556,8 +609,10 @@ tests/
 docs/
 ├── AI-CONFIG.md
 ├── test-scenario-template.md
-├── requirements/
-├── scenarios/                     # Ví dụ chuẩn: sample-register.md
+├── requirements/                  # requirement.md, scenario-gap-report, spec-delta (epic: sync-gap-report)
+├── scenario-sync-gap-template.md  # Cấu trúc báo cáo Sync Scenario
+├── scenario-sync-reference.md     # Chú giải gap code / sync status / authority (Sync Scenario)
+├── scenarios/                     # Scenario markdown đã sinh (chưa có trong repo base)
 ├── page-snapshots/
 ├── page-outlines/                 # Outline YAML tự sinh từ page-snapshots/ (html-to-outline), commit song song
 └── csv/sample-register.csv
@@ -590,7 +645,7 @@ Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<
 | Phase | Trạng thái | Hạng mục |
 |-------|------------|----------|
 | **1 — Nền tảng** | ✅ Hoàn thành | Pipeline hội tụ scenario, init-project, ví dụ chuẩn, validate-spec, `.app-under-test/` |
-| **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, phân loại lỗi fix-rerun, CI validate + loại trừ `@example` |
+| **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, **sync-scenario** (requirement ↔ scenario), phân loại lỗi fix-rerun, CI validate + loại trừ `@example` |
 | **3 — Mở rộng quy mô** | ✅ Hoàn thành | Manifest đa repo, chiến lược auth (SSO), `auth.roles` + cache session theo role (`storageState`), bộ nạp cấu hình |
 | **4 — Mở rộng tính năng** | ✅ Hoàn thành | Visual helper (`@visual`), skill sync TMS, test case Phase 2 trong scenario |
 | **5 — Trưởng thành** | ⏳ Kế hoạch | So sánh pixel Percy/Applitools, TMS API sync tự động, registry framework Angular/Svelte |
@@ -614,7 +669,9 @@ Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<
 | Tài liệu | Mô tả |
 |----------|--------|
 | [test-scenario-template.md](test-scenario-template.md) | Template viết scenario |
-| [scenarios/](scenarios/) | Ví dụ scenario đã sinh (CSV và Redmine) |
+| [scenario-sync-gap-template.md](scenario-sync-gap-template.md) | Template (cấu trúc) gap report Sync Scenario |
+| [scenario-sync-reference.md](scenario-sync-reference.md) | Chú giải mã & trạng thái Sync Scenario: gap code, sync status (report-level), requirement authority, match quality, Gap ID, format dòng duyệt |
+| `docs/scenarios/` | Scenario markdown đã sinh (CSV / Redmine / viết tay) — tạo khi có scenario đầu tiên |
 | [requirements/](requirements/) | Ví dụ tóm tắt requirement sinh từ Redmine |
 | [page-snapshots/](page-snapshots/) | HTML snapshot để map selector |
 | [page-outlines/](page-outlines/) | Outline YAML tự sinh + cache từ page-snapshots/ (html-to-outline) |

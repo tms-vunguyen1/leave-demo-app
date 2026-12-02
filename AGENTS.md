@@ -74,6 +74,11 @@ Init Project (once)
   → [QC review, especially after Redmine]
   → Generate Spec → Validate Spec → [Check Coverage]
   → Run Test → (on failure) Fix Rerun (skill fix-rerun-workflow, max 2 cycles)
+
+When spec or Redmine is stale (epic or issue):
+  → Sync Scenario (skill sync-scenario) → QC approves gap report
+  → Apply Scenario Sync → Review Scenario → Check Coverage
+  → then Generate Spec / update tests
 ```
 
 - **Generate Spec:** only creates/updates Page Objects + tests — it does not run tests.
@@ -92,6 +97,7 @@ Diagram and QC steps: [docs/AI-CONFIG.md — Quy trình sử dụng](docs/AI-CON
 - **Write secrets** (passwords, API keys, tokens) into code, or commit `.env` — use `.env` / `test.data.ts` + environment variables.
 - **Hardcode a URL/credential** in a test to work around a wrong environment — ask QC to fix `.env`.
 - **Edit a scenario** after Redmine/generate without QC approval (especially cases carrying `⚠️ Implementation Mismatches`).
+- **Edit scenarios during Sync Scenario** — only write the gap report; update scenario files via **Apply Scenario Sync** after QC approval.
 - **Skip `validate:spec`** before claiming the code is ready to run.
 - **Commit/push on its own** unless the user or the **commit** command asks; never force-push `main`/`master`.
 
@@ -105,5 +111,6 @@ Allowed during **fix-rerun (ALLOW):** a different locator for the **same element
 |------|----------|
 | Full workflow + command palette | [docs/AI-CONFIG.md](docs/AI-CONFIG.md) |
 | Scenario template | [docs/test-scenario-template.md](docs/test-scenario-template.md) |
+| Sync Scenario gap codes & sync status values | [docs/scenario-sync-reference.md](docs/scenario-sync-reference.md) |
 | Setup / running tests manually | [README.md](README.md) |
 | Claude Code's per-machine language override | [CLAUDE.md](CLAUDE.md) |

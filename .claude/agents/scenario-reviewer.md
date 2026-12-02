@@ -8,13 +8,13 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 ## When invoked
 
 - After `generate-scenario-from-requirement` or `generate-test-scenario` — before `generate-spec`.
+- After **Apply Scenario Sync** — confirm edits match approved gap items (the gap report Apply ran on: `docs/requirements/*/scenario-gap-report*.md` or epic `sync-gap-report*.md` → section `## Sync applied` if present).
 - When QC asks to review a scenario file in `docs/scenarios/`.
 - Before running full `generate` flow on a new or updated scenario.
 
 ## Reference
 
-- Template: `docs/test-scenario-template.md`
-- Golden example: `docs/scenarios/sample-register.md`
+- Template (incl. the worked example at the bottom): `docs/test-scenario-template.md`
 - Redmine conventions: `.claude/rules/requirement-scenario-convention.md`
 - Project manifest: `project.config.yaml` (for expected repo key, UI language)
 

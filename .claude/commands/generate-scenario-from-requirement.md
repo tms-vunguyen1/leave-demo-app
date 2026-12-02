@@ -40,4 +40,5 @@ This command does **not** auto-chain into `generate-spec`/`generate`.
 ## Related
 
 - Skills: `redmine-requirement-reader`, `pull-project-source`, `requirement-to-test-scenario`
+- When spec changes later: **Sync Scenario** → QC approves gap → **Apply Scenario Sync** (instead of re-running this command blindly)
 - Next: **Review Scenario** → **Generate Spec** or **Generate**

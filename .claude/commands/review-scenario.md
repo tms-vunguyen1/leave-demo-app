@@ -5,6 +5,7 @@ Review a markdown test scenario for completeness and automation-readiness **befo
 ## When to use
 
 - After `Generate Scenario from Requirement` or `Generate Test Scenario`.
+- After **Apply Scenario Sync** (scenario vừa cập nhật theo gap report đã duyệt).
 - Before `Generate Spec` or `Generate` on a new/updated scenario.
 - When QC wants a structured review checklist without writing code yet.
 
@@ -16,7 +17,7 @@ Review a markdown test scenario for completeness and automation-readiness **befo
 
 ## AI tasks
 
-- Apply agent **`scenario-reviewer`**: read scenario against `docs/test-scenario-template.md`, `docs/scenarios/sample-register.md`, and `.claude/rules/requirement-scenario-convention.md` when Redmine-sourced.
+- Apply agent **`scenario-reviewer`**: read scenario against `docs/test-scenario-template.md` and `.claude/rules/requirement-scenario-convention.md` when Redmine-sourced.
 - Cross-check `project.config.yaml` for auth strategy / UI language when pre-condition mentions login.
 - Output the structured review report (Verdict, Blockers, Warnings, Checklist, Next step).
 - Do **not** edit the scenario unless QC explicitly asks to apply fixes.
@@ -24,5 +25,7 @@ Review a markdown test scenario for completeness and automation-readiness **befo
 ## Related commands
 
 - **generate-scenario-from-requirement** — upstream (Redmine → scenario)
+- **sync-scenario** / **apply-scenario-sync** — cập nhật scenario khi spec đổi (sau duyệt gap)
 - **generate-test-scenario** — upstream (CSV → scenario)
+- **check-coverage** — sau review, trước hoặc sau generate-spec khi automation đã có
 - **generate-spec** — downstream (scenario → code) — run only after ✅ or acknowledged ⚠️

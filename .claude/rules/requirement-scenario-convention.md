@@ -3,6 +3,8 @@ description: Convention for scenarios/requirements generated from Redmine + app 
 paths:
   - "docs/scenarios/**/*.md"
   - "docs/requirements/**/requirement.md"
+  - "docs/requirements/**/*gap-report*.md"
+  - "docs/requirements/**/spec-delta.md"
 ---
 
 # Requirement + Source Scenario Convention
@@ -11,6 +13,15 @@ Rules for output produced by the Redmine/git-based scenario pipeline
 (`generate-scenario-from-requirement` command). Keeps this second entry
 point byte-shape-compatible with the existing CSV/manual pipeline so
 `generate-spec`/`generate` need zero changes.
+
+## Gap reports & offline spec (`sync-scenario`)
+
+- Compare pass writes only gap reports — never edits `docs/scenarios/` in the same step.
+- Gap codes, sync status (report-level and four values), authority modes and QC approval lines are described in `docs/scenario-sync-reference.md` — read it before writing or interpreting a gap report; report structure: `docs/scenario-sync-gap-template.md`
+- Per issue: `docs/requirements/<ISSUE-KEY>/scenario-gap-report.md`
+- Epic aggregate: `docs/requirements/<EPIC-KEY>/sync-gap-report.md`; optional `epic-scope.md` (child issue keys)
+- Optional offline delta when Redmine is stale: `docs/requirements/<ISSUE-KEY>/spec-delta.md` — structure in `docs/scenario-sync-gap-template.md`; QC decides authority in **Sync Scenario**
+- Scenario file edits after drift: only via command **Apply Scenario Sync** with QC-approved items (`[x]` or `APPROVE:`)
 
 ## `docs/requirements/<ISSUE-KEY>/requirement.md`
 
