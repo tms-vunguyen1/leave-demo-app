@@ -4,7 +4,7 @@ import path from 'path';
 
 import { loadProjectConfig } from '../../../config/loadProjectConfig';
 
-import { StorageState } from './types';
+import { resolveAuthStrategyType, StorageState } from './types';
 
 /** Role keys come from project.config.yaml → auth.roles and are used as file names. */
 const ROLE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -15,6 +15,20 @@ const DEFAULT_TTL_MINUTES = 60;
 export function isSessionCacheEnabled(): boolean {
   if (process.env.AUTH_SESSION_CACHE === 'false') return false;
   return loadProjectConfig().auth.sessionCache !== false;
+}
+
+/**
+ * Config advice for the role session cache. Reads the effective values (`.env` over
+ * project.config.yaml), so call `applyConfigToEnv()` first.
+ */
+export function getSessionCacheWarnings(): string[] {
+  if (resolveAuthStrategyType() === 'none' || !isSessionCacheEnabled()) return [];
+  if (process.env.AUTH_VALIDATE_PATH?.trim()) return [];
+  return [
+    'auth.validatePath is empty while auth.sessionCache is on — a session the server has already ' +
+      'dropped (deploy, restart, logout elsewhere) is reused from cache until its TTL, and every ' +
+      'scenario of that role fails. Set it to an endpoint that answers 2xx only while logged in (e.g. /api/me).',
+  ];
 }
 
 /**

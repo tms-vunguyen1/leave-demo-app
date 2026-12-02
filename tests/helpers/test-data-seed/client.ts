@@ -1,0 +1,427 @@
+import { loadProjectConfig } from '../../../config/loadProjectConfig';
+import { seedFixtures } from '../../data/seed.fixtures';
+import { getRoleCredentials } from '../auth/roleCredentials';
+
+import { getTestDataSeedConfig, isTestDataSeedEnabled, TEST_DATA_SEED_DISABLED_MESSAGE } from './config';
+import { addPendingRecord, removePendingRecord } from './ledger';
+import {
+  buildCookieHeader,
+  buildPathWithId,
+  createInterpolationContext,
+  getByJsonPath,
+  interpolateValue,
+} from './paths';
+import {
+  HttpMethod,
+  SeedResult,
+  SeedScope,
+  TestDataSeedConfig,
+  TestDataSeedEntityConfig,
+  TrackedSeedRecord,
+} from './types';
+
+export interface HttpRequestResult {
+  status: number;
+  body: unknown;
+  headers: Headers;
+}
+
+export type SeedRequestExecutor = (
+  method: HttpMethod,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>
+) => Promise<HttpRequestResult>;
+
+interface RoleAuthState {
+  bearerToken: string;
+  cookieHeader: string;
+}
+
+interface AuthContext {
+  role: string;
+  auth: RoleAuthState;
+}
+
+const EMPTY_AUTH: RoleAuthState = { bearerToken: '', cookieHeader: '' };
+const DEFAULT_TIMEOUT_MS = 15_000;
+/** Retrying these is safe; a timed-out POST/PATCH may already have created a record. */
+const IDEMPOTENT_METHODS: HttpMethod[] = ['GET', 'PUT', 'DELETE'];
+
+function resolveTimeoutMs(): number {
+  const raw = Number(process.env.TEST_DATA_SEED_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_TIMEOUT_MS;
+}
+
+export class TestDataSeedClient {
+  /** One login per role per process — a seed/cleanup burst must not re-login per record. */
+  private readonly authByRole = new Map<string, RoleAuthState>();
+  private readonly loginInFlight = new Map<string, Promise<RoleAuthState>>();
+  private readonly tracked: TrackedSeedRecord[] = [];
+  private readonly apiBase: string;
+  private readonly executor?: SeedRequestExecutor;
+
+  constructor(
+    private readonly seedConfig: TestDataSeedConfig,
+    options?: { executor?: SeedRequestExecutor; apiBaseUrl?: string }
+  ) {
+    this.apiBase = (options?.apiBaseUrl ?? process.env.API_URL ?? 'http://localhost:3001').replace(/\/$/, '');
+    this.executor = options?.executor;
+  }
+
+  getTrackedRecords(): TrackedSeedRecord[] {
+    return [...this.tracked];
+  }
+
+  /** Register an already-created record so a later cleanup pass deletes it. */
+  track(record: TrackedSeedRecord): void {
+    this.tracked.push({ ...record });
+    // Only put it in the crash ledger if a later pass could actually delete it, otherwise
+    // `npm run test:cleanup-orphans` would report the same undeletable record forever.
+    if (this.seedConfig.entities[record.entityKey]?.delete) {
+      addPendingRecord(record);
+    }
+  }
+
+  clearTracked(scope?: SeedScope): void {
+    if (!scope) {
+      this.tracked.length = 0;
+      return;
+    }
+    for (let i = this.tracked.length - 1; i >= 0; i -= 1) {
+      if (this.tracked[i].scope === scope) {
+        this.tracked.splice(i, 1);
+      }
+    }
+  }
+
+  /**
+   * The identity for one request, carried as a value rather than kept on the instance:
+   * concurrent seeds for different roles must never read each other's token.
+   */
+  private async resolveAuthContext(roleKey?: string): Promise<AuthContext> {
+    const auth = this.seedConfig.apiAuth;
+    if (auth.mode === 'none') {
+      return { role: '', auth: EMPTY_AUTH };
+    }
+
+    const role = roleKey ?? auth.loginRole;
+    if (!role) {
+      throw new Error('testDataSeed: apiAuth.loginRole is required unless apiAuth.mode is "none".');
+    }
+    return { role, auth: await this.resolveRoleAuth(role) };
+  }
+
+  private async resolveRoleAuth(role: string): Promise<RoleAuthState> {
+    const cached = this.authByRole.get(role);
+    if (cached) {
+      return cached;
+    }
+
+    const inFlight = this.loginInFlight.get(role);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const pending = this.login(role)
+      .then((state) => {
+        this.authByRole.set(role, state);
+        return state;
+      })
+      .finally(() => {
+        this.loginInFlight.delete(role);
+      });
+
+    this.loginInFlight.set(role, pending);
+    return pending;
+  }
+
+  private async login(role: string): Promise<RoleAuthState> {
+    const auth = this.seedConfig.apiAuth;
+    const { username, password } = getRoleCredentials(role);
+    const emailField = auth.loginBody?.emailField ?? 'email';
+    const passwordField = auth.loginBody?.passwordField ?? 'password';
+    const loginPath = process.env.AUTH_API_LOGIN_PATH || loadProjectConfig().auth.apiLoginPath;
+
+    const loginBody = {
+      [emailField]: username,
+      [passwordField]: password,
+    };
+
+    // Login itself is unauthenticated — send it with empty auth state.
+    const response = await this.request('POST', loginPath, loginBody, EMPTY_AUTH);
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`testDataSeed: login as role "${role}" failed (${response.status}) POST ${loginPath}.`);
+    }
+
+    if (auth.mode === 'login-token') {
+      const tokenPath = auth.tokenJsonPath ?? 'token';
+      const token = getByJsonPath(response.body, tokenPath);
+      if (typeof token !== 'string' || !token) {
+        throw new Error(
+          `testDataSeed: could not read bearer token at "${tokenPath}" from login response (status ${response.status}).`
+        );
+      }
+      return { bearerToken: token, cookieHeader: '' };
+    }
+
+    const cookieHeader = buildCookieHeader(response.headers);
+    if (!cookieHeader) {
+      throw new Error(`testDataSeed: login-cookie mode but no Set-Cookie header (status ${response.status}).`);
+    }
+    return { bearerToken: '', cookieHeader };
+  }
+
+  async seedEntity(
+    entityKey: string,
+    overrides: Record<string, unknown> = {},
+    options?: { track?: boolean; scope?: SeedScope; authRole?: string }
+  ): Promise<SeedResult> {
+    this.requireEnabled();
+    const entity = this.requireEntity(entityKey);
+    const authRole = options?.authRole ?? entity.authRole;
+    const authContext = await this.resolveAuthContext(authRole);
+
+    const fixtureKey = entity.fixtureKey ?? entityKey;
+    const template = seedFixtures[fixtureKey] ?? {};
+    const payload = {
+      ...((interpolateValue(template, createInterpolationContext()) as Record<string, unknown>) ?? {}),
+      ...overrides,
+    };
+
+    const response = await this.requestWithAuthRetry(entity.create.method, entity.create.path, authContext, payload);
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(
+        `testDataSeed: create "${entityKey}" failed (${response.status}) ${entity.create.method} ${entity.create.path}`
+      );
+    }
+
+    const id = this.readCreatedId(entityKey, entity, response);
+
+    if (options?.track !== false) {
+      this.track({ entityKey, id, scope: options?.scope ?? 'scenario', authRole });
+    }
+
+    return { id, responseBody: response.body };
+  }
+
+  private readCreatedId(entityKey: string, entity: TestDataSeedEntityConfig, response: HttpRequestResult): string {
+    if (entity.idJsonPath) {
+      const value = getByJsonPath(response.body, entity.idJsonPath);
+      if (value !== undefined && value !== null && String(value)) {
+        return String(value);
+      }
+    }
+
+    if (entity.idHeader) {
+      const headerValue = response.headers.get(entity.idHeader);
+      // e.g. Location: /api/products/42 → "42"
+      const fromHeader = headerValue?.split('?')[0].split('/').filter(Boolean).pop();
+      if (fromHeader) {
+        return fromHeader;
+      }
+    }
+
+    const where = [
+      entity.idJsonPath ? `body path "${entity.idJsonPath}"` : null,
+      entity.idHeader ? `header "${entity.idHeader}"` : null,
+    ]
+      .filter(Boolean)
+      .join(' or ');
+    throw new Error(
+      `testDataSeed: create "${entityKey}" succeeded but no id found at ${where || '(no id source configured)'}.`
+    );
+  }
+
+  async deleteEntity(entityKey: string, id: string, authRole?: string): Promise<void> {
+    this.requireEnabled();
+    const entity = this.requireEntity(entityKey);
+
+    if (!entity.delete) {
+      throw new Error(
+        `testDataSeed: entity "${entityKey}" has no delete endpoint in project.config.yaml — cannot remove id="${id}".`
+      );
+    }
+
+    const authContext = await this.resolveAuthContext(authRole ?? entity.authRole);
+
+    const path = buildPathWithId(entity.delete.path, id);
+    const response = await this.requestWithAuthRetry(entity.delete.method, path, authContext);
+
+    // Already gone — cleanup is idempotent.
+    if (response.status === 404) {
+      return;
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(
+        `testDataSeed: delete "${entityKey}" id="${id}" failed (${response.status}) ${entity.delete.method} ${path}`
+      );
+    }
+  }
+
+  /**
+   * Best-effort teardown: a failed delete is logged and the remaining records are still
+   * attempted, so cleanup never turns a passed test into a failed one.
+   */
+  async cleanupTracked(scope?: SeedScope): Promise<void> {
+    const records = scope ? this.tracked.filter((item) => item.scope === scope) : [...this.tracked];
+    this.clearTracked(scope);
+
+    const undeletable = new Set<string>();
+
+    // Reverse order: children created last are removed before their parents.
+    for (let i = records.length - 1; i >= 0; i -= 1) {
+      const record = records[i];
+
+      // One notice per entity, not one per record.
+      if (!this.seedConfig.entities[record.entityKey]?.delete) {
+        if (!undeletable.has(record.entityKey)) {
+          undeletable.add(record.entityKey);
+          // eslint-disable-next-line no-console
+          console.warn(
+            `[testDataSeed] "${record.entityKey}" has no delete endpoint — its records are left on the environment.`
+          );
+        }
+        continue;
+      }
+
+      try {
+        await this.deleteEntity(record.entityKey, record.id, record.authRole);
+        removePendingRecord(record);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        // eslint-disable-next-line no-console
+        console.warn(`[testDataSeed] cleanup warning: ${message}`);
+      }
+    }
+  }
+
+  private requireEnabled(): void {
+    if (!isTestDataSeedEnabled(this.seedConfig)) {
+      throw new Error(TEST_DATA_SEED_DISABLED_MESSAGE);
+    }
+  }
+
+  private requireEntity(entityKey: string): TestDataSeedEntityConfig {
+    const entity = this.seedConfig.entities[entityKey];
+    if (!entity) {
+      const known = Object.keys(this.seedConfig.entities).join(', ') || '(none)';
+      throw new Error(
+        `testDataSeed: unknown entity "${entityKey}". Declare it under testDataSeed.entities in project.config.yaml. Configured entities: ${known}`
+      );
+    }
+    return entity;
+  }
+
+  /**
+   * A cached token can expire mid-run. On the first 401/403, drop it, log in again and retry once.
+   */
+  private async requestWithAuthRetry(
+    method: HttpMethod,
+    path: string,
+    context: AuthContext,
+    body?: unknown
+  ): Promise<HttpRequestResult> {
+    const response = await this.request(method, path, body, context.auth);
+
+    const canRetry = (response.status === 401 || response.status === 403) && context.role !== '';
+    if (!canRetry) {
+      return response;
+    }
+
+    // Only invalidate the token this request actually used — another role may have
+    // refreshed the cache in the meantime.
+    if (this.authByRole.get(context.role) === context.auth) {
+      this.authByRole.delete(context.role);
+    }
+    const refreshed = await this.resolveRoleAuth(context.role);
+    return this.request(method, path, body, refreshed);
+  }
+
+  private async request(
+    method: HttpMethod,
+    path: string,
+    body: unknown,
+    auth: RoleAuthState
+  ): Promise<HttpRequestResult> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+
+    if (auth.bearerToken) {
+      headers.Authorization = `Bearer ${auth.bearerToken}`;
+    }
+    if (auth.cookieHeader) {
+      headers.Cookie = auth.cookieHeader;
+    }
+
+    if (this.executor) {
+      // Timeouts/retries are the REST helper's responsibility on this path.
+      return this.executor(method, path, body, headers);
+    }
+
+    const url = path.startsWith('http') ? path : `${this.apiBase}${path.startsWith('/') ? '' : '/'}${path}`;
+
+    try {
+      return await this.fetchOnce(method, url, headers, body);
+    } catch (error) {
+      if (!IDEMPOTENT_METHODS.includes(method)) {
+        throw this.describeNetworkError(error, method, url);
+      }
+      // One retry for a transient network error / timeout.
+      try {
+        return await this.fetchOnce(method, url, headers, body);
+      } catch (retryError) {
+        throw this.describeNetworkError(retryError, method, url);
+      }
+    }
+  }
+
+  private async fetchOnce(
+    method: HttpMethod,
+    url: string,
+    headers: Record<string, string>,
+    body?: unknown
+  ): Promise<HttpRequestResult> {
+    const controller = new AbortController();
+    const timeoutMs = resolveTimeoutMs();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const init: RequestInit = { method, headers, signal: controller.signal };
+      if (body !== undefined && method !== 'GET') {
+        init.body = JSON.stringify(body);
+      }
+
+      const response = await fetch(url, init);
+      let parsed: unknown = null;
+      const text = await response.text();
+      if (text) {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = text;
+        }
+      }
+
+      return { status: response.status, body: parsed, headers: response.headers };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private describeNetworkError(error: unknown, method: HttpMethod, url: string): Error {
+    const aborted = (error as { name?: string })?.name === 'AbortError';
+    const detail = aborted
+      ? `timed out after ${resolveTimeoutMs()}ms (TEST_DATA_SEED_TIMEOUT_MS)`
+      : `failed: ${error instanceof Error ? error.message : String(error)}`;
+    return new Error(`testDataSeed: ${method} ${url} ${detail}`);
+  }
+}
+
+export function createTestDataSeedClient(options?: { executor?: SeedRequestExecutor }): TestDataSeedClient {
+  return new TestDataSeedClient(getTestDataSeedConfig(), options);
+}

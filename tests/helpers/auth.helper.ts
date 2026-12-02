@@ -2,35 +2,28 @@ import { Helper } from 'codeceptjs';
 
 import { createAuthStrategyFromEnv } from './auth';
 import { clearRoleSessionCache, ensureRoleSession } from './auth/roleSession';
-import { AuthStrategy, AuthStrategyContext } from './auth/types';
+import { AuthStrategy } from './auth/types';
 
 class AuthHelper extends Helper {
-  private readonly ctx: AuthStrategyContext;
-  private strategy: AuthStrategy;
+  private strategy?: AuthStrategy;
 
-  constructor(config: any) {
-    super(config);
-
-    // `this.helpers` reads `container.helpers`, which CodeceptJS REPLACES once every helper has
-    // been constructed. Snapshotting it here would capture the empty bootstrap object, so the
-    // strategy context resolves the helper map lazily on each access.
-    this.ctx = Object.defineProperty({} as AuthStrategyContext, 'helpers', {
-      get: () => (this.helpers || {}) as Record<string, unknown>,
-      enumerable: true,
-    });
-
-    this.strategy = createAuthStrategyFromEnv(this.ctx);
-  }
-
-  _init() {
-    this.strategy = createAuthStrategyFromEnv(this.ctx);
+  /**
+   * Built on first use, never in `_init()` or a field initializer: CodeceptJS calls both from
+   * inside `createHelpers()`, before it assigns the result to the container, so `this.helpers`
+   * is still empty there and the strategy would capture a context without Playwright in it.
+   */
+  private getStrategy(): AuthStrategy {
+    if (!this.strategy) {
+      this.strategy = createAuthStrategyFromEnv({ helpers: this.helpers });
+    }
+    return this.strategy;
   }
 
   /**
    * Login using the configured auth strategy (default: API + cookies).
    */
   async login(email: string, password: string) {
-    await this.strategy.login(email, password);
+    await this.getStrategy().login(email, password);
   }
 
   /**
@@ -38,7 +31,7 @@ class AuthHelper extends Helper {
    * Role credentials come from project.config.yaml → auth.roles + .env.
    */
   async ensureRoleSession(roleKey: string) {
-    await ensureRoleSession(roleKey, this.ctx, this.strategy);
+    await ensureRoleSession(roleKey, { helpers: this.helpers }, this.getStrategy());
   }
 
   /** Alias for ensureRoleSession — matches auth-setup naming. */
@@ -56,28 +49,28 @@ class AuthHelper extends Helper {
    * Kept for backward compatibility with existing tests and auth-setup skill.
    */
   async loginViaAPI(email: string, password: string) {
-    await this.strategy.login(email, password);
+    await this.getStrategy().login(email, password);
   }
 
   /**
    * Apply session to browser (api-cookie: inject cookies; ui-form: no-op).
    */
   async setAuthCookies() {
-    await this.strategy.setSession();
+    await this.getStrategy().setSession();
   }
 
   /**
    * Clear authentication session.
    */
   async clearAuth() {
-    await this.strategy.clear();
+    await this.getStrategy().clear();
   }
 
   /**
    * Check if user is authenticated.
    */
   async isAuthenticated() {
-    return this.strategy.isAuthenticated();
+    return this.getStrategy().isAuthenticated();
   }
 }
 

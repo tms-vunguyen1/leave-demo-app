@@ -130,8 +130,8 @@ export class ApiCookieAuthStrategy implements AuthStrategy {
   }
 
   async clear(): Promise<void> {
-    await clearSessionCookies(this.ctx);
     this.cookies = [];
+    await clearSessionCookies(this.ctx);
   }
 
   async isAuthenticated(): Promise<boolean> {

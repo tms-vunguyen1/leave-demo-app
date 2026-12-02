@@ -42,6 +42,14 @@ class APIHelper extends Helper {
   }
 
   /**
+   * Send PATCH request
+   */
+  async sendPatch(url: string, data = {}, headers = {}) {
+    const { REST } = this.helpers;
+    return await REST.sendPatchRequest(url, data, this._getHeaders(headers));
+  }
+
+  /**
    * Send DELETE request
    */
   async sendDelete(url: string, headers = {}) {
@@ -50,10 +58,13 @@ class APIHelper extends Helper {
   }
 
   /**
-   * Get headers with authentication token
+   * Get headers with authentication token.
+   * An explicit Authorization passed by the caller always wins over the helper-wide token,
+   * so a per-request identity (e.g. test data seeding as another role) is never overwritten.
    */
   private _getHeaders(headers: object = {}): object {
-    if (this.token) {
+    const hasExplicitAuth = Object.keys(headers).some((key) => key.toLowerCase() === 'authorization');
+    if (this.token && !hasExplicitAuth) {
       return {
         ...headers,
         Authorization: `Bearer ${this.token}`,

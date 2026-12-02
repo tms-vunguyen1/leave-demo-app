@@ -22,3 +22,7 @@ package.json
 tsconfig.json
 
 steps.d.ts
+# Markdown/YAML are not part of the project format contract (npm run format covers ts/js/json)
+*.md
+*.yaml
+*.yml

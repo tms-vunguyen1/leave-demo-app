@@ -49,7 +49,7 @@ Analyze failure log → gate STOP/ALLOW → (maybe) edit code → rerun. Prefer 
 | Situation | Signals | Do not |
 |-----------|---------|--------|
 | **Wrong environment** | `ECONNREFUSED`, 404 base URL, Basic Auth fail, wrong `WEBSITE_URL`/`.env`, VPN | Hardcode URL/credential; change flow/assertion to run on another env |
-| **Missing / wrong test data** | Valid user in `test.data.ts` still fails; missing record; empty staging data | Fake data breaking rules; drop scenario steps |
+| **Missing / wrong test data** | Valid user in `test.data.ts` still fails; missing record; empty staging data; seed failed (`testDataSeed: create … failed`, seeding disabled) | Fake data breaking rules; drop scenario steps; drop the seed call or enable/retarget `testDataSeed` to get a pass |
 | **Wrong role / permissions** | Correct Pre-condition user but `403`, missing menu/feature | Switch to higher role; drop permission assertions |
 | **Element missing after wait** | Not found after ≥5–10s wait or one ALLOW wait bump | Guess locators; map to a different element |
 | **Assertion mismatch** | Any expected vs actual text, URL, visibility | Weaken or “fix” expected in test |
@@ -62,7 +62,7 @@ On STOP: report to QC (see below); do not commit test changes unless QC asks.
 | Category | Log hints | Outcome |
 |----------|-----------|---------|
 | **environment** | Connection/URL/auth env errors | STOP |
-| **test-data** | Correct Pre-condition user still fails login; missing record / wrong state | STOP |
+| **test-data** | Correct Pre-condition user still fails login; missing record / wrong state; any `testDataSeed: …` error (seed/cleanup over API — see skill `test-data-seed`) | STOP |
 | **auth** | Missing login setup → ALLOW; correct role still `403` → STOP | Per gate |
 | **selector** | Not found after wait → STOP; strict/fragile same element → ALLOW | Per gate |
 | **timeout** | Visibility/URL/element check with no adequate wait → ALLOW once; still failing after wait → STOP | Per gate |

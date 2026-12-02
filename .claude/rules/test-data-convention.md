@@ -33,19 +33,23 @@ import { testUsers } from '../../data/test.data';
 
 Each role entry exposes `email`, `loginId`, and `password` (same identifier string) for backward compatibility.
 
+## API seed fixtures (`tests/data/seed.fixtures.ts`)
+
+When `project.config.yaml` → `testDataSeed` is enabled, default create payloads live in **`tests/data/seed.fixtures.ts`** (not in scenario files). Map entity → fixture via `fixtureKey` or entity name. Use `I.seedTestData('order', { overrides })` in tests — see skill `test-data-seed`.
+
 ## Adding Project-Specific Fixtures
 
 Negative or invalid users that must **not** be cached:
 
 ```typescript
-export const testUsers = {
-  ...roleUsers,
+// Keep Object.assign — object spread drops the role index signature, so testUsers.qc would not compile.
+export const testUsers = Object.assign({}, roleUsers, {
   qcUsername: process.env.TEST_USER_USERNAME || 'qc_user',
   invalidUser: {
     loginId: 'not-registered',
     password: 'WrongPassword123!',
   },
-};
+});
 ```
 
 Do **not** add `invalidUser` to `auth.roles` unless you need a cached session for that account.

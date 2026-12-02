@@ -14,6 +14,7 @@ Dự án E2E testing sử dụng CodeceptJS + Playwright, hỗ trợ UI/API test
 - 🎥 Ghi video khi chạy test
 - 🌍 Hỗ trợ nhiều môi trường
 - 🔒 Có sẵn authentication helpers
+- 🌱 Seed / cleanup dữ liệu test qua API (`TestDataSeedHelper`, `project.config.yaml` → `testDataSeed`)
 - 📝 Hỗ trợ TypeScript
 - 🧹 ESLint + Prettier đảm bảo chất lượng code
 
@@ -274,8 +275,8 @@ Scenario('TC-HAIJ-123-002: Login with valid credentials', async ({ I }) => {
 3. Đặt tên scenario có ý nghĩa
 4. Gắn tag phù hợp (@smoke, @api, ...)
 5. Dùng custom helpers cho thao tác dùng chung
-6. Xử lý authentication đúng cách
-7. Dọn dẹp test data sau khi chạy
+6. Xử lý authentication đúng cách — trong `Before()`, ưu tiên `await I.ensureRoleSession('adminStaff')` (role khai báo trong `project.config.yaml` → `auth.roles`, mật khẩu trong `.env`); helper cache Playwright `storageState` tại `output/auth-storage/` để không login lại mỗi case
+7. Tạo và dọn dữ liệu test qua API khi có endpoint — bật `testDataSeed` trong `project.config.yaml`, khai báo `entities`, payload mặc định trong `tests/data/seed.fixtures.ts`; trong test gọi `await I.seedTestData('order')` thay vì setup bằng UI (skill `test-data-seed`). Dữ liệu dùng chung cho cả lần chạy: `bootstrapEntities` + `config/codeceptBootstrap.ts` (chỉ tạo một lần, kể cả khi chạy song song). Scope dọn dữ liệu: `scenario` (mặc định) · `suite` · `run`; test lấy id dữ liệu dùng chung bằng `await I.grabBootstrapSeededId('order')`. Nếu lần chạy bị ngắt giữa chừng, dọn phần còn sót bằng `npm run test:cleanup-orphans`.
 
 ## Kiểm tra trước khi commit
 

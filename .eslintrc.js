@@ -15,6 +15,7 @@ module.exports = {
   env: {
     node: true,
   },
+  // steps.d.ts: generated — verify with npm run check:def (CI gate)
   ignorePatterns: ['.eslintrc.js', 'steps.d.ts'],
   rules: {
     '@typescript-eslint/interface-name-prefix': 'off',

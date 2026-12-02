@@ -25,11 +25,14 @@
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
     "typecheck": "tsc --noEmit",
-    "validate:spec": "npm run lint && npm run typecheck",
+    "validate:spec": "npm run lint && npm run typecheck && npm run validate:config",
+    "validate:config": "node -r ts-node/register config/validateProjectConfigCli.ts",
+    "test:unit": "node --test --require ts-node/register tests/unit/test-data-seed.test.ts tests/unit/test-data-seed-integration.test.ts tests/unit/codecept-config.test.ts tests/unit/auth-strategies.test.ts",
     "format": "prettier --write \"**/*.{ts,js,json}\"",
     "prepare": "husky",
     "clean": "rimraf output reports allure-results allure-report",
     "auth:clear-cache": "node scripts/clear-auth-cache.js",
+    "test:cleanup-orphans": "node -r ts-node/register config/cleanupSeedOrphans.ts",
     "pretest": "npm run clean"
   },
   "lint-staged": {

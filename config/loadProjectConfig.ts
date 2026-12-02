@@ -3,6 +3,14 @@ import path from 'path';
 
 import { parse } from 'yaml';
 
+import type {
+  TestDataSeedApiAuthConfig,
+  TestDataSeedConfig,
+  TestDataSeedEntityConfig,
+} from '../tests/helpers/test-data-seed/types';
+
+export type { TestDataSeedConfig, TestDataSeedEntityConfig, TestDataSeedApiAuthConfig };
+
 export type AuthStrategyType = 'api-cookie' | 'ui-form' | 'sso' | 'none';
 
 export interface AuthRoleConfig {
@@ -60,9 +68,16 @@ export interface ProjectConfig {
     preferFullGenerateFlow: boolean;
     usePageSnapshots: boolean;
   };
+  testDataSeed: TestDataSeedConfig;
 }
 
-const CONFIG_PATH = path.resolve(process.cwd(), 'project.config.yaml');
+/**
+ * Which manifest to read. PROJECT_CONFIG_PATH lets a self-test — or a run that needs a
+ * different environment's manifest — point at another file without changing the working directory.
+ */
+function getConfigPath(): string {
+  return path.resolve(process.cwd(), process.env.PROJECT_CONFIG_PATH || 'project.config.yaml');
+}
 
 const DEFAULT_CONFIG: ProjectConfig = {
   project: {
@@ -112,9 +127,46 @@ const DEFAULT_CONFIG: ProjectConfig = {
     preferFullGenerateFlow: false,
     usePageSnapshots: false,
   },
+  testDataSeed: {
+    enabled: false,
+    autoCleanup: true,
+    apiAuth: {
+      mode: 'login-token',
+      loginRole: 'qc',
+      tokenJsonPath: 'token',
+      loginBody: {
+        emailField: 'email',
+        passwordField: 'password',
+      },
+    },
+    bootstrapEntities: [],
+    entities: {},
+  },
 };
 
-export function loadProjectConfig(configPath: string = CONFIG_PATH): ProjectConfig {
+/**
+ * project.config.yaml is read on nearly every helper call (auth roles, seed endpoints, hooks).
+ * It does not change while a run is in progress, so parse it once per path.
+ * Anything that rewrites the file in-process (Init Project) must call clearProjectConfigCache().
+ */
+const configCache = new Map<string, ProjectConfig>();
+
+export function clearProjectConfigCache(): void {
+  configCache.clear();
+}
+
+export function loadProjectConfig(configPath: string = getConfigPath()): ProjectConfig {
+  const cached = configCache.get(configPath);
+  if (cached) {
+    return cached;
+  }
+
+  const config = readProjectConfig(configPath);
+  configCache.set(configPath, config);
+  return config;
+}
+
+function readProjectConfig(configPath: string): ProjectConfig {
   if (!fs.existsSync(configPath)) {
     return DEFAULT_CONFIG;
   }
@@ -135,6 +187,23 @@ export function loadProjectConfig(configPath: string = CONFIG_PATH): ProjectConf
     },
     testManagement: { ...DEFAULT_CONFIG.testManagement, ...parsed.testManagement },
     workflow: { ...DEFAULT_CONFIG.workflow, ...parsed.workflow },
+    testDataSeed: {
+      ...DEFAULT_CONFIG.testDataSeed,
+      ...parsed.testDataSeed,
+      apiAuth: {
+        ...DEFAULT_CONFIG.testDataSeed.apiAuth,
+        ...parsed.testDataSeed?.apiAuth,
+        loginBody: {
+          ...DEFAULT_CONFIG.testDataSeed.apiAuth.loginBody,
+          ...parsed.testDataSeed?.apiAuth?.loginBody,
+        },
+      },
+      entities: {
+        ...DEFAULT_CONFIG.testDataSeed.entities,
+        ...parsed.testDataSeed?.entities,
+      },
+      bootstrapEntities: parsed.testDataSeed?.bootstrapEntities ?? DEFAULT_CONFIG.testDataSeed.bootstrapEntities,
+    },
   };
 }
 
@@ -165,6 +234,13 @@ export function applyConfigToEnv(config: ProjectConfig = loadProjectConfig()): v
   }
   if (config.auth.sessionCache === false) {
     setDefault('AUTH_SESSION_CACHE', 'false');
+  }
+
+  if (config.testDataSeed.enabled) {
+    setDefault('TEST_DATA_SEED_ENABLED', 'true');
+  }
+  if (config.testDataSeed.autoCleanup === false) {
+    setDefault('TEST_DATA_SEED_AUTO_CLEANUP', 'false');
   }
 }
 

@@ -70,6 +70,8 @@ If UI Form:
 
 Test user roles needed (environment variable names only — never ask for actual credentials). Each role is written to `project.config.yaml` → `auth.roles` as `usernameEnv` + `passwordEnv`; session reuse uses Playwright `storageState` (`auth.sessionCache`).
 
+Session check endpoint (`auth.validatePath`): an endpoint that answers 2xx only while logged in (e.g. `/api/me`). Ask for it whenever `auth.sessionCache` stays on — without it a session the server has already dropped is reused from cache and every scenario of that role fails; `npm run validate:config` warns when it is empty. If the app has none, leave it empty and tell QC to run `npm run auth:clear-cache` after each deploy.
+
 ### Group D — Conventions
 
 - Primary UI language for assertion text (`JP` / `VN` / `EN`).
@@ -123,7 +125,7 @@ Preview:
   - `appsUnderTest`
   - `auth.strategy`
   - `auth.roles` (env var names per role)
-  - `auth.sessionCache` / `sessionCacheDir`
+  - `auth.sessionCache` / `sessionCacheDir` / `validatePath`
   - `testManagement`
   - Workflow preferences
   - No secrets stored.

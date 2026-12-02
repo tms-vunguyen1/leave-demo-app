@@ -2,6 +2,8 @@ import { setCommonPlugins } from '@codeceptjs/configure';
 import * as dotenv from 'dotenv';
 import { devices } from 'playwright';
 
+import codeceptBootstrap from './config/codeceptBootstrap';
+import codeceptTeardown from './config/codeceptTeardown';
 import { applyConfigToEnv } from './config/loadProjectConfig';
 
 // Load environment variables (.env overrides project.config.yaml)
@@ -51,6 +53,9 @@ export const config = {
     },
     APIHelper: {
       require: './tests/helpers/api.helper.ts',
+    },
+    TestDataSeedHelper: {
+      require: './tests/helpers/test-data-seed.helper.ts',
     },
     CommonHelper: {
       require: './tests/helpers/common.helper.ts',
@@ -113,8 +118,14 @@ export const config = {
       ],
     },
   },
-  bootstrap: false,
-  teardown: false,
+  // CodeceptJS 3 passes these straight to runHook, which requires a real (async) function —
+  // a path string is v2 syntax and is rejected at runtime.
+  // bootstrap/teardown run inside every worker; bootstrapAll/teardownAll run once in the
+  // parent of run-workers / run-multiple. Both point at the same hook, which no-ops in children.
+  bootstrap: codeceptBootstrap,
+  teardown: codeceptTeardown,
+  bootstrapAll: codeceptBootstrap,
+  teardownAll: codeceptTeardown,
   hooks: [],
   gherkin: {
     features: './tests/e2e/features/**/*.feature',

@@ -216,6 +216,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **html-to-outline** | `html-to-outline/SKILL.md` | Rút gọn HTML snapshot thành outline YAML chỉ gồm element tương tác/label/table + attribute cần cho selector (dùng `scripts/html-to-outline.js`); phần tử ẩn được gắn `hidden: true`, không xoá |
 | **clean-html-snapshot** | `clean-html-snapshot/SKILL.md` | Lược bớt script/style/comment/head/svg internals khỏi HTML snapshot trước khi commit (dùng `scripts/clean-html-snapshot.js`) — không dùng bởi `html-to-selectors` nữa |
 | **auth-setup** | `auth-setup/SKILL.md` | Pre-login: `I.ensureRoleSession()` + cache `storageState` theo role |
+| **test-data-seed** | `test-data-seed/SKILL.md` | Seed/cleanup fixture qua API: `testDataSeed` trong manifest, `I.seedTestData()` |
 | **redmine-requirement-reader** | `redmine-requirement-reader/SKILL.md` | Lấy issue Redmine (Title/Description/AC/Attachment/Comment/History) qua MCP, tóm tắt thành yêu cầu nghiệp vụ |
 | **pull-project-source** | `pull-project-source/SKILL.md` | Clone/pull app repo đang test, checkout branch theo issue, nhận diện framework, git diff có phạm vi (hỗ trợ đa repo qua `appsUnderTest.repos`) |
 | **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario AC-first từ Requirement, sau đó mới đọc mã nguồn FE để xác nhận (không dùng HTML); mỗi case có confidence tag, mismatch gom section riêng cuối file |
@@ -260,6 +261,18 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Triển khai: `tests/helpers/auth/strategies/`, `roleSession.ts`, `roleCredentials.ts`, `tests/helpers/auth.helper.ts`
 - Không dùng `ensureRoleSession` khi scenario test luồng login UI hoặc login thất bại
 - Xóa cache: `npm run auth:clear-cache` (tất cả role) hoặc `npm run auth:clear-cache -- <role>` (một role)
+
+**`test-data-seed`**
+- Khai báo `project.config.yaml` → `testDataSeed.entities` (POST create, DELETE `{id}`, `idJsonPath`)
+- Payload mặc định: `tests/data/seed.fixtures.ts`; trong test: `I.seedTestData('<entity>', overrides)`
+- Helper: `TestDataSeedHelper` (gọi thẳng REST helper, không qua `APIHelper` — xem `codeceptExecutor.ts`); bootstrap/teardown: `config/codeceptBootstrap.ts`, `bootstrapEntities`
+- Bật: `testDataSeed.enabled: true` hoặc `TEST_DATA_SEED_ENABLED=true` (tắt mà vẫn gọi seed → báo lỗi, không gọi API)
+- Scope dọn dữ liệu: `scenario` (mặc định, sau mỗi case) · `suite` (sau mỗi file) · `run` (cuối lần chạy)
+- Dữ liệu `bootstrapEntities` chỉ tạo một lần cho cả lần chạy, kể cả `test:parallel` / `test:responsive`; test lấy id bằng `await I.grabBootstrapSeededId('<entity>')` (mọi method `I.*` đều trả promise)
+- Cleanup là best-effort: lỗi xóa chỉ ghi cảnh báo, không làm fail case đã pass
+- Ctrl-C / CI timeout: dọn dữ liệu scenario, `bootstrapEntities` và cả dữ liệu worker seed (chạy song song) trong 8s rồi thoát; phần còn sót nằm ở `.test-data-seed-pending/`, xóa bằng `npm run test:cleanup-orphans` (lệnh này tự bỏ qua run đang chạy; `-- --force` để ép)
+- Id dữ liệu dùng chung được ghi vào `allure-results/environment.properties` (`testDataSeed.<entity>=<id>`) để xem được trong report
+- Sai cấu hình được bắt sớm bởi `npm run validate:config` (nằm trong `validate:spec`)
 
 **`redmine-requirement-reader`**
 - Gọi `mcp__redmine__getIssue` (dự phòng `search`); lấy Title/Description/AC/Attachment/History

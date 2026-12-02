@@ -30,12 +30,15 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | `npm run test:tag -- @tag_name` | Filter by tag (e.g. `@TC-HAIJ-123-001`) |
 | `npm run test:smoke` / `test:api` / `test:responsive` | Predefined tag groups |
 | `npm run validate:spec` | **ESLint + TypeScript** — run this after generating/editing code, before running tests |
+| `npm run test:unit` | Unit tests for helpers (`tests/unit/`, Node test runner; no browser) |
+| `npm run test:cleanup-orphans` | Remove leftover seeded data after an interrupted run |
 | `npm run generate:def` | Regenerate `steps.d.ts` after adding a new Page Object |
 | `npm run check:def` | CI gate: `steps.d.ts` must match `generate:def` output |
 | `npm run lint` / `lint:fix` / `typecheck` | Individual parts of `validate:spec` |
 | `npm run allure:generate` / `allure:open` | Reporting after a test run |
 | `npm run html:outline` | Extract a selector-relevant YAML outline from an HTML snapshot (skill `html-to-outline`) |
 | `npm run clean:html` | Clean HTML snapshots before committing |
+| `npm run auth:clear-cache` | Clear per-role Playwright storageState cache (`output/auth-storage/`) |
 
 Claude Code: the matching commands live in `.claude/commands/` (described in [docs/AI-CONFIG.md](docs/AI-CONFIG.md#commands)).
 
@@ -54,9 +57,10 @@ Details + examples: `.claude/rules/ai-automation-test.md`, plus the `test-data-c
 | **Test Case ID** | Redmine: `TC-<ISSUE-KEY>-NNN` · CSV / handwritten: `TC-NNN` — `NNN` is 3 digits, sequential within each scenario file (`requirement-scenario-convention.md`). Below, `TC-<ID>` stands for this whole ID (e.g. `TC-HAIJ-123-001`) |
 | **Scenario title** | `TC-<ID>: <behavior description>` — e.g. `TC-HAIJ-123-001: Login with invalid password` |
 | **Tag traceability** | `.tag('@smoke')` etc.; when `project.config.yaml` → `testManagement.linkTagToCaseId: true`, also add `.tag('@TC-<ID>')` (skill `test-management-sync`) |
-| **Test data** | From a test file: `import { testUsers } from '../../../data/test.data'`; from a Page Object: `'../../data/test.data'` — never hardcode passwords |
+| **Test data** | From a test file: `import { testUsers } from '../../../data/test.data'`; roles in `project.config.yaml` → `auth.roles`; never hardcode passwords |
+| **Seed/cleanup API** | `project.config.yaml` → `testDataSeed.entities`; `I.seedTestData('<entity>')` / `I.cleanupAllSeededTestData()`; shared bootstrap ids: `I.grabBootstrapSeededId('<entity>')` — skill `test-data-seed` |
 | **New Page Object** | Tests import it directly (see *Page Object import*); **also** register it in `codecept.conf.ts` → `include` and run `npm run generate:def` so `steps.d.ts` stays in sync — never hand-edit `steps.d.ts` (`npm run check:def` gates it in CI) |
-| **Login pre-condition** | Skill `auth-setup`, following the strategy set in `project.config.yaml` |
+| **Login pre-condition** | Skill `auth-setup`: `await I.ensureRoleSession('<role>')` (session cached per role); use legacy login helpers when the scenario tests the login UI itself |
 
 Scenario markdown (Redmine/CSV): `docs/scenarios/*.md` — format and confidence tags: `requirement-scenario-convention.md`.
 

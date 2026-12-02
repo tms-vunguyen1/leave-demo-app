@@ -10,7 +10,8 @@ import { buildTestUsersFromRoles } from '../helpers/auth/roleCredentials';
  */
 const roleUsers = buildTestUsersFromRoles();
 
-export const testUsers = {
-  ...roleUsers,
+// Object.assign, not object spread: spreading a Record drops its index signature from the
+// resulting type, so `testUsers.qc` would not compile.
+export const testUsers = Object.assign({}, roleUsers, {
   qcUsername: process.env.TEST_USER_USERNAME || 'qc_user',
-};
+});

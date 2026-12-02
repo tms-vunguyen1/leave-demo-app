@@ -23,9 +23,11 @@ appsUnderTest:
         - src/app
 
 auth:
-  strategy: api-cookie # api-cookie | ui-form | sso | none
+  strategy: ui-form # api-cookie | ui-form | sso | none
+  # app (web repo) only exposes form+session login at /login (routes/web.php),
+  # no /api/auth/login endpoint exists — api-cookie is not usable for this app.
   apiLoginPath: /api/auth/login
-  cookieName: auth_token
+  cookieName: temp # Laravel config/session.php default (env SESSION_COOKIE); confirm per target env
   loginPath: /login
   emailField: "#email"
   passwordField: '[name="password"]'
@@ -60,3 +62,42 @@ workflow:
   primaryScenarioSource: csv # csv | redmine
   preferFullGenerateFlow: false
   usePageSnapshots: false
+
+# API seed/cleanup for E2E preconditions — enable during Init Project when backend exposes create/delete APIs.
+testDataSeed:
+  enabled: false
+  autoCleanup: true
+  apiAuth:
+    mode: login-token # login-token | login-cookie | none
+    loginRole: qc
+    tokenJsonPath: token
+    loginBody:
+      emailField: email
+      passwordField: password
+  # Entity keys to create once per run at bootstrap, removed at teardown (optional).
+  # Seeded once even under npm run test:parallel / test:responsive.
+  bootstrapEntities: []
+  # Example — adjust paths and idJsonPath to match your API:
+  # entities:
+  #   product:
+  #     fixtureKey: product   # key in tests/data/seed.fixtures.ts
+  #     idJsonPath: data.id   # where to read the new id in the create response
+  #     idHeader: location    # fallback when the create response has no body
+  #     authRole: qc          # optional — role that may create/delete this entity
+  #     # delete: omit only when the API cannot delete — records are then left behind
+  #     create:
+  #       method: POST
+  #       path: /api/products
+  #     delete:
+  #       method: DELETE
+  #       path: /api/products/{id}
+  #   order:
+  #     fixtureKey: order
+  #     idJsonPath: data.id
+  #     create:
+  #       method: POST
+  #       path: /api/orders
+  #     delete:
+  #       method: DELETE
+  #       path: /api/orders/{id}
+  entities: {}
