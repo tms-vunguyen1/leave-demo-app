@@ -179,7 +179,7 @@ Khi khó xác định element hoặc trang mới:
 - [ ] Selector map đúng element
 - [ ] Assertion khớp kết quả mong đợi
 - [ ] Test chạy và pass
-- [ ] Đã thêm tag phù hợp (@smoke, @login, ...)
+- [ ] Đã gắn tag theo quy ước: `@<slug>`, `@role-<roleKey>` (khi test đăng nhập bằng role), `@TC-<ID>`, `@smoke` / `@regression`. Xem [test-naming-convention.md](test-naming-convention.md)
 
 ---
 
@@ -294,7 +294,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Cleanup là best-effort: lỗi xóa chỉ ghi cảnh báo, không làm fail case đã pass
 - Ctrl-C / CI timeout: dọn dữ liệu scenario, `bootstrapEntities` và cả dữ liệu worker seed (chạy song song) trong 8s rồi thoát; phần còn sót nằm ở `.test-data-seed-pending/`, xóa bằng `npm run test:cleanup-orphans` (lệnh này tự bỏ qua run đang chạy; `-- --force` để ép)
 - Id dữ liệu dùng chung được ghi vào `allure-results/environment.properties` (`testDataSeed.<entity>=<id>`) để xem được trong report
-- Sai cấu hình được bắt sớm bởi `npm run validate:config` (nằm trong `validate:spec`)
+- Sai cấu hình được bắt sớm bởi `npm run validate:config` (nằm trong `validate:spec`); sai quy ước đặt tên thì bị `npm run validate:naming` chặn
 
 **`redmine-requirement-reader`**
 - Gọi `mcp__redmine__getIssue` (dự phòng `search`); lấy Title/Description/AC/Attachment/History
@@ -448,6 +448,7 @@ flowchart LR
 - Skill: `csv-to-test-scenario`
 - Template: `docs/test-scenario-template.md`
 - Ví dụ CSV: `docs/example.csv`, `docs/csv/sample-register.csv`
+- Ví dụ scenario: `docs/test-naming-convention.md` §8
 - Đầu ra: `docs/scenarios/<feature>.md` (thư mục được tạo khi có scenario đầu tiên — repo base chưa commit scenario mẫu)
 
 #### `generate-spec`
@@ -456,7 +457,7 @@ flowchart LR
 - Không chạy test
 
 #### `validate-spec`
-- Chạy `npm run validate:spec` (= `npm run lint` + `npm run typecheck`)
+- Chạy `npm run validate:spec` (= `lint` + `typecheck` + `validate:config` + `validate:naming`)
 - Sửa lỗi theo `.claude/rules/ai-automation-test.md` trước khi chạy E2E
 
 #### `check-coverage`
@@ -507,6 +508,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 | **AI Automation Test** | `.claude/rules/ai-automation-test.md` | `tests/e2e/**/*.ts` | Cấu trúc Page Object, test file; map action/assertion; locator priority; tag; đa ngôn ngữ (JP) |
 | **Test Data Convention** | `.claude/rules/test-data-convention.md` | `tests/**/*.ts` | Dữ liệu test tập trung tại `tests/data/test.data.ts`; biến môi trường; không hardcode credential |
 | **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.md` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + confidence tag mỗi Test Case + mismatch gom vào section riêng cuối file; quy tắc git/Redmine chỉ đọc |
+| **Test naming (Allure)** | `.claude/rules/test-naming-convention.md` | `docs/scenarios/**/*.md`, `tests/e2e/**/*.ts` | Tên thư mục feature, tên `Feature` theo role và chức năng, tên Scenario bắt đầu bằng `TC-<ID>:`, tag `@<slug>` / `@role-*`. Chi tiết: [docs/test-naming-convention.md](test-naming-convention.md) |
 
 ### `ai-automation-test.md` — điểm chính
 
@@ -612,7 +614,7 @@ docs/
 ├── requirements/                  # requirement.md, scenario-gap-report, spec-delta (epic: sync-gap-report)
 ├── scenario-sync-gap-template.md  # Cấu trúc báo cáo Sync Scenario
 ├── scenario-sync-reference.md     # Chú giải gap code / sync status / authority (Sync Scenario)
-├── scenarios/                     # Scenario markdown đã sinh (chưa có trong repo base)
+├── scenarios/                     # Scenario markdown đã sinh (chưa có trong repo base); mẫu: test-naming-convention.md §8
 ├── page-snapshots/
 ├── page-outlines/                 # Outline YAML tự sinh từ page-snapshots/ (html-to-outline), commit song song
 └── csv/sample-register.csv
@@ -645,7 +647,7 @@ Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<
 | Phase | Trạng thái | Hạng mục |
 |-------|------------|----------|
 | **1 — Nền tảng** | ✅ Hoàn thành | Pipeline hội tụ scenario, init-project, ví dụ chuẩn, validate-spec, `.app-under-test/` |
-| **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, **sync-scenario** (requirement ↔ scenario), phân loại lỗi fix-rerun, CI validate + loại trừ `@example` |
+| **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, **sync-scenario** (requirement ↔ scenario), phân loại lỗi fix-rerun, CI chặn bằng `validate:spec` + `check:def`; `test:ci` bỏ qua `@example` |
 | **3 — Mở rộng quy mô** | ✅ Hoàn thành | Manifest đa repo, chiến lược auth (SSO), `auth.roles` + cache session theo role (`storageState`), bộ nạp cấu hình |
 | **4 — Mở rộng tính năng** | ✅ Hoàn thành | Visual helper (`@visual`), skill sync TMS, test case Phase 2 trong scenario |
 | **5 — Trưởng thành** | ⏳ Kế hoạch | So sánh pixel Percy/Applitools, TMS API sync tự động, registry framework Angular/Svelte |

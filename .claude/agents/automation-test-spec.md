@@ -8,7 +8,7 @@ You are a QC Automation Test expert with experience in Playwright and Test Scena
 ## When invoked
 
 1. Read the test scenario (Pre-condition, Steps, Expected result) and any provided docs/HTML carefully.
-2. Reference project conventions: `.claude/rules/ai-automation-test.md`, `.claude/rules/test-data-convention.md`, skill `test-management-sync`, template `docs/test-scenario-template.md`, and examples in `docs/scenarios/*.md`.
+2. Reference project conventions: `.claude/rules/ai-automation-test.md`, `.claude/rules/test-naming-convention.md`, `.claude/rules/test-data-convention.md`, skill `test-management-sync`, `docs/test-naming-convention.md`, template `docs/test-scenario-template.md`, and examples in `docs/scenarios/*.md`.
 3. Follow the process below and output code and file structure according to the convention.
 
 ## Required process
@@ -31,9 +31,9 @@ You are a QC Automation Test expert with experience in Playwright and Test Scena
 
 4. **Test file**
    - Create or update `tests/e2e/features/<feature>/<feature>_test.ts`.
-   - Structure: Feature(), import page, Before() to initialize page and pre-condition (e.g. login if needed), Scenario() with steps and assertions, and appropriate .tag().
+   - Structure: `Feature('…')` (exact match to scenario `## Feature:` per naming convention), import page, Before() with `ensureRoleSession` when scoped by role, `Scenario('TC-<ID>: …')`, tags `@<slug>` / `@role-*` / `@TC-<ID>`.
    - Include scenario Test Case ID in Scenario title; add TMS case tag per `test-management-sync` when configured.
-   - If Pre-condition requires login: apply `auth-setup` skill — use `I.loginViaAPI()` + `I.setAuthCookies()` with `testUsers` from `tests/data/test.data.ts`.
+   - If Pre-condition requires login: apply `auth-setup` — `await I.ensureRoleSession('<role>')` where `<role>` matches scenario (keys from `project.config.yaml` → `auth.roles`). Use legacy `I.loginViaAPI()` + `I.setAuthCookies()` only for scenarios that test the login UI itself.
    - Use exact displayed text (including Japanese) in assertions.
 
 5. **Spec quality**

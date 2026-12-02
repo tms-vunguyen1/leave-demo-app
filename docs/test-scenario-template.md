@@ -6,7 +6,7 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 
 ---
 
-## Feature: [Tên feature, ví dụ: Authentication]
+## Feature: [Tên Feature, giống hệt `Feature('…')` trong file test. Ví dụ: `Common · Authentication — Login` hoặc `Role: admin · Orders — List and filter`. Cách đặt tên: docs/test-naming-convention.md]
 
 ## Page: [URL hoặc path, ví dụ: /member/reg_login]
 
@@ -30,10 +30,10 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 
 ## Ví dụ (Authentication)
 
-## Feature: Authentication
+## Feature: Common · Authentication — Login
 ## Page: /member/reg_login
 
-### Test Case: TC-HAIJ-123-001: Login with invalid password
+### Test Case: TC-AUTH-001 Login with invalid password
 
 **Pre-condition:** User has valid account
 
@@ -49,6 +49,7 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 ---
 
 **Tham chiếu thêm:**
-- Ví dụ CSV đầu vào: `docs/csv/sample-register.csv` (scenario sinh ra lưu tại `docs/scenarios/<feature>.md`)
+- Đặt tên TC / Feature / tag cho Allure: [test-naming-convention.md](test-naming-convention.md)
+- Ví dụ CSV đầu vào: `docs/csv/sample-register.csv` — chạy **Generate Test Scenario** (CSV) để sinh `docs/scenarios/<feature>.md` tương ứng
 - Convention sinh code: `.claude/rules/ai-automation-test.md`
 - Tài liệu tổng hợp workflow: `docs/AI-CONFIG.md`

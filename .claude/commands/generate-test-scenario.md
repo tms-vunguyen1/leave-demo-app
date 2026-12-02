@@ -18,6 +18,7 @@ Convert a CSV test-case export into markdown test scenarios by following `@.clau
 ## AI tasks
 
 - Follow the mapping and conversion rules in `@.claude/skills/csv-to-test-scenario/SKILL.md`.
+- Apply `docs/test-naming-convention.md` for `## Feature:`, TC IDs, and scenario filename slug (`docs/scenarios/<slug>.md`).
 - Use `docs/test-scenario-template.md` as the output structure.
 - Keep Japanese UI labels exactly as written in the CSV.
 - Do not invent selectors, locators, or automation code.
@@ -27,17 +28,17 @@ Convert a CSV test-case export into markdown test scenarios by following `@.clau
 
 ## Output
 
-- `## Feature: ...`
+- `## Feature: {Common|Role: x|API} · {Module} — {Screen}` (see `docs/test-naming-convention.md`)
 - `## Page: ...`
 - `### Test Case: ...`
 - `**Pre-condition:** ...`
 - `**Steps:**`
 - `**Expected Result:** ...`
-- Saved file location: `docs/scenarios/<feature>.md`
+- Saved file location: `docs/scenarios/<slug>.md` (`kebab-case`, e.g. `common-auth-login.md`)
 
 ## Related
 
 - Skill: `@.claude/skills/csv-to-test-scenario/SKILL.md`
 - Template: `docs/test-scenario-template.md`
 - Example CSV export: `docs/example.csv`, `docs/csv/sample-register.csv`
-- Output location: `docs/scenarios/<feature>.md` (the repo ships no sample scenario — follow the template's worked example)
+- Output location: `docs/scenarios/<feature>.md` (the repo ships no sample scenario — follow the template's worked example and `docs/test-naming-convention.md` §8)

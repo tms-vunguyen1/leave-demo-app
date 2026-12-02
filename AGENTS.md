@@ -29,16 +29,18 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | `npm test` | Run the full E2E suite (`pretest` clears artifacts first) |
 | `npm run test:tag -- @tag_name` | Filter by tag (e.g. `@TC-HAIJ-123-001`) |
 | `npm run test:smoke` / `test:api` / `test:responsive` | Predefined tag groups |
-| `npm run validate:spec` | **ESLint + TypeScript** — run this after generating/editing code, before running tests |
+| `npm run validate:spec` | **ESLint + TypeScript + config + naming** — run this after generating/editing code, before running tests |
+| `npm run validate:naming` | Feature titles, slug scope, TC IDs (unique within and across scenario files) and tags against `docs/test-naming-convention.md`; also checks each `Feature('…')` matches its scenario's `## Feature:` byte for byte (part of `validate:spec`) |
 | `npm run test:unit` | Unit tests for helpers (`tests/unit/`, Node test runner; no browser) |
 | `npm run test:cleanup-orphans` | Remove leftover seeded data after an interrupted run |
 | `npm run generate:def` | Regenerate `steps.d.ts` after adding a new Page Object |
 | `npm run check:def` | CI gate: `steps.d.ts` must match `generate:def` output |
-| `npm run lint` / `lint:fix` / `typecheck` | Individual parts of `validate:spec` |
+| `npm run lint` / `lint:fix` / `typecheck` / `validate:config` | Individual parts of `validate:spec` |
 | `npm run allure:generate` / `allure:open` | Reporting after a test run |
 | `npm run html:outline` | Extract a selector-relevant YAML outline from an HTML snapshot (skill `html-to-outline`) |
 | `npm run clean:html` | Clean HTML snapshots before committing |
 | `npm run auth:clear-cache` | Clear per-role Playwright storageState cache (`output/auth-storage/`) |
+| Pre-commit (husky) | `.lintstagedrc.cjs`: ESLint every staged `.ts` except generated `steps.d.ts` (matches `npm run lint`), then Prettier on staged `.ts`/`.js`/`.json`. No `tsc` — type errors are caught by `validate:spec` in CI |
 
 Claude Code: the matching commands live in `.claude/commands/` (described in [docs/AI-CONFIG.md](docs/AI-CONFIG.md#commands)).
 
@@ -46,7 +48,7 @@ Claude Code: the matching commands live in `.claude/commands/` (described in [do
 
 ## E2E code conventions (summary)
 
-Details + examples: `.claude/rules/ai-automation-test.md`, plus the `test-data-convention.md` rule.
+Details + examples: `.claude/rules/ai-automation-test.md`, plus the `test-naming-convention.md` and `test-data-convention.md` rules. QC reference for naming: [docs/test-naming-convention.md](docs/test-naming-convention.md).
 
 | Aspect | Convention |
 |--------|------------|
@@ -54,9 +56,10 @@ Details + examples: `.claude/rules/ai-automation-test.md`, plus the `test-data-c
 | **Test file** | `tests/e2e/features/<feature>/<feature>_test.ts` |
 | **Page Object import** | `import XxxPage from '../../pages/xxx.page'` |
 | **Locator priority** | `[data-testid]` > `#id` > `[name]` > `label[for]` > XPath |
-| **Test Case ID** | Redmine: `TC-<ISSUE-KEY>-NNN` · CSV / handwritten: `TC-NNN` — `NNN` is 3 digits, sequential within each scenario file (`requirement-scenario-convention.md`). Below, `TC-<ID>` stands for this whole ID (e.g. `TC-HAIJ-123-001`) |
+| **Feature title** | One `Feature('…')` per file, matching `## Feature:` in the scenario **byte for byte** — `{Common \| Role: <roleKey> \| API} · {Module} — {Screen or flow}`; this string is what groups the Allure **Suites** tree ([docs/test-naming-convention.md](docs/test-naming-convention.md)) |
+| **Test Case ID** | Redmine: `TC-<ISSUE-KEY>-NNN` · CSV / handwritten: `TC-<MODULE>-NNN` — `NNN` is 3 digits, sequential within each scenario file (`requirement-scenario-convention.md`). Below, `TC-<ID>` stands for this whole ID (e.g. `TC-HAIJ-123-001`, `TC-AUTH-001`) |
 | **Scenario title** | `TC-<ID>: <behavior description>` — e.g. `TC-HAIJ-123-001: Login with invalid password` |
-| **Tag traceability** | `.tag('@smoke')` etc.; when `project.config.yaml` → `testManagement.linkTagToCaseId: true`, also add `.tag('@TC-<ID>')` (skill `test-management-sync`) |
+| **Tag traceability** | `.tag('@<slug>')` (= the feature folder name) + `.tag('@role-<roleKey>')` when the test logs in as a role + `.tag('@smoke')` etc.; when `project.config.yaml` → `testManagement.linkTagToCaseId: true`, also add `.tag('@TC-<ID>')` (skill `test-management-sync`) |
 | **Test data** | From a test file: `import { testUsers } from '../../../data/test.data'`; roles in `project.config.yaml` → `auth.roles`; never hardcode passwords |
 | **Seed/cleanup API** | `project.config.yaml` → `testDataSeed.entities`; `I.seedTestData('<entity>')` / `I.cleanupAllSeededTestData()`; shared bootstrap ids: `I.grabBootstrapSeededId('<entity>')` — skill `test-data-seed` |
 | **New Page Object** | Tests import it directly (see *Page Object import*); **also** register it in `codecept.conf.ts` → `include` and run `npm run generate:def` so `steps.d.ts` stays in sync — never hand-edit `steps.d.ts` (`npm run check:def` gates it in CI) |
@@ -111,6 +114,7 @@ Allowed during **fix-rerun (ALLOW):** a different locator for the **same element
 |------|----------|
 | Full workflow + command palette | [docs/AI-CONFIG.md](docs/AI-CONFIG.md) |
 | Scenario template | [docs/test-scenario-template.md](docs/test-scenario-template.md) |
+| TC ID / Feature / tag naming for Allure | [docs/test-naming-convention.md](docs/test-naming-convention.md) |
 | Sync Scenario gap codes & sync status values | [docs/scenario-sync-reference.md](docs/scenario-sync-reference.md) |
 | Setup / running tests manually | [README.md](README.md) |
 | Claude Code's per-machine language override | [CLAUDE.md](CLAUDE.md) |

@@ -11,7 +11,7 @@ When generating automation code from test scenario, follow these conventions.
 ## Project Structure
 
 - **Page Object:** `tests/e2e/pages/<feature>.page.ts` - extend `BasePage`
-- **Test file:** `tests/e2e/features/<feature>/<feature>_test.ts`
+- **Test file:** `tests/e2e/features/<feature>/<feature>_test.ts` — `<feature>` slug `kebab-case` (xem `docs/test-naming-convention.md`)
 - **Import:** `import XxxPage from '../../pages/xxx.page'`
 
 ## Page Object Convention
@@ -63,14 +63,16 @@ export default XxxPage;
 ## Test File Structure
 
 ```typescript
-Feature('FeatureName');
+// Feature string must match `## Feature:` in scenario — see test-naming-convention.md
+Feature('Role: qc · ModuleName — Screen or flow');
 import XxxPage from '../../pages/xxx.page';
 
 let page: XxxPage;
 
-Before(({ I }) => {
+Before(async ({ I }) => {
   page = new XxxPage(I);
-  // Pre-condition: login if needed
+  // Pre-condition: logged-in user — role from project.config.yaml → auth.roles
+  await I.ensureRoleSession('qc');
 });
 
 Scenario('TC-<ISSUE-KEY>-NNN: Test case name', async ({ I }) => {
@@ -78,17 +80,19 @@ Scenario('TC-<ISSUE-KEY>-NNN: Test case name', async ({ I }) => {
   page.action1('param');
   page.action2();
   I.see('Expected text');
-}).tag('@tagName');
+}).tag('@qc-module-slug').tag('@role-qc').tag('@TC-<ISSUE-KEY>-NNN');
 ```
 
-- **Traceability:** Prefer scenario ID in title (e.g. `TC-HAIJ-123-001: Login with invalid password`) and tag (e.g. `.tag('@login')`). Apply skill `test-management-sync` — also tag the full test case ID (e.g. `.tag('@TC-HAIJ-123-001')`) when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
+- **Naming / Allure:** Apply `test-naming-convention.md` — `Feature('Scope · Module — Screen')`, slug folder, `Scenario('TC-<ID>: …')`, tags `@<slug>` / `@role-<roleKey>` / `@TC-<ID>`.
+- **Traceability:** Scenario ID in title (e.g. `TC-HAIJ-123-001: Login with invalid password`, `TC-AUTH-001: …`). Apply skill `test-management-sync` — also tag the full test case ID (e.g. `.tag('@TC-HAIJ-123-001')`) when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
+- **Opt-out tags:** Use `.tag('@manual')` for captcha/OTP/manual-only steps, or `.tag('@skip')` to pause automation without deleting the scenario. These are labels only — nothing filters them out yet, so `npm test` still runs them and they still land in Allure. Skip them on purpose with an explicit grep (`npm run test:ci` drops `@example` and nothing else), and tell QC the tag does not stop a run.
 
 ## Multi-screen Flow
 
 When a scenario crosses more than one screen (e.g. login → dashboard → settings), instantiate one Page Object per screen in `Before()` and pass control from one to the next inside the Scenario body — do not merge unrelated screens into a single Page Object just because they appear in the same flow.
 
 ```typescript
-Feature('Checkout Flow');
+Feature('Common · Checkout — Guest checkout flow');
 import LoginPage from '../../pages/login.page';
 import CartPage from '../../pages/cart.page';
 import CheckoutPage from '../../pages/checkout.page';
@@ -115,7 +119,7 @@ Scenario('TC-HAIJ-124-001: Guest completes checkout after login', async ({ I }) 
 
   checkoutPage.submitOrder();
   I.see('Order confirmed');
-}).tag('@checkout');
+}).tag('@common-checkout').tag('@TC-HAIJ-124-001');
 ```
 
 - **One Page Object per screen**, named after the variable that best matches it (`loginPage`, `cartPage`, not `page1`/`page2`).

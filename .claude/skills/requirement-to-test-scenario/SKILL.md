@@ -71,9 +71,12 @@ Rules for Phase 2:
 
 ## Output Format
 
-Write the result in the exact template structure from `docs/test-scenario-template.md`, then save it under `docs/scenarios/<feature>.md`.
+Write the result in the exact template structure from `docs/test-scenario-template.md`, then save it under `docs/scenarios/<slug>.md`.
 
-- `## Feature: [derived from Redmine issue subject/tracker]`
+**Naming (Allure / role):** follow `docs/test-naming-convention.md` — do not invent a bare feature title from the issue subject alone.
+
+- **File slug** (`<slug>`): `kebab-case`, prefer `{scope}-{module}` — e.g. `common-quick-resume`, `admin-orders`. Use `Role: <roleKey>` in Feature when Pre-condition is a logged-in role (`auth.roles`); use `Common` for guest/public; derive scope from AC (permission cases → often `Role: …`).
+- `## Feature: {ScopeLabel} · {Module} — {Screen or flow}` — e.g. `Common · Quick Resume — Visa fields`, `Role: admin · Orders — List and filter`
 - `## Page: [route identified from the source diff]`
 - `### Test Case: [TC-<ISSUE-KEY>-NNN] [confidence tag][category tag if Phase 2] [title]`
 - `**Pre-condition:** ...`
@@ -105,7 +108,7 @@ Example (Phase 1 + Phase 1.5 + Phase 2):
 ```markdown
 <!-- Source: Redmine HAIJ-123, app repo web @ feature/quick-resume-visa/a1b2c3d -->
 
-## Feature: Quick Resume
+## Feature: Common · Quick Resume — Visa fields
 
 ## Page: /members/resume/quick_resume
 
@@ -147,5 +150,6 @@ Example (Phase 1 + Phase 1.5 + Phase 2):
 - Centralized validation (schema/composable imports), not just inline template attributes, was checked when present.
 - Output matches `docs/test-scenario-template.md` shape exactly.
 - Traceability comment present; `diffResolved: false` means every case stays `[AC]`.
-- Feature/Page naming consistent with existing files in `docs/scenarios/`.
+- `## Feature:` matches `docs/test-naming-convention.md`; filename slug aligns (e.g. `common-quick-resume.md` for the example above).
+- Feature/Page naming consistent with existing files in `docs/scenarios/` when extending a module.
 - Test Case IDs sequential: TC-<ISSUE-KEY>-001, -002, ...

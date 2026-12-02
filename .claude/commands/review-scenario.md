@@ -17,7 +17,7 @@ Review a markdown test scenario for completeness and automation-readiness **befo
 
 ## AI tasks
 
-- Apply agent **`scenario-reviewer`**: read scenario against `docs/test-scenario-template.md` and `.claude/rules/requirement-scenario-convention.md` when Redmine-sourced.
+- Apply agent **`scenario-reviewer`**: read scenario against `docs/test-scenario-template.md`, `docs/test-naming-convention.md` (examples in §8), and `.claude/rules/requirement-scenario-convention.md` when Redmine-sourced.
 - Cross-check `project.config.yaml` for auth strategy / UI language when pre-condition mentions login.
 - Output the structured review report (Verdict, Blockers, Warnings, Checklist, Next step).
 - Do **not** edit the scenario unless QC explicitly asks to apply fixes.

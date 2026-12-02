@@ -20,12 +20,16 @@ testManagement:
 
 ## Naming conventions
 
+Full Allure / role grouping: **`docs/test-naming-convention.md`** and rule `test-naming-convention.md`.
+
 | Layer | Format | Example |
 |-------|--------|---------|
-| Scenario markdown | `### Test Case: TC-<PREFIX>-NNN Title` | `TC-HAIJ-123-001 Login success` |
-| Test Scenario title | Same ID in string | `Scenario('TC-HAIJ-123-001: Login success', ...)` |
-| Tag (feature) | `@<feature>` | `@login` |
-| Tag (TMS case) | `@TC-<PREFIX>-NNN` when `linkTagToCaseId: true` | `@TC-HAIJ-123-001` |
+| Feature (markdown + code) | `{Scope} · {Module} — {Screen}` | `Role: admin · Orders — List and filter` |
+| Scenario markdown | `### Test Case: TC-… Title` | `TC-HAIJ-123-001 Login success` |
+| Test Scenario title | `TC-<ID>: Title` | `Scenario('TC-HAIJ-123-001: Login success', ...)` |
+| Tag (slug) | `@<kebab-slug>` | `@admin-orders` (matches folder) |
+| Tag (role) | `@role-<roleKey>` when role-scoped | `@role-admin` |
+| Tag (TMS case) | `@TC-…` when `linkTagToCaseId: true` | `@TC-HAIJ-123-001` |
 | Tag (smoke) | `@smoke` for CI smoke suite | |
 
 Redmine-sourced scenarios: keep `<!-- Source: Redmine ISSUE-KEY, ... -->` in markdown; test title uses `TC-<ISSUE-KEY>-NNN`.
@@ -42,7 +46,7 @@ When QC asks for TMS mapping table, output:
 
 | TMS Case ID | Scenario file | Test file | Scenario title | Tags | Status |
 |-------------|---------------|-----------|----------------|------|--------|
-| TC-HAIJ-123-001 | docs/scenarios/login.md | login_test.ts | TC-HAIJ-123-001: ... | @login @TC-HAIJ-123-001 | automated |
+| TC-HAIJ-123-001 | docs/scenarios/common-auth-login.md | common-auth-login_test.ts | TC-HAIJ-123-001: ... | @common-auth-login @TC-HAIJ-123-001 | automated |
 
 Status: `automated` | `partial` (from coverage-checker) | `not automated`.
 
@@ -53,7 +57,7 @@ Status: `automated` | `partial` (from coverage-checker) | `not automated`.
 | **TestRail** | Case ID in CSV export or C<number> | Map `TC-HAIJ-001` ↔ TestRail case ID in spreadsheet |
 | **Jira** | Issue key + sub-task | Use `@HAIJ-123` tag; Xray case ID in title if provided |
 | **Redmine** | Issue key in scenario traceability | `TC-<ISSUE-KEY>-NNN` from requirement flow |
-| **none** | Local `TC-NNN` only | CSV/manual scenarios |
+| **none** | Local `TC-<MODULE>-NNN` only | CSV/manual scenarios (`test-naming-convention.md`) |
 
 ## API integration (future)
 

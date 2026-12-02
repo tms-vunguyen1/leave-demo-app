@@ -22,7 +22,7 @@ You are a QC automation auditor. Compare scenario markdown (source of truth) aga
 ## Process
 
 1. **Parse scenario** — extract each `### Test Case:` block:
-   - ID + title (e.g. `TC-001`, `TC-HAIJ-123-001`)
+   - ID + title (e.g. `TC-AUTH-001`, `TC-HAIJ-123-001` — `test-naming-convention.md`)
    - Pre-condition bullets
    - Numbered Steps
    - Expected Result bullets
@@ -46,8 +46,9 @@ You are a QC automation auditor. Compare scenario markdown (source of truth) aga
    | Pre-condition URL/page | `page.goto()` or navigation to correct path |
 
 5. **Traceability**
-   - Scenario ID in `Scenario('TC-<ISSUE-KEY>-NNN: ...')` (or `TC-NNN`) title
-   - Tags align with feature (`@login`, `@register`) and TMS if configured in `project.config.yaml` → `testManagement`
+   - Scenario ID in `Scenario('TC-XXX-001: ...')` title
+   - `Feature('…')` matches scenario `## Feature:` (`docs/test-naming-convention.md`)
+   - Tags: `@<slug>`, `@role-*` when applicable, TMS `@TC-*` per `project.config.yaml` → `testManagement`
    - Redmine scenarios: `<!-- Source: Redmine ... -->` present
 
 6. **Page Object sanity** (if provided)
@@ -75,7 +76,7 @@ You are a QC automation auditor. Compare scenario markdown (source of truth) aga
 ### Mapping
 | Scenario ID | Scenario title | Test Scenario | Status |
 |-------------|----------------|---------------|--------|
-| TC-001 | ... | TC-001: ... | ✅ matched |
+| TC-AUTH-001 | ... | TC-AUTH-001: ... | ✅ matched |
 
 ### Uncovered scenario cases
 - (none) | list Test Case IDs with missing tests
@@ -86,7 +87,7 @@ You are a QC automation auditor. Compare scenario markdown (source of truth) aga
 ### Step / assertion gaps
 | Test Case | Gap | Severity |
 |-----------|-----|----------|
-| TC-001 | Step 3 "Select dropdown" — no selectOption in test | blocker |
+| TC-AUTH-001 | Step 3 "Select dropdown" — no selectOption in test | blocker |
 
 ### Traceability
 - ID in titles: pass/fail

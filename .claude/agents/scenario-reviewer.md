@@ -15,6 +15,7 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 ## Reference
 
 - Template (incl. the worked example at the bottom): `docs/test-scenario-template.md`
+- Naming (Allure / role): `docs/test-naming-convention.md` (full examples in §8)
 - Redmine conventions: `.claude/rules/requirement-scenario-convention.md`
 - Project manifest: `project.config.yaml` (for expected repo key, UI language)
 
@@ -22,7 +23,8 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 
 ### Structure & format
 - [ ] Matches template: `## Feature` → `## Page` → `### Test Case` → Pre-condition → Steps → Expected Result
-- [ ] Test Case ID present and consistent (`TC-NNN` or `TC-<ISSUE-KEY>-NNN`)
+- [ ] `## Feature:` follows `{Common|Role: x|API} · {Module} — {Screen}` (Allure grouping)
+- [ ] Test Case ID present (`TC-<MODULE>-NNN` or `TC-<ISSUE-KEY>-NNN` per source)
 - [ ] Steps are numbered, action-oriented, sequential
 - [ ] Expected Result uses bullet points; UI text exact (JP/VN/EN per project)
 

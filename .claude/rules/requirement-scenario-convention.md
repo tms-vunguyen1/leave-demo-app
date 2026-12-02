@@ -37,7 +37,7 @@ point byte-shape-compatible with the existing CSV/manual pipeline so
 - First line of the file (right after any front content, before `## Feature`) must be the traceability comment:
   `<!-- Source: Redmine <ISSUE-KEY>, app repo <repo-key> @ <branch>/<short-sha> -->`
   This is the only allowed deviation from the plain template — it's an HTML comment, invisible to downstream markdown parsing, never a heading or bullet.
-- Test Case ID format: `TC-<ISSUE-KEY>-NNN` (NNN zero-padded 3 digits, sequential per file) — distinguishes Redmine-sourced cases from CSV-sourced `TC-NNN` at a glance.
+- Test Case ID format: `TC-<ISSUE-KEY>-NNN` (NNN zero-padded 3 digits, sequential per file) — distinguishes Redmine-sourced cases from CSV-sourced `TC-<MODULE>-NNN` at a glance. All ID patterns in one place: `test-naming-convention.md` / `docs/test-naming-convention.md`. A bare `TC-NNN` with no module is never valid.
 - Each `### Test Case` title carries exactly one confidence bracket tag right after the ID, before the title text: `[AC]` (requirement-only, not yet/couldn't be source-confirmed), `[AC — needs source confirmation]`, `[AC+Code-confirmed]`, or `[Code-inferred]` (Phase 2 case that exists because of source behavior, not explicit AC) — plus a category bracket for Phase 2 (`[Negative]`, `[Permission]`, `[Boundary]`, etc). Never leave a Test Case untagged.
 - `⚠️ Implementation mismatch` findings (from `requirement-to-test-scenario`) never go inside a `### Test Case` block — they go as bullet lines in one `## ⚠️ Implementation Mismatches` section at the very end of the file, referencing the Test Case ID:
   `- TC-<ISSUE-KEY>-NNN: requirement says X, source (<file>) shows Y — confirm intended behavior before automating.`

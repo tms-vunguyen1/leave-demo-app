@@ -11,7 +11,7 @@ Dự án E2E testing sử dụng CodeceptJS + Playwright, hỗ trợ UI/API test
 - 📊 Báo cáo Allure
 - 🔄 Tự động retry khi test fail
 - 📸 Chụp screenshot khi test fail
-- 🎥 Ghi video khi chạy test
+- 🎥 Ghi video + trace Playwright khi chạy test (`codecept.conf.ts` → `helpers.Playwright`)
 - 🌍 Hỗ trợ nhiều môi trường
 - 🔒 Có sẵn authentication helpers
 - 🌱 Seed / cleanup dữ liệu test qua API (`TestDataSeedHelper`, `project.config.yaml` → `testDataSeed`)
@@ -93,6 +93,8 @@ TEST_USER_EMAIL=
 TEST_USER_PASSWORD=
 TEST_USER_USERNAME=
 ```
+
+**Role đăng nhập:** khai báo trong [`project.config.yaml`](project.config.yaml) → `auth.roles` (chỉ ghi tên biến môi trường, mật khẩu để trong `.env`). Trong test, gọi `await I.ensureRoleSession('qc')` trong `Before()`: mỗi role chỉ đăng nhập một lần, phiên đăng nhập được lưu lại ở `output/auth-storage/` cho các test sau dùng. Muốn xóa phiên đã lưu: `npm run auth:clear-cache`.
 
 ### 7. Sinh step definitions
 
@@ -193,9 +195,14 @@ npm run test:responsive
 
 ### Chạy theo tag
 
+`npm test` chạy **tất cả** scenario. Muốn chỉ chạy theo tag thì ghi tag sau `--`:
+
 ```bash
-npm run test:tag @tag_name
+npm run test:tag -- @smoke
+npm run test:tag -- @TC-AUTH-001
 ```
+
+Riêng `npm run test:ci` tự bỏ qua các scenario gắn tag `@example`.
 
 ### Chỉ chạy smoke test
 
@@ -227,12 +234,13 @@ npm run allure:open
 
 ### Ví dụ UI test
 
-File: `tests/e2e/features/auth/auth_test.ts`
+File: `tests/e2e/features/common-auth-login/common-auth-login_test.ts`
 
 ```typescript
-Feature('Authentication');
-import LoginPage from '../../pages/login.page';
 import { testUsers } from '../../../data/test.data';
+import LoginPage from '../../pages/login.page';
+
+Feature('Common · Authentication — Login');
 
 let loginPage: LoginPage;
 
@@ -240,26 +248,27 @@ Before(({ I }) => {
   loginPage = new LoginPage(I);
 });
 
-Scenario('TC-HAIJ-123-001: Login with valid credentials', async ({ I }) => {
+Scenario('TC-AUTH-001: Login with valid credentials', async ({ I }) => {
   loginPage.goto();
   loginPage.login(testUsers.qc.email, testUsers.qc.password);
 
   I.see('Welcome back!');
   I.seeCurrentUrlEquals('/dashboard');
-}).tag('@smoke');
+}).tag('@common-auth-login').tag('@TC-AUTH-001').tag('@smoke');
 ```
 
 ### Ví dụ API test
 
 Không có thư mục riêng cho API test — đặt cùng chỗ với test UI (`tests/e2e/features/<feature>/<feature>_test.ts`) và gắn `.tag('@api')`. File nằm ngoài `tests/e2e/features/**/*_test.ts` sẽ không được `codecept.conf.ts` quét, tức là **không bao giờ chạy**.
 
-File: `tests/e2e/features/auth/auth_api_test.ts`
+File: `tests/e2e/features/api-auth/api-auth_test.ts`
 
 ```typescript
-Feature('API Authentication');
 import { testUsers } from '../../../data/test.data';
 
-Scenario('TC-HAIJ-123-002: Login with valid credentials', async ({ I }) => {
+Feature('API · Authentication — Token endpoints');
+
+Scenario('TC-API-AUTH-001: Login with valid credentials', async ({ I }) => {
   const response = await I.sendPostRequest('/api/auth/login', {
     email: testUsers.qc.email,
     password: testUsers.qc.password,
@@ -267,36 +276,36 @@ Scenario('TC-HAIJ-123-002: Login with valid credentials', async ({ I }) => {
 
   I.assertEqual(response.status, 200);
   I.assertHasProperty(response.data, 'token');
-}).tag('@api');
+}).tag('@api-auth').tag('@api').tag('@TC-API-AUTH-001');
 ```
 
 ## Thực hành tốt
 
 1. Dùng Page Object cho UI elements và thao tác
 2. Giữ test atomic và độc lập
-3. Đặt tên scenario có ý nghĩa
-4. Gắn tag phù hợp (@smoke, @api, ...)
+3. Đặt tên Feature, mã test case và tên Scenario theo [docs/test-naming-convention.md](docs/test-naming-convention.md) để báo cáo Allure gom test theo role
+4. Gắn tag: `@<slug>`, `@role-*`, `@TC-*`, `@smoke`, `@api`, ...
 5. Dùng custom helpers cho thao tác dùng chung
-6. Xử lý authentication đúng cách — trong `Before()`, ưu tiên `await I.ensureRoleSession('adminStaff')` (role khai báo trong `project.config.yaml` → `auth.roles`, mật khẩu trong `.env`); helper cache Playwright `storageState` tại `output/auth-storage/` để không login lại mỗi case
+6. Xử lý authentication đúng cách — trong `Before()`, ưu tiên `await I.ensureRoleSession('admin-staff')` (role khai báo trong `project.config.yaml` → `auth.roles`, mật khẩu trong `.env`); helper cache Playwright `storageState` tại `output/auth-storage/` để không login lại mỗi case
 7. Tạo và dọn dữ liệu test qua API khi có endpoint — bật `testDataSeed` trong `project.config.yaml`, khai báo `entities`, payload mặc định trong `tests/data/seed.fixtures.ts`; trong test gọi `await I.seedTestData('order')` thay vì setup bằng UI (skill `test-data-seed`). Dữ liệu dùng chung cho cả lần chạy: `bootstrapEntities` + `config/codeceptBootstrap.ts` (chỉ tạo một lần, kể cả khi chạy song song). Scope dọn dữ liệu: `scenario` (mặc định) · `suite` · `run`; test lấy id dữ liệu dùng chung bằng `await I.grabBootstrapSeededId('order')`. Nếu lần chạy bị ngắt giữa chừng, dọn phần còn sót bằng `npm run test:cleanup-orphans`.
 
 ## Kiểm tra trước khi commit
 
-Hook `pre-commit` (husky + lint-staged) chạy tự động khi `git commit`:
+Hook `pre-commit` (husky + lint-staged) chạy tự động khi `git commit`; cấu hình ở [.lintstagedrc.cjs](.lintstagedrc.cjs):
 
 | Bước | Phạm vi | Khi có lỗi |
 |--------|--------|--------|
-| `eslint --fix` | file `*.ts` đã stage | Sửa được thì tự sửa; còn lỗi thì **chặn commit** |
-| `prettier --write` | file `*.ts`, `*.js`, `*.json` đã stage | Format lại và đưa vào commit |
+| `eslint --fix --max-warnings=0` | file `*.ts` đã stage, **trừ** `steps.d.ts` | Sửa được thì tự sửa; còn lỗi thì **chặn commit** |
+| `prettier --write` | file `*.{ts,js}` và `*.json` đã stage | Format lại và đưa vào commit |
 
-ESLint chỉ chạy trên `*.ts` cho khớp `npm run lint` (`eslint . --ext .ts`): `tsconfig.json` chỉ `include` `**/*.ts`, nên lint file `.js` sẽ lỗi `parserOptions.project`. File `.js` vì vậy chỉ chạy prettier.
+ESLint chỉ chạy trên file `*.ts`, giống `npm run lint` (`eslint . --ext .ts`). File `.js` không nằm trong `tsconfig.json` nên chạy ESLint sẽ báo lỗi `parserOptions.project`. `steps.d.ts` là file sinh tự động, đã có `npm run check:def` kiểm riêng. Hai loại file này vẫn được Prettier format như bình thường.
 
 Hook **không** chạy `tsc`: lint-staged chỉ thao tác trên file đã stage, còn `tsc` luôn đọc cả working tree — giữ nó trong hook sẽ vừa chặn nhầm vì file chưa stage, vừa cho lọt khi bản đã stage lỗi mà working tree đã sửa. Lỗi type được bắt ở CI (`npm run validate:spec`), và ở máy thì `ts-node` type-check mỗi lần chạy `npm test`.
 
 Chạy tay khi cần:
 
 ```bash
-npm run validate:spec   # lint + typecheck toàn project (giống CI)
+npm run validate:spec   # lint + typecheck + validate:config + validate:naming (giống CI)
 npm run lint:fix        # tự sửa lỗi lint
 npm run format          # format toàn bộ ts/js/json
 ```

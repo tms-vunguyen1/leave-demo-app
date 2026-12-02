@@ -30,7 +30,7 @@ Save the generated markdown into `docs/scenarios/` using a clear, feature-based 
 
 Read the CSV headers and map them as follows:
 
-- `Test Case ID` -> scenario ID in the test case title
+- `Test Case ID` -> scenario ID in the test case title, **renumbered to `TC-<MODULE>-<NNN>`** (see Conversion Rule 3). A CSV ID of `001` / `TC-001` / `TC_1` carries no module, so keep its order but rewrite the ID.
 - `Scenario Name` -> scenario title
 - `Description` -> optional context to keep if it helps clarify intent
 - `Preconditions` -> `Pre-condition`
@@ -43,14 +43,15 @@ If the CSV includes line breaks inside a cell, preserve the meaning and normaliz
 ## Conversion Rules
 
 1. Prefer one CSV row = one test case section.
-2. Derive the `Feature` from the file name or the shared business area in the rows.
-3. Derive the `Page` from the URL/path in `Preconditions` when present.
-4. Keep Japanese UI text exactly as written in the source.
-5. Do not invent selectors, locators, or automation code.
-6. Do not translate business terms unless the source already provides a translation.
-7. Split multi-step text into numbered steps in the order it appears.
-8. Split assertions into bullet points if there is more than one expected result.
-9. If a field is missing or ambiguous, ask for clarification before finalizing the scenario.
+2. Derive `Feature` using `docs/test-naming-convention.md`: `{Common|Role: x|API} · {Module} — {Screen}`; slug filename e.g. `common-auth-login.md`.
+3. Test Case ID: `TC-<MODULE>-<NNN>` — `<MODULE>` is 2–12 chars of `A-Z`/`-` taken from the slug (`quick-resume` → `QR`, `admin-orders` → `ADMIN-ORD`), `<NNN>` is 3 digits sequential **within the file**. Never emit a bare `TC-001`: mixing it with `TC-AUTH-001` is what makes the Allure report unsortable. Redmine-sourced scenarios keep `TC-<ISSUE-KEY>-<NNN>` instead (rule `requirement-scenario-convention.md`).
+4. Derive the `Page` from the URL/path in `Preconditions` when present.
+5. Keep Japanese UI text exactly as written in the source.
+6. Do not invent selectors, locators, or automation code.
+7. Do not translate business terms unless the source already provides a translation.
+8. Split multi-step text into numbered steps in the order it appears.
+9. Split assertions into bullet points if there is more than one expected result.
+10. If a field is missing or ambiguous, ask for clarification before finalizing the scenario.
 
 ## Output Format
 
@@ -65,11 +66,11 @@ Recommended file naming:
 Example:
 
 ```markdown
-## Feature: Quick Resume
+## Feature: Common · Quick Resume — Quick resume form
 
 ## Page: /members/resume/quick_resume
 
-### Test Case: TC-001 Hiển thị visa field khi user có visa
+### Test Case: TC-QR-001 Hiển thị visa field khi user có visa
 
 **Pre-condition:** User đang ở trang quick resume. URL chứa `/members/resume/quick_resume`.
 

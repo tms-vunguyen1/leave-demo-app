@@ -26,7 +26,7 @@ the scenario so QC can review before any code is generated.
    - If single repo or only `default` has URL → use `appsUnderTest.default`.
 1. **Fetch requirement** — skill `redmine-requirement-reader` → `docs/requirements/<ISSUE-KEY>/requirement.md`.
 2. **Pull source** — skill `pull-project-source` with `repoKey`, optional `repoUrl`, optional `branch`, `issueKey` → working dir, framework, changed files, `diffResolved`.
-3. **Generate scenario** — skill `requirement-to-test-scenario` → `docs/scenarios/<feature>.md`.
+3. **Generate scenario** — skill `requirement-to-test-scenario` → `docs/scenarios/<slug>.md` (`docs/test-naming-convention.md`: Feature named by role and module, TC IDs `TC-<ISSUE-KEY>-NNN`).
 4. **Report to QC:** issue key, `repoKey`, framework, changed files, scenario path, mismatch warnings, diff resolved flag.
 5. **Suggest next step:** run **Review Scenario** on the new file before **Generate Spec**.
 
@@ -35,7 +35,7 @@ This command does **not** auto-chain into `generate-spec`/`generate`.
 ## Output
 
 - `docs/requirements/<ISSUE-KEY>/requirement.md`
-- `docs/scenarios/<feature>.md`
+- `docs/scenarios/<slug>.md` (Feature/TC theo `docs/test-naming-convention.md`)
 
 ## Related
 
