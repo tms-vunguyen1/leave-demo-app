@@ -11,6 +11,13 @@ import type {
 
 export type { TestDataSeedConfig, TestDataSeedEntityConfig, TestDataSeedApiAuthConfig };
 
+/**
+ * Built-in opt-out tags (bare names, as the manifest writes them) — the fallback when
+ * `e2e.excludeTagsByDefault` is absent or blank. Single source of truth: DEFAULT_CONFIG
+ * below and `config/e2eRunProfile.ts` both read it, and the unit tests assert against it.
+ */
+export const DEFAULT_EXCLUDE_TAGS = ['manual', 'skip', 'example'] as const;
+
 export type AuthStrategyType = 'api-cookie' | 'ui-form' | 'sso' | 'none';
 
 export interface AuthRoleConfig {
@@ -67,6 +74,18 @@ export interface ProjectConfig {
     primaryScenarioSource: 'csv' | 'redmine';
     preferFullGenerateFlow: boolean;
     usePageSnapshots: boolean;
+  };
+  /** Default run profile — grep exclusions, artifact retention. */
+  e2e?: {
+    /**
+     * Tag names without @ — excluded from every run command (see config/e2eRunProfile.ts).
+     * Opt in by naming the tag (`npm run test:tag -- @manual`) or with
+     * `CODECEPT_INCLUDE_EXCLUDED_TAGS=1`. An explicit `[]` excludes nothing;
+     * omit the key to fall back to manual / skip / example.
+     */
+    excludeTagsByDefault?: string[];
+    /** Keep Playwright video/trace artifacts only when a scenario fails (default true). */
+    retainArtifactsOnFailureOnly?: boolean;
   };
   testDataSeed: TestDataSeedConfig;
 }
@@ -126,6 +145,10 @@ const DEFAULT_CONFIG: ProjectConfig = {
     primaryScenarioSource: 'csv',
     preferFullGenerateFlow: false,
     usePageSnapshots: false,
+  },
+  e2e: {
+    excludeTagsByDefault: [...DEFAULT_EXCLUDE_TAGS],
+    retainArtifactsOnFailureOnly: true,
   },
   testDataSeed: {
     enabled: false,
@@ -187,6 +210,7 @@ function readProjectConfig(configPath: string): ProjectConfig {
     },
     testManagement: { ...DEFAULT_CONFIG.testManagement, ...parsed.testManagement },
     workflow: { ...DEFAULT_CONFIG.workflow, ...parsed.workflow },
+    e2e: { ...DEFAULT_CONFIG.e2e, ...parsed.e2e },
     testDataSeed: {
       ...DEFAULT_CONFIG.testDataSeed,
       ...parsed.testDataSeed,

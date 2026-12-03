@@ -1,16 +1,24 @@
-import { setCommonPlugins } from '@codeceptjs/configure';
+import { setCommonPlugins, setHeadlessWhen } from '@codeceptjs/configure';
 import * as dotenv from 'dotenv';
 import { devices } from 'playwright';
 
 import codeceptBootstrap from './config/codeceptBootstrap';
 import codeceptTeardown from './config/codeceptTeardown';
-import { applyConfigToEnv } from './config/loadProjectConfig';
+import {
+  buildIncludeTagGrep,
+  resolveDefaultScenarioGrep,
+  shouldRetainArtifactsOnFailureOnly,
+} from './config/e2eRunProfile';
+import { applyConfigToEnv, loadProjectConfig } from './config/loadProjectConfig';
 
 // Load environment variables (.env overrides project.config.yaml)
 dotenv.config();
 applyConfigToEnv();
 
-// setHeadlessWhen(process.env.HEADLESS === 'true');
+const projectConfig = loadProjectConfig();
+const retainArtifactsOnFailureOnly = shouldRetainArtifactsOnFailureOnly(projectConfig);
+
+setHeadlessWhen(process.env.HEADLESS === 'true');
 
 // Enable all common plugins https://github.com/codeceptjs/configure#setcommonplugins
 setCommonPlugins();
@@ -19,6 +27,7 @@ export const config = {
   name: 'Automation Testing',
   tests: './tests/e2e/features/**/*_test.ts',
   output: './output',
+  grep: resolveDefaultScenarioGrep(projectConfig),
   helpers: {
     Playwright: {
       url: process.env.WEBSITE_URL || 'http://localhost:3000',
@@ -30,8 +39,13 @@ export const config = {
       waitForNavigation: 'domcontentloaded',
       waitForTimeout: 5000,
       show: true,
+      // CodeceptJS Playwright: `trace`/`video` turn recording ON for every scenario;
+      // keep*ForPassedTests decides whether the file survives a passing scenario.
+      // Recording must stay on in both modes, otherwise failures lose their artifacts too.
       trace: true,
+      keepTraceForPassedTests: !retainArtifactsOnFailureOnly,
       video: true,
+      keepVideoForPassedTests: !retainArtifactsOnFailureOnly,
       windowSize: '1920x1080',
       emulate: devices['Desktop Chrome'],
       chromium: {
@@ -105,12 +119,16 @@ export const config = {
       browsers: ['chromium', 'firefox'],
     },
     smoke: {
-      grep: '@smoke',
+      grep: buildIncludeTagGrep('@smoke', projectConfig),
+      browsers: ['chromium'],
+    },
+    api: {
+      grep: buildIncludeTagGrep('@api', projectConfig),
       browsers: ['chromium'],
     },
     // Runs @responsive-tagged scenarios once per viewport. Usage: npm run test:responsive
     responsive: {
-      grep: '@responsive',
+      grep: buildIncludeTagGrep('@responsive', projectConfig),
       browsers: [
         { browser: 'chromium', windowSize: '1920x1080', outputName: 'desktop' },
         { browser: 'chromium', windowSize: '768x1024', outputName: 'tablet' },

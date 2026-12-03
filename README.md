@@ -11,7 +11,8 @@ Dự án E2E testing sử dụng CodeceptJS + Playwright, hỗ trợ UI/API test
 - 📊 Báo cáo Allure
 - 🔄 Tự động retry khi test fail
 - 📸 Chụp screenshot khi test fail
-- 🎥 Ghi video + trace Playwright khi chạy test (`codecept.conf.ts` → `helpers.Playwright`)
+- 🎥 Ghi video + trace Playwright; mặc định chỉ giữ lại file của test lỗi (`project.config.yaml` → `e2e.retainArtifactsOnFailureOnly`)
+- 🏷️ Scenario gắn tag `@manual` / `@skip` mặc định không được chạy và không hiện trong báo cáo Allure
 - 🌍 Hỗ trợ nhiều môi trường
 - 🔒 Có sẵn authentication helpers
 - 🌱 Seed / cleanup dữ liệu test qua API (`TestDataSeedHelper`, `project.config.yaml` → `testDataSeed`)
@@ -195,14 +196,40 @@ npm run test:responsive
 
 ### Chạy theo tag
 
-`npm test` chạy **tất cả** scenario. Muốn chỉ chạy theo tag thì ghi tag sau `--`:
+Muốn chỉ chạy các scenario có một tag nào đó, ghi tag sau dấu `--`:
 
 ```bash
 npm run test:tag -- @smoke
 npm run test:tag -- @TC-AUTH-001
 ```
 
-Riêng `npm run test:ci` tự bỏ qua các scenario gắn tag `@example`.
+Lệnh này chỉ nhận **một** tag. Muốn kết hợp nhiều tag thì gọi thẳng `npx codeceptjs run --grep "<biểu thức>"`.
+
+### Scenario không chạy mặc định (`@manual`, `@skip`, `@example`)
+
+Scenario gắn một trong ba tag dưới đây sẽ **không được chạy** ở bất kỳ lệnh nào (`npm test`, `test:ci`, `test:tag`, `test:smoke`, `test:api`, `test:responsive`, `test:parallel`) và cũng **không xuất hiện** trong báo cáo Allure:
+
+| Tag | Dùng khi |
+|-----|----------|
+| `@manual` | Scenario có bước phải làm tay (captcha, OTP, …) |
+| `@skip` | Muốn tạm dừng một test |
+| `@example` | Scenario mẫu có sẵn trong template |
+
+Hệ thống so đúng nguyên tên tag: `@skip` không ảnh hưởng tới `@skipped`, `@manual` không ảnh hưởng tới `@manual-review`.
+
+Lưu ý: scenario gắn cả `@regression @manual` vẫn bị bỏ qua khi chạy `npm run test:tag -- @regression`. Khi thật sự muốn chạy những scenario này:
+
+```bash
+npm run test:tag -- @manual          # chạy riêng các scenario gắn @manual
+npm run test:including-excluded      # chạy toàn bộ, kể cả scenario đang bị bỏ qua
+
+# với lệnh smoke / api / responsive thì thêm biến môi trường
+CODECEPT_INCLUDE_EXCLUDED_TAGS=1 npm run test:smoke
+```
+
+**Muốn tạm dừng một test:** gắn `.tag('@skip')`. Đừng dùng `Scenario.skip()` hay `xScenario()`, vì hai cách này vẫn để lại một dòng "skipped" trong báo cáo Allure; còn gắn tag thì test bị loại ngay từ đầu nên báo cáo không có dòng nào.
+
+**Đổi danh sách tag bị bỏ qua:** sửa `project.config.yaml` → `e2e.excludeTagsByDefault`. Để danh sách rỗng (`excludeTagsByDefault: []`) nghĩa là không bỏ qua tag nào; xoá hẳn dòng này thì hệ thống dùng lại ba tag mặc định ở trên.
 
 ### Chỉ chạy smoke test
 

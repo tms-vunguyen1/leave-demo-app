@@ -63,6 +63,25 @@ workflow:
   preferFullGenerateFlow: false
   usePageSnapshots: false
 
+# Default E2E run profile (wired in codecept.conf.ts via config/e2eRunProfile.ts)
+e2e:
+  # Tag names without @ — skipped in npm test / CI (and in npm run test:tag / test:smoke /
+  # test:api / test:responsive). Matching is whole-tag: `skip` does not exclude `@skipped`.
+  # Opt in: npm run test:tag -- @manual, or CODECEPT_INCLUDE_EXCLUDED_TAGS=1 on any run
+  # (npm run test:including-excluded). @example = placeholder/boilerplate in base template.
+  # An explicit empty list ([]) excludes nothing; remove the key to fall back to these three.
+  # Park a test with .tag('@skip') — NOT Scenario.skip(), which still lands in Allure.
+  excludeTagsByDefault:
+    - manual
+    - skip
+    - example
+  # true  = Playwright video + trace kept only for failed scenarios (recording always on)
+  # false = kept for passed scenarios as well (bigger output/, useful when debugging).
+  #         Trace is reliable; a passed test's .webm is best-effort — CodeceptJS calls
+  #         video.saveAs() without awaiting it (lib/helper/Playwright.js saveVideoForPage),
+  #         so it can be cut short when several scenarios run in a row.
+  retainArtifactsOnFailureOnly: true
+
 # API seed/cleanup for E2E preconditions — enable during Init Project when backend exposes create/delete APIs.
 testDataSeed:
   enabled: false

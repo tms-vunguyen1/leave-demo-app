@@ -27,7 +27,7 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | Command | Purpose |
 |---------|---------|
 | `npm test` | Run the full E2E suite (`pretest` clears artifacts first) |
-| `npm run test:tag -- @tag_name` | Filter by tag (e.g. `@TC-HAIJ-123-001`) |
+| `npm run test:tag -- @tag_name` | Filter by **one** tag (e.g. `@TC-HAIJ-123-001`) — the `@manual` / `@skip` opt-out still applies |
 | `npm run test:smoke` / `test:api` / `test:responsive` | Predefined tag groups |
 | `npm run validate:spec` | **ESLint + TypeScript + config + naming** — run this after generating/editing code, before running tests |
 | `npm run validate:naming` | Feature titles, slug scope, TC IDs (unique within and across scenario files) and tags against `docs/test-naming-convention.md`; also checks each `Feature('…')` matches its scenario's `## Feature:` byte for byte (part of `validate:spec`) |
@@ -60,6 +60,7 @@ Details + examples: `.claude/rules/ai-automation-test.md`, plus the `test-naming
 | **Test Case ID** | Redmine: `TC-<ISSUE-KEY>-NNN` · CSV / handwritten: `TC-<MODULE>-NNN` — `NNN` is 3 digits, sequential within each scenario file (`requirement-scenario-convention.md`). Below, `TC-<ID>` stands for this whole ID (e.g. `TC-HAIJ-123-001`, `TC-AUTH-001`) |
 | **Scenario title** | `TC-<ID>: <behavior description>` — e.g. `TC-HAIJ-123-001: Login with invalid password` |
 | **Tag traceability** | `.tag('@<slug>')` (= the feature folder name) + `.tag('@role-<roleKey>')` when the test logs in as a role + `.tag('@smoke')` etc.; when `project.config.yaml` → `testManagement.linkTagToCaseId: true`, also add `.tag('@TC-<ID>')` (skill `test-management-sync`) |
+| **Opt-out tags** | `@manual` (manual-only steps such as captcha/OTP), `@skip` (paused) — **not** run by any test command or CI, matched as whole tags; opt in with `npm run test:tag -- @manual`, `CODECEPT_INCLUDE_EXCLUDED_TAGS=1 npm run test:<profile>`, or edit `e2e.excludeTagsByDefault` in `project.config.yaml` |
 | **Test data** | From a test file: `import { testUsers } from '../../../data/test.data'`; roles in `project.config.yaml` → `auth.roles`; never hardcode passwords |
 | **Seed/cleanup API** | `project.config.yaml` → `testDataSeed.entities`; `I.seedTestData('<entity>')` / `I.cleanupAllSeededTestData()`; shared bootstrap ids: `I.grabBootstrapSeededId('<entity>')` — skill `test-data-seed` |
 | **New Page Object** | Tests import it directly (see *Page Object import*); **also** register it in `codecept.conf.ts` → `include` and run `npm run generate:def` so `steps.d.ts` stays in sync — never hand-edit `steps.d.ts` (`npm run check:def` gates it in CI) |
@@ -101,6 +102,7 @@ Diagram and QC steps: [docs/AI-CONFIG.md — Quy trình sử dụng](docs/AI-CON
 - **Hardcode a URL/credential** in a test to work around a wrong environment — ask QC to fix `.env`.
 - **Edit a scenario** after Redmine/generate without QC approval (especially cases carrying `⚠️ Implementation Mismatches`).
 - **Edit scenarios during Sync Scenario** — only write the gap report; update scenario files via **Apply Scenario Sync** after QC approval.
+- **Park a test with `Scenario.skip()` / `xScenario()` / `Feature.skip()`** — those still emit an Allure result with `status: skipped`. Park it with `.tag('@skip')`, which the grep filters out before the run so nothing reaches the report.
 - **Skip `validate:spec`** before claiming the code is ready to run.
 - **Commit/push on its own** unless the user or the **commit** command asks; never force-push `main`/`master`.
 

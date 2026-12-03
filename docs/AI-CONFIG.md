@@ -647,12 +647,12 @@ Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<
 | Phase | Trạng thái | Hạng mục |
 |-------|------------|----------|
 | **1 — Nền tảng** | ✅ Hoàn thành | Pipeline hội tụ scenario, init-project, ví dụ chuẩn, validate-spec, `.app-under-test/` |
-| **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, **sync-scenario** (requirement ↔ scenario), phân loại lỗi fix-rerun, CI chặn bằng `validate:spec` + `check:def`; `test:ci` bỏ qua `@example` |
+| **2 — Cổng chất lượng** | ✅ Hoàn thành | scenario-reviewer, coverage-checker, **sync-scenario** (requirement ↔ scenario), phân loại lỗi fix-rerun, CI chặn bằng `validate:spec` + `check:def`; scenario gắn `@manual` / `@skip` / `@example` mặc định không chạy ở mọi lệnh test |
 | **3 — Mở rộng quy mô** | ✅ Hoàn thành | Manifest đa repo, chiến lược auth (SSO), `auth.roles` + cache session theo role (`storageState`), bộ nạp cấu hình |
 | **4 — Mở rộng tính năng** | ✅ Hoàn thành | Visual helper (`@visual`), skill sync TMS, test case Phase 2 trong scenario |
 | **5 — Trưởng thành** | ⏳ Kế hoạch | So sánh pixel Percy/Applitools, TMS API sync tự động, registry framework Angular/Svelte |
 
-**CI:** `.github/workflows/ci.yml` — job `validate` (lint+tsc) + job `test` (smoke / test:ci loại trừ `@example`).
+**CI:** `.github/workflows/ci.yml` gồm job `validate` (lint + tsc) và job `test` (smoke / `test:ci`). Mọi lệnh chạy test đều tự bỏ qua scenario gắn `@manual` / `@skip` / `@example`; phần xử lý nằm ở `config/e2eRunProfile.ts`. Video và trace Playwright luôn được ghi, nhưng mặc định chỉ giữ lại file của test lỗi (`project.config.yaml` → `e2e.retainArtifactsOnFailureOnly`).
 
 ---
 

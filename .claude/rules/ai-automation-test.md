@@ -85,7 +85,8 @@ Scenario('TC-<ISSUE-KEY>-NNN: Test case name', async ({ I }) => {
 
 - **Naming / Allure:** Apply `test-naming-convention.md` — `Feature('Scope · Module — Screen')`, slug folder, `Scenario('TC-<ID>: …')`, tags `@<slug>` / `@role-<roleKey>` / `@TC-<ID>`.
 - **Traceability:** Scenario ID in title (e.g. `TC-HAIJ-123-001: Login with invalid password`, `TC-AUTH-001: …`). Apply skill `test-management-sync` — also tag the full test case ID (e.g. `.tag('@TC-HAIJ-123-001')`) when `project.config.yaml` → `testManagement.linkTagToCaseId` is true.
-- **Opt-out tags:** Use `.tag('@manual')` for captcha/OTP/manual-only steps, or `.tag('@skip')` to pause automation without deleting the scenario. These are labels only — nothing filters them out yet, so `npm test` still runs them and they still land in Allure. Skip them on purpose with an explicit grep (`npm run test:ci` drops `@example` and nothing else), and tell QC the tag does not stop a run.
+- **Opt-out tags:** Use `.tag('@manual')` for captcha/OTP/manual-only steps, or `.tag('@skip')` to pause automation without deleting the scenario. The grep built in `config/e2eRunProfile.ts` excludes these (see `project.config.yaml` → `e2e.excludeTagsByDefault`) for **every** run command — `npm test`, `test:ci`, `test:tag`, `test:smoke`, `test:api`, `test:responsive`, `test:parallel` — so they never reach Allure. Matching is whole-tag (`@skip` does not exclude `@skipped`). Opt in by naming the tag (`npm run test:tag -- @manual`) or with `CODECEPT_INCLUDE_EXCLUDED_TAGS=1`.
+- **Never use `Scenario.skip()` / `xScenario()` / `Feature.skip()` to park a test** — they still emit an Allure result with `status: "skipped"`, which pollutes the report and the pass rate. A tag emits nothing at all because the scenario is filtered out before the run. Park tests with `.tag('@skip')` only.
 
 ## Multi-screen Flow
 
