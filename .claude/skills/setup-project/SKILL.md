@@ -1,6 +1,7 @@
 ---
 name: setup-project
 description: Interview QC to configure this base template for a specific project — fills project.config.yaml, .env, wires the auth flow, cleans stale placeholder boilerplate, and records QC preferences to memory. Use once per new project after cloning the base repo, or re-run to reconfigure.
+model: sonnet
 ---
 
 # Setup Project Wizard

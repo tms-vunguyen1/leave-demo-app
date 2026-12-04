@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Generate E2E Test Spec
 
 Only **create/update** Page Object and test file from scenario. Does not run tests.

@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Sync Scenario
 
 Compare **requirement** vs existing **markdown scenario** (`docs/scenarios/`). Write a gap report for QC — **do not** edit scenarios or automation in this command.

@@ -5,6 +5,7 @@ description: >-
   report focused on failing TCs — counts, fix-rerun category hint, flaky detection,
   scenario traceability. Use after `npm test` / run-test when there are failures, or
   when QC wants a summary before fix-rerun or a bug report.
+model: sonnet
 ---
 
 # Fail Test Report — failing TCs in one page

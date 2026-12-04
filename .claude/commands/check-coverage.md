@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Check Coverage
 
 Compare a scenario markdown file against its E2E test implementation — find missing steps, assertions, and traceability gaps.

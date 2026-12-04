@@ -1,6 +1,7 @@
 ---
 name: html-to-outline
 description: Extract a compact, selector-relevant outline (YAML) from an HTML page snapshot using scripts/html-to-outline.js (cheerio-based). Emits only interactive controls, headings/labels, and tables with their locator-relevant attributes — hidden elements are tagged `hidden: true`, never deleted. Snapshots under docs/page-snapshots/ are auto-persisted to docs/page-outlines/<page>.yaml and cached (skipped on rerun if the HTML hasn't changed). Use before html-to-selectors / Page Object generation instead of feeding raw or cleaned HTML directly.
+model: haiku
 ---
 
 # HTML to Outline

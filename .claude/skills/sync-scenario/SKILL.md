@@ -1,6 +1,7 @@
 ---
 name: sync-scenario
 description: Compares refreshed or QC-authored requirements against existing docs/scenarios/*.md, writes a scenario gap report (per issue or epic scope), and never edits scenario files until QC approves. Use when Redmine is stale, client spec changed offline, or before re-generating automation for an epic.
+model: sonnet
 ---
 
 # Sync Scenario (requirement ↔ scenario)

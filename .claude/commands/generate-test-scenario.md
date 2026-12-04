@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Generate Test Scenario
 
 Convert a CSV test-case export into markdown test scenarios by following `@.claude/skills/csv-to-test-scenario/SKILL.md`.

@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Generate Scenario from Requirement
 
 Generate a markdown Test Scenario directly from a Redmine requirement and the

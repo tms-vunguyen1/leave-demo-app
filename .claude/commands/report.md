@@ -1,3 +1,7 @@
+---
+model: haiku
+---
+
 # Allure Report
 
 Generate and open Allure test report after test run.

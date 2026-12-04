@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Init Project
 
 Interview QC and configure this base template for a specific project by following `@.claude/skills/setup-project/SKILL.md`.

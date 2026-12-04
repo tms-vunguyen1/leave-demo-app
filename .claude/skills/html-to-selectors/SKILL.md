@@ -1,6 +1,7 @@
 ---
 name: html-to-selectors
 description: Parse HTML snapshot from docs/page-snapshots/ or pasted snippet (via html-to-outline) and output element→selector mapping table. Use before generating Page Object to confirm locators.
+model: sonnet
 ---
 
 # HTML to Selectors

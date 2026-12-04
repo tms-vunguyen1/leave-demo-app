@@ -1,3 +1,7 @@
+---
+model: haiku
+---
+
 # Create Branch
 
 Create a new git branch following the project's naming convention: `feature/<ISSUE-KEY>` when tied to a Redmine issue, otherwise `feature/<description>`.

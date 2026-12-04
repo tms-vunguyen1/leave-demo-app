@@ -1,6 +1,7 @@
 ---
 name: csv-to-test-scenario
 description: Converts structured CSV test case exports into markdown test scenarios using docs/test-scenario-template.md. Use when the user provides a CSV file, spreadsheet export, or asks to convert CSV rows into QC test scenarios.
+model: sonnet
 ---
 
 # CSV to Test Scenario

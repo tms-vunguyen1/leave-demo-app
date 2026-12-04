@@ -1,6 +1,7 @@
 ---
 name: git-workflow
 description: Branch naming and commit message convention for this project. When work is tied to a Redmine issue, branch is feature/<ISSUE-KEY> and commit message is feat(<ISSUE-KEY>): <subject>. Use when creating a branch or writing a commit message.
+model: haiku
 ---
 
 # Git Workflow Convention
@@ -36,7 +37,7 @@ Follow the project's standard git safety rules for every commit:
 - Stage specific files by name — never blind `git add -A`/`git add .`.
 - Never `--no-verify`, never `--amend` (always a new commit), never force-push.
 - Pass the commit message via heredoc, ending with:
-  `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`
+  `Co-Authored-By: Claude <noreply@anthropic.com>`
 - Run `git status` after committing to confirm.
 
 ## Quality Checklist

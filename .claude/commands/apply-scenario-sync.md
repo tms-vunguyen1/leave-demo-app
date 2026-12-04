@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Apply Scenario Sync
 
 Apply **QC-approved** changes from a scenario gap report to `docs/scenarios/*.md`. Run only **after** QC reviewed `scenario-gap-report.md` or `sync-gap-report.md`.

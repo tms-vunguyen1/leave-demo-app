@@ -347,7 +347,7 @@ Hook **không** chạy `tsc`: lint-staged chỉ thao tác trên file đã stage,
 Chạy tay khi cần:
 
 ```bash
-npm run validate:spec   # lint + typecheck + validate:config + validate:naming (giống CI)
+npm run validate:spec   # lint + typecheck + validate:config + validate:naming + validate:ai-models (giống CI)
 npm run lint:fix        # tự sửa lỗi lint
 npm run format          # format toàn bộ ts/js/json
 ```

@@ -3,6 +3,7 @@ name: fix-rerun-workflow
 description: >-
   Workflow after E2E failure: classify log, apply STOP/ALLOW gates, fix when allowed,
   rerun. Use for fix-rerun command or generate (fix step).
+model: sonnet
 ---
 
 # Fix Rerun — Session workflow

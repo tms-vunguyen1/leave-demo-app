@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Validate Spec
 
 Run static checks on generated Page Object and test files **before** running E2E tests.

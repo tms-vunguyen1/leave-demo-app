@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Fail Test Report
 
 Analyze the latest E2E run and write a **markdown summary** of all failed/broken test cases for faster QC triage.

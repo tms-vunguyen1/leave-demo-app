@@ -1,3 +1,7 @@
+---
+model: haiku
+---
+
 # Commit
 
 Create a git commit following the project's convention: `feat(<ISSUE-KEY>): <subject>` when tied to a Redmine issue, otherwise a standard Conventional Commit.
@@ -20,7 +24,7 @@ Create a git commit following the project's convention: `feat(<ISSUE-KEY>): <sub
 - Build the message:
   - Redmine ID known: `feat(<ISSUE-KEY>): <subject>`
   - No Redmine ID: `<type>: <subject>` (type = `feat`/`fix`/`refactor`/`docs`/`test`/`chore`, whichever matches the actual change)
-- Commit via heredoc, ending with `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`. Never `--no-verify`, never `--amend`.
+- Commit via heredoc, ending with `Co-Authored-By: Claude <noreply@anthropic.com>`. Never `--no-verify`, never `--amend`.
 - Run `git status` after to confirm the commit succeeded.
 
 ## Related

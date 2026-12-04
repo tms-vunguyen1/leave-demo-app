@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Fix & Rerun E2E Test
 
 After a failed run: classify the failure, apply **STOP / ALLOW** policy, fix only when allowed, then rerun.

@@ -1,6 +1,7 @@
 ---
 name: redmine-requirement-reader
 description: Fetches a Redmine issue (Title, Description, Acceptance Criteria, Attachments, Comments/History) via the Redmine MCP tools and summarizes it into a structured Business Requirement. Use when the user gives a Redmine issue key (e.g. HAIJ-123) or asks to pull/read a requirement/ticket before generating a test scenario.
+model: sonnet
 ---
 
 # Redmine Requirement Reader

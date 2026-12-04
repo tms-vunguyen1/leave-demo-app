@@ -1,3 +1,7 @@
+---
+model: haiku
+---
+
 # Run E2E Test
 
 Only **run** tests (single file, by tag, or all). Does not generate spec or auto-fix.

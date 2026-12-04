@@ -11,11 +11,12 @@ Tài liệu duy nhất mô tả toàn bộ workflow AI trong dự án: quy trìn
 5. [Skills](#skills)
 6. [Commands](#commands)
 7. [Rules](#rules)
-8. [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-9. [Page Snapshot (HTML)](#page-snapshot-html)
-10. [Roadmap](#roadmap)
-11. [Lưu ý](#lưu-ý)
-12. [Tham chiếu](#tham-chiếu)
+8. [Model cho agent, command, skill](#model-cho-agent-command-skill)
+9. [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+10. [Page Snapshot (HTML)](#page-snapshot-html)
+11. [Roadmap](#roadmap)
+12. [Lưu ý](#lưu-ý)
+13. [Tham chiếu](#tham-chiếu)
 
 ---
 
@@ -468,7 +469,7 @@ flowchart LR
 - Không chạy test
 
 #### `validate-spec`
-- Chạy `npm run validate:spec` (= `lint` + `typecheck` + `validate:config` + `validate:naming`)
+- Chạy `npm run validate:spec` (= `lint` + `typecheck` + `validate:config` + `validate:naming` + `validate:ai-models`)
 - Sửa lỗi theo `.claude/rules/ai-automation-test.md` trước khi chạy E2E
 
 #### `check-coverage`
@@ -553,6 +554,32 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 - Import: `import { testUsers } from '../../data/test.data'`
 - Account chuẩn: `testUsers.<role>` (ví dụ `testUsers.qc`), `testUsers.qcUsername`
 - Giá trị credential: chỉ `.env`; không lưu selector, URL, expected text trong test data
+
+---
+
+## Model cho agent, command, skill
+
+Mỗi agent, command và skill trong `.claude/` đều khai báo `model:` trong frontmatter. Chỉ dùng **`haiku`** hoặc **`sonnet`**, không để trống, không dùng `inherit`, để mỗi lần gọi trực tiếp đều chạy đúng model đã chọn thay vì model của phiên (có thể là model đắt hơn). Các lượt gõ tay và skill do AI tự nạp vẫn chạy theo model của phiên, nên `.claude/settings.json` đặt `"model": "sonnet"` làm model mặc định của phiên cho repo này (ghi đè settings cá nhân; ai cần vẫn đổi được bằng `/model` hoặc `--model`). Rule không khai báo model vì Claude Code chỉ đọc trường `paths` của rule.
+
+Cách Claude Code áp dụng `model:` (theo [tài liệu skills](https://code.claude.com/docs/en/skills.md), [sub-agents](https://code.claude.com/docs/en/sub-agents.md) và đã chạy thử trên Claude Code 2.1.333):
+
+- **Command / skill:** chỉ có tác dụng trong **đúng lượt QC gõ `/tên`**; lượt sau phiên quay lại model cũ. Khi AI tự nạp skill giữa chừng, phiên giữ nguyên model đang chạy. Vì vậy model của skill là model dùng khi QC gõ trực tiếp `/tên-skill`.
+- **Agent:** có tác dụng khi agent được gọi qua Agent tool (chạy như subagent).
+- Cách áp dụng trên giống nhau ở giao diện tương tác, chế độ `claude -p`, plan mode và auto mode (đã chạy thử cả bốn). Theo tài liệu, nếu tổ chức giới hạn model (`availableModels`) mà model khai báo bị chặn, Claude Code bỏ qua `model:` và chạy bằng model của phiên.
+- **Lưu ý khi resume:** nếu `claude --resume` một phiên mà lượt cuối là command/skill `haiku`, **mọi lượt sau trong phiên resume đều chạy `haiku`**; thanh trạng thái hiện Haiku. Cách xử lý: resume kèm `--model sonnet` (ví dụ `claude --resume <id> --model sonnet`). Tránh gõ `/model sonnet` để sửa, vì lệnh này lưu sonnet thành model mặc định trong settings cá nhân, ảnh hưởng cả các repo khác.
+
+| Model | Dùng cho | Danh sách |
+|-------|----------|-----------|
+| **haiku** | Chỉ chạy lệnh/script rồi báo kết quả, hoặc làm theo quy ước có sẵn | Command: `run-test`, `report`, `commit`, `create-branch` · Skill: `clean-html-snapshot`, `html-to-outline`, `git-workflow` |
+| **sonnet** | Sinh/sửa code hoặc scenario, phân tích, đối chiếu, phỏng vấn QC | Toàn bộ 3 agent và các command, skill còn lại |
+
+Nguyên tắc khi thêm hoặc đổi file:
+
+- Chọn `haiku` chỉ khi việc đó là chạy lệnh/script rồi báo kết quả, hoặc làm theo quy ước có sẵn; còn lại dùng `sonnet`.
+- **Command chạy agent trực tiếp trong lượt của nó** (`generate-spec`, `check-coverage`, `review-scenario`, `generate`) nên phải có model bằng hoặc cao hơn agent nó gọi.
+- `npm run validate:ai-models` (nằm trong `validate:spec`) chặn file thiếu `model:`, dùng giá trị khác `haiku`/`sonnet`, hoặc command yếu hơn agent nó chạy. Chỉ cách viết tường minh mới được tính: chữ `agent` đứng trước tên đặt trong backtick.
+
+Skill bên thứ ba trong `.agents/skills/` (caveman) do `skills-lock.json` quản lý nên không nằm trong phạm vi này.
 
 ---
 

@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Review Scenario
 
 Review a markdown test scenario for completeness and automation-readiness **before** generating Page Object / test code.

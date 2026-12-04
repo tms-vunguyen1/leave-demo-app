@@ -1,6 +1,7 @@
 ---
 name: clean-html-snapshot
 description: Strip script/style/comments/svg internals/head metadata from an HTML page snapshot before it is committed, using scripts/clean-html-snapshot.js (cheerio-based). Use right after saving a raw snapshot into docs/page-snapshots/, or on a pasted HTML snippet, to keep the committed file small. Does not touch visibility — hidden elements are kept as-is.
+model: haiku
 ---
 
 # Clean HTML Snapshot

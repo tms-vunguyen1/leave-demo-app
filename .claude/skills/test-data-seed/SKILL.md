@@ -1,6 +1,7 @@
 ---
 name: test-data-seed
 description: Seed and cleanup test fixtures via REST using project.config.yaml → testDataSeed.entities, TestDataSeedHelper, and tests/data/seed.fixtures.ts. Use when a scenario Pre-condition needs existing records without UI setup, or when enabling bootstrap/teardown for shared data.
+model: sonnet
 ---
 
 # Test Data Seed (API)

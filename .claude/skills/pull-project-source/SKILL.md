@@ -1,6 +1,7 @@
 ---
 name: pull-project-source
 description: Clones or updates app repo(s) under test, checks out the branch tied to a requirement, detects the framework (Vue/React/Nuxt), and produces a token-cheap scoped git diff. Supports multiple repos via project.config.yaml appsUnderTest.repos. Use before generating a Test Scenario from a Redmine requirement.
+model: sonnet
 ---
 
 # Pull Project Source

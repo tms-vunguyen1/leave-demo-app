@@ -1,3 +1,7 @@
+---
+model: sonnet
+---
+
 # Generate & Run E2E Test (Full flow, with retry fix)
 
 Runs the **full flow**: Generate test spec → Run test → If fail, auto-fix and rerun.

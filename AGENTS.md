@@ -29,8 +29,9 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | `npm test` | Run the full E2E suite (`pretest` clears artifacts first) |
 | `npm run test:tag -- @tag_name` | Filter by **one** tag (e.g. `@TC-HAIJ-123-001`) — the `@manual` / `@skip` opt-out still applies |
 | `npm run test:smoke` / `test:api` / `test:responsive` | Predefined tag groups |
-| `npm run validate:spec` | **ESLint + TypeScript + config + naming** — run this after generating/editing code, before running tests |
+| `npm run validate:spec` | **ESLint + TypeScript + config + naming + AI models** — run this after generating/editing code, before running tests |
 | `npm run validate:naming` | Feature titles, slug scope, TC IDs (unique within and across scenario files) and tags against `docs/test-naming-convention.md`; also checks each `Feature('…')` matches its scenario's `## Feature:` byte for byte (part of `validate:spec`) |
+| `npm run validate:ai-models` | Every `.claude/` agent/command/skill pins `model: haiku` or `model: sonnet`; a command is never weaker than the agent it runs inline (part of `validate:spec`; mapping in [docs/AI-CONFIG.md](docs/AI-CONFIG.md#model-cho-agent-command-skill)) |
 | `npm run test:unit` | Unit tests for helpers (`tests/unit/`, Node test runner; no browser) |
 | `npm run test:cleanup-orphans` | Remove leftover seeded data after an interrupted run |
 | `npm run generate:def` | Regenerate `steps.d.ts` after adding a new Page Object |

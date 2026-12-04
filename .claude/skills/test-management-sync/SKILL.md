@@ -1,6 +1,7 @@
 ---
 name: test-management-sync
 description: Convention for linking E2E tests to TestRail, Jira, or Redmine test cases via scenario IDs, tags, and traceability metadata. Use when generating tests, checking coverage, or exporting case mapping for TMS.
+model: sonnet
 ---
 
 # Test Management Sync

@@ -1,6 +1,7 @@
 ---
 name: auth-setup
 description: Convention for setting up authentication pre-condition in E2E tests using the configured auth strategy (api-cookie, ui-form, sso, none). Use when test scenario requires logged-in user.
+model: sonnet
 ---
 
 # Auth Setup for E2E Tests

@@ -1,6 +1,7 @@
 ---
 name: requirement-to-test-scenario
 description: Generates markdown Test Scenarios in docs/test-scenario-template.md format from a Redmine Business Requirement, drafted AC-first and only then confirmed against the actual changed frontend source files (not HTML). Tags each case by confidence (AC-only vs code-confirmed vs code-inferred) and reports requirement-vs-source mismatches in a separate section, never inline in a test case.
+model: sonnet
 ---
 
 # Requirement + Source to Test Scenario
