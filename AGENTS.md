@@ -39,7 +39,8 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | `npm run lint` / `lint:fix` / `typecheck` / `validate:config` | Individual parts of `validate:spec` (ESLint also covers the plain `.js` CLIs in `scripts/`) |
 | `npm run allure:generate` / `allure:open` | Reporting after a test run |
 | `npm run report:fail` | Markdown summary of failing TCs → `output/fail-reports/latest.md` (skill `fail-test-report`) |
-| `npm run clean` | Clear artifacts before a run (`pretest`) — **keeps** `output/fail-reports/` |
+| `npm run evidence -- @tag` | Record viewer evidence (mp4 + screenshots + runbook per TC, `output/evidence/index.md`) from the tagged E2E tests; needs `ffmpeg` (skill `evidence`) |
+| `npm run clean` | Clear artifacts before a run (`pretest`) — **keeps** `output/fail-reports/` and `output/evidence/` |
 | `npm run html:outline` | Extract a selector-relevant YAML outline from an HTML snapshot (skill `html-to-outline`) |
 | `npm run clean:html` | Clean HTML snapshots before committing |
 | `npm run auth:clear-cache` | Clear per-role Playwright storageState cache (`output/auth-storage/`) |

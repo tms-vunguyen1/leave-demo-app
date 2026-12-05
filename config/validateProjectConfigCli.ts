@@ -10,6 +10,7 @@ import { getSessionCacheWarnings } from '../tests/helpers/auth/sessionCache';
 import { isTestDataSeedEnabled } from '../tests/helpers/test-data-seed/config';
 import { validateTestDataSeedConfig } from '../tests/helpers/test-data-seed/validation';
 
+import { resolveEvidenceSettings } from './evidence/settings';
 import { applyConfigToEnv, loadProjectConfig } from './loadProjectConfig';
 
 dotenv.config();
@@ -25,6 +26,12 @@ const { errors, warnings } = validateTestDataSeedConfig(
 
 for (const warning of [...warnings, ...getSessionCacheWarnings()]) {
   console.warn(`warning: ${warning}`);
+}
+
+try {
+  resolveEvidenceSettings(config);
+} catch (error) {
+  errors.push((error as Error).message);
 }
 
 if (errors.length) {

@@ -15,35 +15,52 @@ import { buildIncludeTagGrep } from '../config/e2eRunProfile';
 
 const USAGE = 'Usage: npm run test:tag -- @<tag> [extra codeceptjs args]';
 
-const [tag, ...extraArgs] = process.argv.slice(2);
+/** Prints the usage error and returns false when the arguments are not `@<tag> [extra args]` with one tag. */
+export function checkTagArgs(argv: string[], usage: string = USAGE): boolean {
+  const [tag, ...extraArgs] = argv;
 
-if (!tag || !tag.startsWith('@')) {
-  console.error(`Missing tag.\n${USAGE}\nExample: npm run test:tag -- @TC-AUTH-001`);
-  process.exit(1);
+  if (!tag || !tag.startsWith('@')) {
+    console.error(`Missing tag.\n${usage}\nExample: npm run test:tag -- @TC-AUTH-001`);
+    return false;
+  }
+
+  const extraTag = extraArgs.find((arg) => arg.startsWith('@'));
+  if (extraTag) {
+    console.error(
+      `Only one tag is supported, got a second one: ${extraTag}\n${usage}\n` +
+        'For a combination of tags run codeceptjs directly: npx codeceptjs run --grep "<pattern>"'
+    );
+    return false;
+  }
+  return true;
 }
 
-const extraTag = extraArgs.find((arg) => arg.startsWith('@'));
-if (extraTag) {
-  console.error(
-    `Only one tag is supported, got a second one: ${extraTag}\n${USAGE}\n` +
-      'For a combination of tags run codeceptjs directly: npx codeceptjs run --grep "<pattern>"'
-  );
-  process.exit(1);
+/**
+ * Run the scenarios carrying one tag. Returns the exit code instead of exiting, so
+ * `npm run evidence` can reuse it and post-process the run (extraEnv adds e.g. EVIDENCE=1).
+ */
+export function runTagged(argv: string[], extraEnv: NodeJS.ProcessEnv = {}, usage: string = USAGE): number {
+  if (!checkTagArgs(argv, usage)) return 1;
+  const [tag, ...extraArgs] = argv;
+
+  // .source (no surrounding slashes) — mocha re-parses a --grep string into a RegExp.
+  const grep = buildIncludeTagGrep(tag).source;
+  // `codeceptjs/bin/codecept.js` is not in the package's "exports" map, so resolve the
+  // package entry point ("." -> lib/index.js) and walk up to the bin from there.
+  const codeceptBin = path.join(path.dirname(require.resolve('codeceptjs')), '..', 'bin', 'codecept.js');
+
+  const result = spawnSync(process.execPath, [codeceptBin, 'run', '--steps', '--grep', grep, ...extraArgs], {
+    stdio: 'inherit',
+    env: { ...process.env, ...extraEnv },
+  });
+
+  if (result.error) {
+    console.error(result.error.message);
+    return 1;
+  }
+  return result.status ?? 1;
 }
 
-// .source (no surrounding slashes) — mocha re-parses a --grep string into a RegExp.
-const grep = buildIncludeTagGrep(tag).source;
-// `codeceptjs/bin/codecept.js` is not in the package's "exports" map, so resolve the
-// package entry point ("." -> lib/index.js) and walk up to the bin from there.
-const codeceptBin = path.join(path.dirname(require.resolve('codeceptjs')), '..', 'bin', 'codecept.js');
-
-const result = spawnSync(process.execPath, [codeceptBin, 'run', '--steps', '--grep', grep, ...extraArgs], {
-  stdio: 'inherit',
-});
-
-if (result.error) {
-  console.error(result.error.message);
-  process.exit(1);
+if (require.main === module) {
+  process.exit(runTagged(process.argv.slice(2)));
 }
-
-process.exit(result.status ?? 1);

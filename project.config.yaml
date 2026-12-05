@@ -82,6 +82,17 @@ e2e:
   #         so it can be cut short when several scenarios run in a row.
   retainArtifactsOnFailureOnly: true
 
+# Operation evidence for viewers (reviewer / customer / UAT): mp4 + screenshots + runbook per test case.
+# Off by default — run `npm run evidence -- @tag` (sets EVIDENCE=1; ordinary runs/CI are unchanged).
+# Output: output/evidence/<feature-slug>/<TC-ID>/ + output/evidence/index.md (kept by `npm run clean`).
+# Needs ffmpeg on PATH (brew install ffmpeg / apt install ffmpeg). Run against fake/staging data only.
+evidence:
+  language: vi # vi | en — fixed headings of the runbook/index; step labels stay as written in the test
+  # Blurred in video AND screenshots, on top of password inputs (always covered). Example:
+  # maskSelectors: ['[data-testid=api-key]', '.user-email']
+  maskSelectors: []
+  maxScreenshots: 30 # per test case
+
 # API seed/cleanup for E2E preconditions — enable during Init Project when backend exposes create/delete APIs.
 testDataSeed:
   enabled: false

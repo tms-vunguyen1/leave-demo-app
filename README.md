@@ -272,6 +272,22 @@ Báo cáo được ghi vào `output/fail-reports/latest.md`, kèm một bản l�
 
 `npm run clean` không xoá thư mục `output/fail-reports/`.
 
+### Bằng chứng vận hành cho người xem (mp4 + screenshot + runbook)
+
+Dành cho reviewer, khách hàng, UAT — khác với video/trace khi test lỗi (dành cho người debug). Các bước lấy từ chính test E2E, không phải viết thêm script.
+
+```bash
+brew install ffmpeg                  # một lần (Debian/Ubuntu: apt-get install ffmpeg)
+npm run evidence -- @TC-AUTH-001     # một TC; hoặc một nhóm: -- @smoke
+```
+
+Chỉ lệnh này mới ghi hình; `npm test` và CI không đổi. Kết quả nằm trong `output/evidence/` (không bị `npm run clean` xoá, không được commit):
+
+- `index.md`: bảng tổng hợp TC, kết quả PASS/FAIL, thời lượng, link tới video và runbook;
+- `<slug>/<TC-ID>/`: `<TC-ID>.mp4`, các ảnh `NN-*.png` và `<TC-ID>-runbook.md` (timeline `mm:ss` → bước → ảnh, lệnh quay lại, lỗi nếu TC fail).
+
+Quay lại cùng một TC thì ghi đè bản cũ. Mỗi lần gọi method của Page Object là một bước; muốn đặt tên bước dễ đọc hơn cho khách hàng, thêm `I.say('Đăng nhập bằng tài khoản admin')` vào test. Cấu hình ở `project.config.yaml` → `evidence` (ngôn ngữ runbook, selector cần làm mờ như API key hay e-mail, số ảnh tối đa mỗi TC). **Chỉ quay trên môi trường dữ liệu giả.**
+
 ## Viết test
 
 ### Ví dụ UI test

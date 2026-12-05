@@ -9,6 +9,7 @@ import {
   resolveDefaultScenarioGrep,
   shouldRetainArtifactsOnFailureOnly,
 } from './config/e2eRunProfile';
+import { isEvidenceEnabled } from './config/evidence/settings';
 import { applyConfigToEnv, loadProjectConfig } from './config/loadProjectConfig';
 
 // Load environment variables (.env overrides project.config.yaml)
@@ -16,7 +17,9 @@ dotenv.config();
 applyConfigToEnv();
 
 const projectConfig = loadProjectConfig();
-const retainArtifactsOnFailureOnly = shouldRetainArtifactsOnFailureOnly(projectConfig);
+const evidenceEnabled = isEvidenceEnabled();
+// Evidence needs the video of passed scenarios too, whatever the run profile says.
+const retainArtifactsOnFailureOnly = shouldRetainArtifactsOnFailureOnly(projectConfig) && !evidenceEnabled;
 
 setHeadlessWhen(process.env.HEADLESS === 'true');
 
@@ -88,6 +91,11 @@ export const config = {
     allure: {
       require: 'allure-codeceptjs',
       enabled: true,
+    },
+    // Operation evidence for viewers — only under EVIDENCE=1 (npm run evidence). See config/evidence/.
+    evidence: {
+      require: './config/evidence/plugin.ts',
+      enabled: evidenceEnabled,
     },
     retryFailedStep: {
       enabled: true,

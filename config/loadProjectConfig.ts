@@ -87,6 +87,15 @@ export interface ProjectConfig {
     /** Keep Playwright video/trace artifacts only when a scenario fails (default true). */
     retainArtifactsOnFailureOnly?: boolean;
   };
+  /** Operation evidence for viewers (mp4 + screenshots + runbook) — see config/evidence/. */
+  evidence?: {
+    /** Language of the fixed runbook/index text (default vi). Step labels stay as the test author wrote them. */
+    language?: 'vi' | 'en';
+    /** CSS selectors blurred in the video and the screenshots (password inputs are always covered). */
+    maskSelectors?: string[];
+    /** Screenshot cap per test case (default 30). */
+    maxScreenshots?: number;
+  };
   testDataSeed: TestDataSeedConfig;
 }
 
@@ -150,6 +159,11 @@ const DEFAULT_CONFIG: ProjectConfig = {
     excludeTagsByDefault: [...DEFAULT_EXCLUDE_TAGS],
     retainArtifactsOnFailureOnly: true,
   },
+  evidence: {
+    language: 'vi',
+    maskSelectors: [],
+    maxScreenshots: 30,
+  },
   testDataSeed: {
     enabled: false,
     autoCleanup: true,
@@ -211,6 +225,7 @@ function readProjectConfig(configPath: string): ProjectConfig {
     testManagement: { ...DEFAULT_CONFIG.testManagement, ...parsed.testManagement },
     workflow: { ...DEFAULT_CONFIG.workflow, ...parsed.workflow },
     e2e: { ...DEFAULT_CONFIG.e2e, ...parsed.e2e },
+    evidence: { ...DEFAULT_CONFIG.evidence, ...parsed.evidence },
     testDataSeed: {
       ...DEFAULT_CONFIG.testDataSeed,
       ...parsed.testDataSeed,

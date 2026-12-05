@@ -13,6 +13,7 @@
     "test:parallel": "codeceptjs run-workers 4 --suites",
     "test:responsive": "codeceptjs run-multiple responsive",
     "test:tag": "ts-node --transpile-only scripts/run-tag.ts",
+    "evidence": "ts-node --transpile-only scripts/run-evidence.ts",
     "test:smoke": "codeceptjs run-multiple smoke",
     "test:full": "codeceptjs run --steps",
     "test:api": "codeceptjs run-multiple api",

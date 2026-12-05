@@ -247,6 +247,7 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **setup-project** | `setup-project/SKILL.md` | Phỏng vấn QC để cấu hình base template cho từng dự án |
 | **test-management-sync** | `test-management-sync/SKILL.md` | Quy ước liên kết test ↔ TestRail/Jira/Redmine qua case ID và tag |
 | **fix-rerun-workflow** | `fix-rerun-workflow/SKILL.md` | Workflow phiên làm việc sau khi test E2E fail; gồm cả chính sách STOP/ALLOW (chỉ nạp khi gọi fix-rerun) |
+| **evidence** | `evidence/SKILL.md` | Quay bằng chứng vận hành cho người xem (reviewer, khách hàng, UAT) từ chính các test E2E: mp4, screenshot, runbook cho từng TC bằng `npm run evidence -- @tag` |
 | **fail-test-report** | `fail-test-report/SKILL.md` | Sau khi chạy nhiều test: gom các TC lỗi từ Allure hoặc file log vào `output/fail-reports/latest.md`, kèm loại lỗi dự đoán, đánh dấu test chập chờn (flaky) và link scenario |
 
 #### Chi tiết nhanh
@@ -351,6 +352,17 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 - Unit test của script: `tests/unit/fail-report.test.ts` (`npm run test:unit`)
 - Có trong danh sách command: **fail-test-report**
 
+**`evidence`**
+- Dùng khi cần gửi bằng chứng cho người xem (reviewer, khách hàng, UAT), không phải để debug lỗi. Các bước lấy từ chính test E2E, không phải viết thêm script
+- Chạy `npm run evidence -- @<tag>` (một tag, giống `test:tag`). Chỉ khi chạy lệnh này mới ghi hình; `npm test` và CI không đổi. Cần cài `ffmpeg` (thiếu thì lệnh dừng ngay và báo cách cài)
+- Kết quả trong `output/evidence/` (không bị `npm run clean` xoá): `index.md` tổng hợp, và mỗi TC một thư mục `<slug>/<TC-ID>/` gồm `<TC-ID>.mp4`, các ảnh `NN-*.png`, `<TC-ID>-runbook.md`. Quay lại cùng một TC thì ghi đè. TC lỗi vẫn có bằng chứng, đánh dấu FAIL
+- Mỗi lần gọi method của Page Object là một bước trong timeline. `I.say('...')` đặt tên bước thay cho tên tự sinh. Ảnh chụp ở cuối mỗi nhóm bước và sau mỗi `I.see*` / `I.waitFor*`
+- Video có con trỏ chuột giả và vòng ripple khi click (có cả trong ảnh, hỗ trợ iframe). Trước mỗi bước `click`, `fillField`, `selectOption`, `checkOption`… con trỏ được rê tới phần tử và chờ lướt xong rồi mới thao tác; riêng ô nhập (`fillField`, `appendField`, `clearField`) còn được click vào trước khi gõ. `selectOption`, `attachFile`, `checkOption` chỉ rê tới, không click, vì click sẽ mở dropdown/hộp chọn file hoặc đảo trạng thái ô tick
+- Che dữ liệu nhạy cảm: ô password luôn được làm mờ; thêm selector khác vào `project.config.yaml` → `evidence.maskSelectors` (làm mờ cả trong video lẫn ảnh). Ngôn ngữ phần chữ cố định của runbook: `evidence.language` (`vi` | `en`)
+- Code: `config/evidence/` (plugin CodeceptJS, bật bằng `EVIDENCE=1`); `BasePage` bọc các method của Page Object chỉ khi bật. Unit test: `tests/unit/evidence.test.ts`
+- Giới hạn: mốc thời gian tính từ lúc test bắt đầu nên có thể lệch vài trăm mili-giây so với video; nhãn của bước thô `I.*` có thể chứa tham số (URL, locator) nên chỉ quay trên dữ liệu giả — giá trị gõ vào ô nhập (`fillField`, `type`…) thì luôn bị bỏ khỏi nhãn
+- Có trong danh sách command: **evidence**
+
 **`setup-project`**
 - Bước 0 quét `project.config.yaml`/`.env`/`.env.sample`/`test.data.ts`/`auth/`/`config/loadProjectConfig.ts` để không hỏi lại trường đã rõ
 - Phỏng vấn theo nhóm (định danh, môi trường, auth flow, quy ước, tùy chọn quy trình làm việc, Redmine/MCP) qua `AskUserQuestion`, tối đa 4 câu/lần
@@ -420,6 +432,7 @@ flowchart LR
 | **Generate** | `generate.md` | Luồng đầy đủ: generate-spec → validate-spec → check-coverage → run-test → fix-rerun nếu fail | Một lệnh xử lý hết từ scenario |
 | **Report** | `report.md` | Generate + mở Allure report | Sau khi chạy test, cần xem báo cáo |
 | **Fail Test Report** | `fail-test-report.md` + skill `fail-test-report` | Gom các TC lỗi vào một file markdown, kèm loại lỗi, đánh dấu flaky và link scenario | Sau khi chạy nhiều test, trước fix-rerun hoặc khi báo QC |
+| **Evidence** | `evidence.md` + skill `evidence` | Quay mp4 + screenshot + runbook cho từng TC từ test E2E, để gửi reviewer / khách hàng / UAT | Cần bằng chứng cho PR, nghiệm thu hoặc bàn giao |
 | **Create Branch** | `create-branch.md` | Tạo branch `feature/<ISSUE-KEY>` (hoặc `feature/<description>`) | Bắt đầu làm 1 issue/task |
 | **Commit** | `commit.md` | Commit theo format `feat(<ISSUE-KEY>): ...` (hoặc Conventional Commits thông thường) | Sau khi có thay đổi cần commit |
 
@@ -504,6 +517,11 @@ flowchart LR
 - Chạy `npm run report:fail` rồi đọc `output/fail-reports/latest.md`; khi trả lời thì bổ sung thông tin của scenario tương ứng
 - Không sửa test; với mỗi TC lỗi thì gợi ý chạy **fix-rerun**, nói rõ case nào nghi là flaky
 
+#### `evidence`
+- Skill: `evidence`
+- Kiểm tra đã cài `ffmpeg`, chạy `npm run evidence -- @<tag>`, rồi báo đường dẫn chính xác của `output/evidence/index.md` cùng mp4 + runbook của từng TC, nói rõ TC nào FAIL
+- Không sửa test, không commit
+
 #### `create-branch`
 - Skill: `git-workflow`
 - Có issue key → `git checkout -b feature/<ISSUE-KEY>`; không có → hỏi description → `feature/<description>`
@@ -570,7 +588,7 @@ Cách Claude Code áp dụng `model:` (theo [tài liệu skills](https://code.cl
 
 | Model | Dùng cho | Danh sách |
 |-------|----------|-----------|
-| **haiku** | Chỉ chạy lệnh/script rồi báo kết quả, hoặc làm theo quy ước có sẵn | Command: `run-test`, `report`, `commit`, `create-branch` · Skill: `clean-html-snapshot`, `html-to-outline`, `git-workflow` |
+| **haiku** | Chỉ chạy lệnh/script rồi báo kết quả, hoặc làm theo quy ước có sẵn | Command: `run-test`, `report`, `commit`, `create-branch`, `evidence` · Skill: `clean-html-snapshot`, `html-to-outline`, `git-workflow`, `evidence` |
 | **sonnet** | Sinh/sửa code hoặc scenario, phân tích, đối chiếu, phỏng vấn QC | Toàn bộ 3 agent và các command, skill còn lại |
 
 Nguyên tắc khi thêm hoặc đổi file:
@@ -606,6 +624,7 @@ Skill bên thứ ba trong `.agents/skills/` (caveman) do `skills-lock.json` qu�
 │   ├── fix-rerun.md                          # Sửa + chạy lại
 │   ├── report.md                             # Báo cáo Allure
 │   ├── fail-test-report.md                   # Tóm tắt các TC lỗi (markdown)
+│   ├── evidence.md                           # Bằng chứng mp4 + ảnh + runbook cho người xem
 │   ├── create-branch.md                      # Tạo branch feature/<ISSUE-KEY>
 │   └── commit.md                             # Commit feat(<ISSUE-KEY>): ...
 ├── rules/

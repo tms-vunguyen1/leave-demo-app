@@ -1,3 +1,5 @@
+import { wrapPageObjectMethods } from '../../../config/evidence/wrapPageObject';
+
 export class BasePage {
   protected I: CodeceptJS.I;
   protected url: string;
@@ -5,6 +7,8 @@ export class BasePage {
   constructor(I: CodeceptJS.I, url: string = '/') {
     this.I = I;
     this.url = url;
+    // No-op unless EVIDENCE=1 (npm run evidence): turns each method into one timeline mark.
+    wrapPageObjectMethods(this);
   }
 
   /**
