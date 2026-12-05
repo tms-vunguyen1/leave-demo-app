@@ -14,6 +14,7 @@ const SCENARIOS_DIR = path.join(ROOT, 'docs', 'scenarios');
 
 /** Timestamped snapshots kept in OUT_DIR (oldest pruned). */
 const KEEP_SNAPSHOTS = 20;
+const MAX_ASSERTION_VALUE_CHARS = 200;
 
 const STATUS_FAIL = new Set(['failed', 'broken']);
 const ANSI_RE = /\u001B\[[0-9;]*m/g;
@@ -246,6 +247,30 @@ function runProfile(labels) {
   return thread || host || null;
 }
 
+/**
+ * CodeceptJS raises assertion errors (`I.see`, `I.seeInCurrentUrl`…) with an empty `message`; the
+ * readable text is only built later by `cliMessage()`. allure-codeceptjs writes statusDetails via
+ * `getMessageAndTraceFromError`, so for these cases statusDetails holds only `actual`/`expected`.
+ * Rebuild the message from those two fields — otherwise the one category that must always STOP
+ * (assertion) is classified `unknown` and the report says there are no details.
+ */
+function allureMessage(statusDetails) {
+  const direct = stripAnsi(statusDetails?.message || '').trim();
+  if (direct) return direct;
+  const expected = statusDetails?.expected;
+  const actual = statusDetails?.actual;
+  if (expected === undefined && actual === undefined) return '';
+  // `actual` can be a whole page's text — cap it so the report line stays readable.
+  const show = (value) => {
+    const text = stripAnsi(typeof value === 'string' ? value : (JSON.stringify(value) ?? ''));
+    return text.length > MAX_ASSERTION_VALUE_CHARS ? `${text.slice(0, MAX_ASSERTION_VALUE_CHARS)}…` : text;
+  };
+  // Always starts with "expected": `isAssertionMessage` keys on it, so dropping it would send the
+  // case back to `unknown`. A missing side is left out instead of printed as an empty string.
+  const want = expected === undefined ? 'expected a value' : `expected "${show(expected)}"`;
+  return actual === undefined ? want : `${want} but got "${show(actual)}"`;
+}
+
 function buildFailuresFromAllure(runs) {
   return runs
     .filter((r) => STATUS_FAIL.has(String(r.status).toLowerCase()))
@@ -258,7 +283,7 @@ function buildFailuresFromAllure(runs) {
         '(không có feature)';
       const name = r.name || r.fullName || '(không tên)';
       const tcId = extractTcId(name, labels);
-      const msg = stripAnsi(r.statusDetails?.message || '');
+      const msg = allureMessage(r.statusDetails);
       const trace = stripAnsi(r.statusDetails?.trace || '');
       const category = classifyFailure(msg, trace);
       return {

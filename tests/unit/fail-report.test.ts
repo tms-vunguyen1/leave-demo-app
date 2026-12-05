@@ -435,3 +435,68 @@ describe('fail report: files and exit codes', () => {
     assert.equal(fs.readFileSync(path.join(dir, 'output', 'fail-reports', 'latest.md'), 'utf8'), 'keep me');
   });
 });
+
+describe('fail report: assertion errors without a message', () => {
+  // CodeceptJS raises I.see/I.seeInCurrentUrl failures with an empty message, so
+  // allure-codeceptjs stores only actual/expected. The assertion row must still say
+  // `assertion` (fix-rerun STOP) and show what was expected.
+  it('rebuilds the message from expected/actual and classifies it as assertion', () => {
+    const dir = makeWorkspace();
+    const result = failedResult({ uuid: 'a', name: 'TC-ASSERT-009: success message' });
+    (result as { statusDetails: unknown }).statusDetails = {
+      expected: 'Đặt hàng thành công',
+      actual: 'Đã đặt hàng',
+    };
+    writeResult(dir, 'a', result);
+
+    const { report } = run(dir);
+
+    assert.equal(categoryOf(report, 'TC-ASSERT-009'), 'assertion');
+    assert.ok(report.includes('Đặt hàng thành công'), 'the expected text must appear in the report');
+  });
+
+  function reportFor(tcId: string, statusDetails: Record<string, unknown>): string {
+    const dir = makeWorkspace();
+    const result = failedResult({ uuid: 'a', name: `${tcId}: case` });
+    (result as { statusDetails: unknown }).statusDetails = statusDetails;
+    writeResult(dir, 'a', result);
+    return run(dir).report;
+  }
+
+  it('does not print an empty "got" when only expected is present', () => {
+    const report = reportFor('TC-ASSERT-010', { expected: 'Đặt hàng thành công' });
+
+    assert.equal(categoryOf(report, 'TC-ASSERT-010'), 'assertion');
+    assert.ok(report.includes('Đặt hàng thành công'));
+    assert.ok(!report.includes('but got ""'), 'a missing actual must be left out, not shown as an empty string');
+  });
+
+  it('keeps the assertion category when only actual is present', () => {
+    const report = reportFor('TC-ASSERT-011', { actual: 'Đã đặt hàng' });
+
+    assert.equal(categoryOf(report, 'TC-ASSERT-011'), 'assertion');
+    assert.ok(report.includes('Đã đặt hàng'));
+  });
+
+  it('renders non-string expected/actual values', () => {
+    const report = reportFor('TC-ASSERT-012', { expected: 42, actual: { total: 41 } });
+
+    assert.equal(categoryOf(report, 'TC-ASSERT-012'), 'assertion');
+    assert.ok(report.includes('"42"'));
+    assert.ok(report.includes('{"total":41}'));
+  });
+
+  it('caps a very long actual value', () => {
+    const report = reportFor('TC-ASSERT-013', { expected: 'Xin chào', actual: 'x'.repeat(500) });
+
+    assert.equal(categoryOf(report, 'TC-ASSERT-013'), 'assertion');
+    assert.ok(!report.includes('x'.repeat(250)), 'the actual text must be truncated');
+    assert.ok(report.includes('…'));
+  });
+
+  it('stays unknown when there is neither a message nor expected/actual', () => {
+    const report = reportFor('TC-ASSERT-014', {});
+
+    assert.equal(categoryOf(report, 'TC-ASSERT-014'), 'unknown');
+  });
+});
