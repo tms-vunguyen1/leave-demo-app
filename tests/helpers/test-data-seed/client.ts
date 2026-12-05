@@ -53,6 +53,11 @@ function resolveTimeoutMs(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_TIMEOUT_MS;
 }
 
+/** Single decision for both the `Content-Type` header and the request body: they must agree. */
+function sendsBody(method: HttpMethod, body: unknown): boolean {
+  return body !== undefined && method !== 'GET';
+}
+
 export class TestDataSeedClient {
   /** One login per role per process — a seed/cleanup burst must not re-login per record. */
   private readonly authByRole = new Map<string, RoleAuthState>();
@@ -347,9 +352,15 @@ export class TestDataSeedClient {
     auth: RoleAuthState
   ): Promise<HttpRequestResult> {
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
       Accept: 'application/json',
     };
+
+    // Only when a body is actually sent. A bodyless DELETE/GET that still declares
+    // `Content-Type: application/json` is rejected by strict servers (Fastify answers
+    // 400 FST_ERR_CTP_EMPTY_JSON_BODY), which would make every cleanup fail.
+    if (sendsBody(method, body)) {
+      headers['Content-Type'] = 'application/json';
+    }
 
     if (auth.bearerToken) {
       headers.Authorization = `Bearer ${auth.bearerToken}`;
@@ -392,7 +403,7 @@ export class TestDataSeedClient {
 
     try {
       const init: RequestInit = { method, headers, signal: controller.signal };
-      if (body !== undefined && method !== 'GET') {
+      if (sendsBody(method, body)) {
         init.body = JSON.stringify(body);
       }
 

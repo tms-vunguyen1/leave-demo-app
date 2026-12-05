@@ -770,3 +770,100 @@ describe('REST identity isolation', () => {
     assert.equal(received.at(-1)?.authorization, 'Bearer seed-token');
   });
 });
+
+describe('bodyless requests', () => {
+  // Strict servers (Fastify) reject a request that declares a JSON body but sends none:
+  // 400 FST_ERR_CTP_EMPTY_JSON_BODY. Cleanup only logs a warning when a DELETE fails, so a
+  // regression here would leave seeded records behind without failing any test.
+  let server: http.Server;
+  let endpoint = '';
+  const deletes: Array<string | undefined> = [];
+
+  before(async () => {
+    server = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        res.setHeader('Content-Type', 'application/json');
+        const declaresJson = (req.headers['content-type'] || '').includes('application/json');
+        if (req.method === 'DELETE') {
+          deletes.push(req.headers['content-type']);
+          if (declaresJson && body === '') {
+            res.statusCode = 400;
+            res.end(JSON.stringify({ code: 'FST_ERR_CTP_EMPTY_JSON_BODY' }));
+            return;
+          }
+        }
+        res.end(JSON.stringify({ data: { id: 'id-1' } }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  after(() => server.close());
+
+  function noAuthConfig() {
+    const config = makeConfig();
+    config.apiAuth = { mode: 'none' };
+    return config;
+  }
+
+  it('deletes without Content-Type on the fetch path (bootstrap, teardown, cleanup-orphans)', async () => {
+    deletes.length = 0;
+    const client = new TestDataSeedClient(noAuthConfig(), { apiBaseUrl: endpoint });
+
+    await client.deleteEntity('product', 'id-1');
+
+    assert.deepEqual(deletes, [undefined]);
+  });
+
+  it('deletes without Content-Type through REST even when defaultHeaders declare JSON', async () => {
+    deletes.length = 0;
+    const rest = new RESTHelper({ endpoint, defaultHeaders: { 'Content-Type': 'application/json' } });
+    rest._before();
+    const client = new TestDataSeedClient(noAuthConfig(), { executor: createCodeceptSeedExecutor(rest) });
+
+    await client.deleteEntity('product', 'id-1');
+
+    assert.equal(deletes.length, 1);
+    assert.ok(!(deletes[0] || '').includes('application/json'), `DELETE still declared ${deletes[0]}`);
+  });
+
+  it('does not cancel a Content-Type the seed set explicitly', async () => {
+    const seen: Array<string | undefined> = [];
+    const executor = createCodeceptSeedExecutor({
+      sendGetRequest: async (_url: string, headers?: object) => {
+        seen.push((headers as Record<string, string | undefined>)['Content-Type']);
+        return { status: 200, data: {} };
+      },
+      sendPostRequest: async () => ({}),
+      sendPutRequest: async () => ({}),
+      sendPatchRequest: async () => ({}),
+      sendDeleteRequest: async () => ({}),
+    });
+
+    await executor('GET', '/x', undefined, { 'Content-Type': 'application/x-test' });
+    await executor('GET', '/x', undefined, {});
+
+    assert.deepEqual(seen, ['application/x-test', undefined]);
+  });
+
+  it('still declares JSON when a body is sent', async () => {
+    let created: string | undefined;
+    const probe = http.createServer((req, res) => {
+      created = req.headers['content-type'];
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ data: { id: 'id-2' } }));
+    });
+    await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${(probe.address() as AddressInfo).port}`;
+    try {
+      await new TestDataSeedClient(noAuthConfig(), { apiBaseUrl: url }).seedEntity('product');
+    } finally {
+      probe.close();
+    }
+
+    assert.equal(created, 'application/json');
+  });
+});

@@ -7,6 +7,13 @@ import { HttpMethod } from './types';
  */
 const IDENTITY_HEADERS = ['Authorization', 'Cookie'] as const;
 
+/**
+ * Methods the executor sends without a request body: REST's `sendGetRequest`/`sendDeleteRequest`
+ * have no payload slot. POST/PUT/PATCH always carry a payload here (`{}` when the seed has none),
+ * so their inherited `Content-Type` stays truthful — hence this is not `sendsBody()` from the client.
+ */
+const BODYLESS_METHODS: HttpMethod[] = ['GET', 'DELETE'];
+
 type RestHelperLike = {
   sendGetRequest: (url: string, headers?: object) => Promise<unknown>;
   sendPostRequest: (url: string, payload?: object, headers?: object) => Promise<unknown>;
@@ -45,6 +52,27 @@ function onlySeedIdentity(headers: Record<string, string>, rest: RestHelperLike)
     }
   }
   return sent;
+}
+
+/**
+ * REST merges `defaultHeaders` into every request, and a project's baseline normally declares
+ * `Content-Type: application/json`. On a bodyless DELETE/GET that header is a lie, and a strict
+ * server rejects the request (Fastify: 400 FST_ERR_CTP_EMPTY_JSON_BODY) — so every cleanup
+ * would fail. The seed client only sets Content-Type when it actually sends a body; when it did
+ * not, cancel whatever REST would have inherited.
+ */
+function dropContentTypeWhenBodyless(
+  sent: Record<string, string | undefined>,
+  method: HttpMethod
+): Record<string, string | undefined> {
+  if (!BODYLESS_METHODS.includes(method)) {
+    return sent;
+  }
+  const declared = Object.keys(sent).some((key) => key.toLowerCase() === 'content-type' && sent[key] !== undefined);
+  if (declared) {
+    return sent;
+  }
+  return { ...sent, 'Content-Type': undefined };
 }
 
 function normalizeRestResponse(raw: unknown): HttpRequestResult {
@@ -91,7 +119,7 @@ export function createCodeceptSeedExecutor(rest: RestHelperLike) {
     body?: unknown,
     headers: Record<string, string> = {}
   ): Promise<HttpRequestResult> => {
-    const sent = onlySeedIdentity(headers, rest);
+    const sent = dropContentTypeWhenBodyless(onlySeedIdentity(headers, rest), method);
 
     let raw: unknown;
     switch (method) {
