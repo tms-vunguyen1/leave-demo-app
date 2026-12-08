@@ -10,8 +10,8 @@ Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình di�
 
 | Thành phần | Vị trí | Ghi chú |
 |---|---|---|
-| App Đơn nghỉ phép | Thư mục `demo-app/` trong repo test (cùng branch) | `npm start` là bản v1 (suite xanh); `npm run start:v2` (`APP_VERSION=v2`) mô phỏng bản dev vừa deploy |
-| Repo test | `tms-vunguyen1/leave-demo-app` (private), branch `feature/demo_leave_request` (tách từ PR #4) | Chứa toàn bộ đồ demo: app, scenario, test, slide, kịch bản; chỉ cần clone một repo |
+| App Đơn nghỉ phép | Thư mục `demo-app/` trong repo demo | `npm start` là bản v1 (suite xanh); `npm run start:v2` (`APP_VERSION=v2`) mô phỏng bản dev vừa deploy |
+| Repo demo | `tms-vunguyen1/leave-demo-app` (public), branch `main` | Chứa toàn bộ đồ demo: base template, app (`demo-app/`), scenario, test, slide, kịch bản; chỉ cần clone một repo |
 | Slide | `docs/reports/demo/slides.html` | Chạy offline |
 | Bản dự phòng | `docs/reports/demo/backup/` | Fail report v2, diff ALLOW của Fix Rerun, gap report, bộ evidence của buổi tập |
 
@@ -19,8 +19,8 @@ Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình di�
 
 ```bash
 # Một repo duy nhất: app nằm trong demo-app/, không cần cài thêm gì cho app (chỉ dùng thư viện chuẩn của Node)
-git clone -b feature/demo_leave_request https://github.com/tms-vunguyen1/leave-demo-app.git base-demo-leave
-cd base-demo-leave
+git clone https://github.com/tms-vunguyen1/leave-demo-app.git
+cd leave-demo-app
 npm ci
 ```
 
@@ -53,10 +53,10 @@ Yêu cầu thêm: Node 20 trở lên, `ffmpeg` có trong PATH (dùng cho evidenc
 
 ```bash
 # Terminal A: app ở bản v1
-cd base-demo-leave/demo-app && npm start      # log đầu tiên: Leave demo app (v1)
+cd leave-demo-app/demo-app && npm start      # log đầu tiên: Leave demo app (v1)
 
 # Terminal B: repo test sạch, suite xanh
-cd base-demo-leave
+cd leave-demo-app
 git diff --stat               # phải rỗng: không còn thay đổi nào từ buổi tập ở tests/ hay docs/scenarios/
 rm -f docs/requirements/LEAVE-103/scenario-gap-report.md
 HEADLESS=true npm test        # kỳ vọng: OK | 10 passed

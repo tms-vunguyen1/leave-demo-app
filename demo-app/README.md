@@ -1,6 +1,6 @@
 # Leave Demo App: Quản lý đơn nghỉ phép
 
-Đây là ứng dụng mẫu dùng làm đối tượng kiểm thử cho buổi demo cải tiến Automation Testing (nằm trong thư mục `demo-app/` của branch demo `feature/demo_leave_request`, cùng repo với bộ test). Ứng dụng chỉ dùng thư viện chuẩn của Node và lưu dữ liệu trong bộ nhớ, nên mỗi lần khởi động lại, dữ liệu trở về trạng thái ban đầu.
+Đây là ứng dụng mẫu dùng làm đối tượng kiểm thử cho buổi demo cải tiến Automation Testing (nằm trong thư mục `demo-app/`, cùng repo với bộ test). Ứng dụng chỉ dùng thư viện chuẩn của Node và lưu dữ liệu trong bộ nhớ, nên mỗi lần khởi động lại, dữ liệu trở về trạng thái ban đầu.
 
 ## Chạy
 
