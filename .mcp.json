@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "redmine": {
+      "type": "stdio",
+      "command": "dotenvx",
+      "args": [
+        "run",
+        "--",
+        "npx",
+        "-y",
+        "@onozaty/redmine-mcp-server"
+      ],
+      "env": {
+        "REDMINE_MCP_READ_ONLY": "true"
+      }
+    }
+  }
+}

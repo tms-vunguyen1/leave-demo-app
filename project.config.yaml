@@ -1,0 +1,143 @@
+# Project manifest — commit-safe, no secrets. Secrets go in .env only.
+# Updated by Init Project command (skill: setup-project).
+
+project:
+  name: "Leave Demo — Quản lý đơn nghỉ phép"
+  redminePrefix: "LEAVE"
+  uiLanguage: vi
+
+# Apps under test — local clones cached at .app-under-test/<repo-key>/
+# Add more repos as needed (e.g. admin, mobile-web, api-gateway).
+appsUnderTest:
+  default: web
+  repos:
+    web:
+      url: "" # demo: source app nằm ngay trong demo-app/ của branch này
+      defaultBranch: main
+      diffBaseBranch: main
+      pathFilters:
+        - src/pages
+        - src/views
+        - src/router
+        - src/components
+        - src/app
+
+auth:
+  strategy: ui-form # api-cookie | ui-form | sso | none
+  # Browser login goes through the /login form (shown once per role, then cached).
+  # POST /api/auth/login (JSON) is used by testDataSeed (apiAuth.mode: login-cookie).
+  apiLoginPath: /api/auth/login
+  cookieName: leave_sid
+  loginPath: /login
+  emailField: "#email"
+  passwordField: '[name="password"]'
+  submitButton: 'button[type="submit"]'
+  # SSO only (when strategy: sso) — URLs/patterns only, no secrets
+  ssoLoginUrl: ""
+  ssoSuccessUrlPattern: ""
+  # Playwright storageState per role (under output/, gitignored). One login per role per worker:
+  # run-workers shares only the cache file, so a cold cache can race at the start of a run.
+  sessionCache: true
+  sessionCacheDir: output/auth-storage
+  # A session cookie has no expiry, so a cached session is also retired on age (0 = never).
+  sessionCacheTtlMinutes: 60
+  # Optional endpoint that answers 2xx only while the session is live (e.g. /api/me).
+  # Without it a cookie that the server already dropped still reads as "logged in".
+  validatePath: /api/me # 401 once the in-memory app restarts — drops a stale cached session
+  # Roles — env var names only; credential values in .env (add roles during Init Project)
+  roles:
+    employee:
+      usernameEnv: TEST_EMPLOYEE_EMAIL
+      passwordEnv: TEST_EMPLOYEE_PASSWORD
+    manager:
+      usernameEnv: TEST_MANAGER_EMAIL
+      passwordEnv: TEST_MANAGER_PASSWORD
+
+testManagement:
+  provider: none # testrail | jira | redmine | none
+  caseIdPrefix: ""
+  linkTagToCaseId: true # add @TC-XXX tag on generated tests
+
+workflow:
+  primaryScenarioSource: redmine # csv | redmine
+  preferFullGenerateFlow: false
+  usePageSnapshots: false
+
+# Default E2E run profile (wired in codecept.conf.ts via config/e2eRunProfile.ts)
+e2e:
+  # Tag names without @ — skipped in npm test / CI (and in npm run test:tag / test:smoke /
+  # test:api / test:responsive). Matching is whole-tag: `skip` does not exclude `@skipped`.
+  # Opt in: npm run test:tag -- @manual, or CODECEPT_INCLUDE_EXCLUDED_TAGS=1 on any run
+  # (npm run test:including-excluded). @example = placeholder/boilerplate in base template.
+  # An explicit empty list ([]) excludes nothing; remove the key to fall back to these three.
+  # Park a test with .tag('@skip') — NOT Scenario.skip(), which still lands in Allure.
+  excludeTagsByDefault:
+    - manual
+    - skip
+    - example
+  # true  = Playwright video + trace kept only for failed scenarios (recording always on)
+  # false = kept for passed scenarios as well (bigger output/, useful when debugging).
+  #         Trace is reliable; a passed test's .webm is best-effort — CodeceptJS calls
+  #         video.saveAs() without awaiting it (lib/helper/Playwright.js saveVideoForPage),
+  #         so it can be cut short when several scenarios run in a row.
+  retainArtifactsOnFailureOnly: true
+
+# Operation evidence for viewers (reviewer / customer / UAT): mp4 + screenshots + runbook per test case.
+# Off by default — run `npm run evidence -- @tag` (sets EVIDENCE=1; ordinary runs/CI are unchanged).
+# Output: output/evidence/<feature-slug>/<TC-ID>/ + output/evidence/index.md (kept by `npm run clean`).
+# Needs ffmpeg on PATH (brew install ffmpeg / apt install ffmpeg). Run against fake/staging data only.
+evidence:
+  language: vi # vi | en — fixed headings of the runbook/index; step labels stay as written in the test
+  # Blurred in video AND screenshots, on top of password inputs (always covered). Example:
+  # maskSelectors: ['[data-testid=api-key]', '.user-email']
+  maskSelectors: []
+  maxScreenshots: 30 # per test case
+
+# API seed/cleanup for E2E preconditions — enable during Init Project when backend exposes create/delete APIs.
+testDataSeed:
+  enabled: true
+  autoCleanup: true
+  apiAuth:
+    mode: login-cookie # login-token | login-cookie | none
+    loginRole: employee
+    tokenJsonPath: token
+    loginBody:
+      emailField: email
+      passwordField: password
+  # Entity keys to create once per run at bootstrap, removed at teardown (optional).
+  # Seeded once even under npm run test:parallel / test:responsive.
+  bootstrapEntities: []
+  # Example — adjust paths and idJsonPath to match your API:
+  # entities:
+  #   product:
+  #     fixtureKey: product   # key in tests/data/seed.fixtures.ts
+  #     idJsonPath: data.id   # where to read the new id in the create response
+  #     idHeader: location    # fallback when the create response has no body
+  #     authRole: qc          # optional — role that may create/delete this entity
+  #     # delete: omit only when the API cannot delete — records are then left behind
+  #     create:
+  #       method: POST
+  #       path: /api/products
+  #     delete:
+  #       method: DELETE
+  #       path: /api/products/{id}
+  #   order:
+  #     fixtureKey: order
+  #     idJsonPath: data.id
+  #     create:
+  #       method: POST
+  #       path: /api/orders
+  #     delete:
+  #       method: DELETE
+  #       path: /api/orders/{id}
+  entities:
+    leaveRequest:
+      fixtureKey: leaveRequest
+      idJsonPath: data.id
+      authRole: employee # the API lets the owner (employee) create and delete
+      create:
+        method: POST
+        path: /api/leave-requests
+      delete:
+        method: DELETE
+        path: /api/leave-requests/{id}

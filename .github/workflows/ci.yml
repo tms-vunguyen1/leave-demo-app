@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  WEBSITE_URL: ${{ vars.WEBSITE_URL }}
+  HEADLESS: 'true'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint and typecheck
+        run: npm run validate:spec
+
+      - name: Check steps.d.ts is up to date
+        run: npm run check:def
+
+      - name: Unit tests (helpers)
+        run: npm run test:unit
+
+  test:
+    runs-on: ubuntu-latest
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [smoke, ci]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run ${{ matrix.suite }} tests
+        run: |
+          if [ "${{ matrix.suite }}" = "smoke" ]; then
+            npm run test:smoke
+          else
+            npm run test:ci
+          fi
+
+      - name: Generate Allure Report
+        if: always()
+        run: npm run allure:generate
+
+      # Skipped when the run left no results (nothing to report). Exit 2 = some TC failed:
+      # tolerated, the run step already failed. Exit 1 = script error → fail this step.
+      - name: Markdown fail report
+        if: always()
+        run: |
+          if ls allure-results/*-result.json >/dev/null 2>&1; then
+            npm run report:fail || [ $? -eq 2 ]
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.suite }}
+          path: output/

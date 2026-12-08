@@ -1,2 +1,12 @@
 node_modules/
+output/
+dist/
+.env
 .DS_Store
+*.log
+allure-results/
+allure-report/
+.app-under-test/
+
+# Orphan records left by an interrupted test run (npm run test:cleanup-orphans)
+.test-data-seed-pending/

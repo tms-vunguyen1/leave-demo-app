@@ -1,0 +1,28 @@
+# compiled output
+/dist
+
+# Ignore artifacts:
+build
+coverage
+documentation
+logs
+node_modules
+
+# Ignore all HTML files:
+*.html
+.gitignore
+.prettierignore
+.husky
+
+package-lock.json
+package.json
+
+.eslintrc.js
+
+tsconfig.json
+
+steps.d.ts
+# Markdown/YAML are not part of the project format contract (npm run format covers ts/js/json)
+*.md
+*.yaml
+*.yml
