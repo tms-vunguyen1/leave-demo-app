@@ -1,5 +1,25 @@
+diff --git a/docs/reports/demo/backup/fix-rerun-allow.diff b/docs/reports/demo/backup/fix-rerun-allow.diff
+index c64a273..e69de29 100644
+--- a/docs/reports/demo/backup/fix-rerun-allow.diff
++++ b/docs/reports/demo/backup/fix-rerun-allow.diff
+@@ -1,15 +0,0 @@
+-diff --git a/tests/e2e/pages/leave-requests.page.ts b/tests/e2e/pages/leave-requests.page.ts
+-index 175a243..1d73c90 100644
+---- a/tests/e2e/pages/leave-requests.page.ts
+-+++ b/tests/e2e/pages/leave-requests.page.ts
+-@@ -41,8 +41,8 @@ class LeaveRequestsPage extends BasePage {
+-   }
+- 
+-   seeFlashMessage(text: string) {
+--    // Server-rendered with the page — no wait needed after the redirect.
+--    this.I.see(text, this.flashMessage);
+-+    // Rendered client-side into #flash-slot after the redirect, so wait for it.
+-+    this.I.waitForText(text, 5, this.flashMessage);
+-   }
+- }
+- 
 diff --git a/tests/e2e/pages/leave-requests.page.ts b/tests/e2e/pages/leave-requests.page.ts
-index 175a243..1d73c90 100644
+index 175a243..61f2eca 100644
 --- a/tests/e2e/pages/leave-requests.page.ts
 +++ b/tests/e2e/pages/leave-requests.page.ts
 @@ -41,8 +41,8 @@ class LeaveRequestsPage extends BasePage {
@@ -8,8 +28,8 @@ index 175a243..1d73c90 100644
    seeFlashMessage(text: string) {
 -    // Server-rendered with the page — no wait needed after the redirect.
 -    this.I.see(text, this.flashMessage);
-+    // Rendered client-side into #flash-slot after the redirect, so wait for it.
-+    this.I.waitForText(text, 5, this.flashMessage);
++    // Rendered client-side after the redirect (release 2), so wait for it to appear.
++    this.I.waitForText(text, 10, this.flashMessage);
    }
  }
  

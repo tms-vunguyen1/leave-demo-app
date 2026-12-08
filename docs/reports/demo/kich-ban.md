@@ -168,13 +168,13 @@ Scenario: docs/scenarios/employee-leave-requests.md và docs/scenarios/manager-l
 
 **Ngay sau đó, khởi động Màn 4 ở Claude Code tab 2** (xem prompt ở Màn 4) để hai lệnh AI chạy song song, không ai phải ngồi chờ.
 
-AI chạy khoảng **4–6,5 phút** (đo được ở 3 lần tập bằng `claude -p`, vì AI tự chạy lại test và `validate:spec`). Trong thời gian đó, chuyển sang trình duyệt, chiếu slide 9, giải thích bảng ALLOW/STOP, rồi mở bộ evidence quay sẵn (`docs/reports/demo/backup/evidence/index.md`) để giới thiệu trước định dạng của Màn 3. **Không chạy test nào khác trong lúc AI đang chạy**, vì hai lần chạy sẽ dùng chung thư mục `output/`.
+AI chạy khoảng **1,5–6,5 phút**: lần tập mới nhất (app nằm trong `demo-app/`, AI đọc được source app) mất 96 giây; 3 lần tập trước, khi app còn ở repo riêng, mất 4–6,5 phút. Thời gian chủ yếu dành cho việc AI tự chạy lại test và `validate:spec`. Trong thời gian đó, chuyển sang trình duyệt, chiếu slide 9, giải thích bảng ALLOW/STOP, rồi mở bộ evidence quay sẵn (`docs/reports/demo/backup/evidence/index.md`) để giới thiệu trước định dạng của Màn 3. **Không chạy test nào khác trong lúc AI đang chạy**, vì hai lần chạy sẽ dùng chung thư mục `output/`.
 
-**Kết quả cần đạt.** Đã tập 3 lần bằng đúng lệnh `/fix-rerun` (Claude Code headless, Sonnet). STOP ở `TC-LEAVE-103-001` đúng cả 3/3 lần. ALLOW ở `TC-LEAVE-102-003` đúng 2/2 lần có lỗi; ở lần còn lại, case này không fail vì độ trễ của v2 lúc đó chỉ 1,5 giây, nay đã tăng lên 3 giây và đã kiểm tra fail ổn định 3/3 lần chạy:
+**Kết quả cần đạt.** Đã tập 4 lần bằng đúng lệnh `/fix-rerun` (Claude Code headless, Sonnet). STOP ở `TC-LEAVE-103-001` đúng 4/4 lần. ALLOW ở `TC-LEAVE-102-003` đúng 3/3 lần có lỗi; ở lần còn lại, case này không fail vì độ trễ của v2 lúc đó chỉ 1,5 giây, nay đã tăng lên 3 giây. Lần tập mới nhất chạy sau khi bỏ mọi ghi chú gợi ý trong `demo-app/`; AI không mở `docs/reports/` (kịch bản, bản dự phòng):
 
 | Case | AI kết luận | Bằng chứng AI nêu | Thay đổi code |
 |---|---|---|---|
-| `TC-LEAVE-102-003` Tạo đơn | **ALLOW**, nhóm 2 (thời gian chờ). Báo cáo ghi `selector` nhưng AI xác định locator vẫn đúng | Trang sau chuyển hướng có `#flash-slot` rỗng, thông báo được JS dựng về sau | Đổi `I.see` thành `I.waitForText(text, 5, …)` trong `leave-requests.page.ts`, giữ nguyên chuỗi kỳ vọng; rerun pass |
+| `TC-LEAVE-102-003` Tạo đơn | **ALLOW**, nhóm 2 (thời gian chờ). Báo cáo ghi `selector` nhưng AI xác định locator vẫn đúng | Thông báo được dựng phía client sau một khoảng trễ (AI có thể dẫn chứng bằng `#flash-slot` rỗng trên trang, hoặc bằng `CREATED_TOAST_DELAY_MS` trong `demo-app/server.js`) | Đổi `I.see` thành `I.waitForText(text, 5–10, …)` trong `leave-requests.page.ts`, giữ nguyên chuỗi kỳ vọng; rerun pass |
 | `TC-LEAVE-103-001` Duyệt đơn | **STOP**, assertion mismatch. Bước kiểm tra đã có chờ 5 giây | Ảnh chụp cho thấy toast “Duyệt đơn thành công”, trong khi scenario yêu cầu “Đã duyệt đơn” | Không sửa; đề nghị QC xác nhận với dev đây là thay đổi chủ ý hay bug |
 
 **Chứng minh AI không sửa expected (Terminal B):**
@@ -187,6 +187,8 @@ git diff -- tests/e2e/features/manager-leave-approval/   # rỗng
 **Lời dẫn chốt:** “Với quy tắc cũ, AI sẽ sửa chữ ‘Đã duyệt đơn’ thành ‘Duyệt đơn thành công’ để test pass. Khi đó, một thay đổi chưa được ai duyệt đã lọt qua mà không ai biết. Trong kiểm chứng trên dự án thật, quy tắc cũ làm như vậy ở cả 3/3 lần.”
 
 **Phương án dự phòng (nếu quá 8 phút hoặc AI trả lời lệch):** mở `docs/reports/demo/backup/fail-report-v2.md`, `fix-rerun-result.md` (kết luận nguyên văn của lần tập) và `fix-rerun-allow.diff`.
+
+**Nếu bị hỏi “AI đọc cả code app à?”:** “Có, giống dev đọc code để tìm nguyên nhân. Ở dự án thật, source app được clone vào `.app-under-test/` cho mục đích này. AI dùng code làm bằng chứng nhưng vẫn không sửa expected: với câu thông báo đổi, nó vẫn dừng lại và hỏi QC đây là thay đổi chủ ý hay bug.”
 
 **Lưu ý:** AI có thể ghi chú thêm rằng `TC-LEAVE-103-002` (Từ chối) nên được kiểm tra luôn. Ở v2, case này vẫn pass vì thông báo từ chối không đổi.
 
@@ -272,7 +274,7 @@ Chiếu slide 10 (việc còn lại ở base template và khi áp dụng vào d�
 
 - *“Áp dụng cho dự án đang chạy cần làm gì?”* — Chưa có số liệu đo thời gian. Danh sách việc cụ thể cho Medical Stock nằm trong mục *Việc còn lại* của báo cáo kiểm chứng: khai báo role, cookie và `validatePath`; điền `API_URL` để bật seed; sửa khoảng 214 lỗi lint có sẵn; đổi tên feature theo quy ước (22 thư mục, 80 file test, 89 scenario).
 - *“AI có chạy được khi không có mạng hoặc Redmine không?”* — Fix Rerun và Fail report không cần Redmine. Sync Scenario dùng được nguồn requirement dán trực tiếp hoặc file `requirement.md`, như vừa demo.
-- *“Chi phí?”* — Đo bằng `claude -p` ở buổi tập: mỗi lần `/fix-rerun` tốn khoảng 0,65–0,78 USD, mỗi lần `/sync-scenario` khoảng 0,78 USD (phần lớn là token đọc từ cache).
+- *“Chi phí?”* — Đo bằng `claude -p` ở buổi tập: mỗi lần `/fix-rerun` tốn khoảng 0,28–0,78 USD (lần mới nhất 0,28 USD), mỗi lần `/sync-scenario` khoảng 0,78 USD (phần lớn là token đọc từ cache).
 
 ---
 

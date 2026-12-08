@@ -33,7 +33,7 @@ Cập nhật: 08/12/2026
 - [x] `slides.html` (11 slide), `agenda.md`, `kich-ban.md` trong `docs/reports/demo/`
 - [x] Đã push lên `tms-vunguyen1/leave-demo-app` (public), chỉ giữ branch `main`
 - [x] Phân vai: một người làm toàn bộ
-- [ ] Bỏ ghi chú gợi ý ALLOW/STOP trong `demo-app/server.js` và `demo-app/README.md` (AI chạy Fix Rerun giờ đọc được code app), rồi tập lại `/fix-rerun` trên v2
+- [x] Bỏ ghi chú gợi ý ALLOW/STOP trong `demo-app/`; tập lại `/fix-rerun` trên v2: ALLOW + STOP đúng, 96 giây, khoảng 0,28 USD, AI không mở `docs/reports/`
 - [ ] Tập lại một lần trên máy demo
 
 ## Điều chỉnh so với kế hoạch ban đầu
