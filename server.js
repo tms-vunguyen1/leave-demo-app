@@ -141,8 +141,8 @@ function newView(user, error, v = {}) {
   return page('Tạo đơn', user, `<h1>Tạo đơn nghỉ phép</h1>
 ${error ? `<div class="error" data-testid="form-error">${esc(error)}</div>` : ''}
 <form method="post" action="/requests">
-  <label for="from-date">Từ ngày</label><input id="from-date" name="fromDate" type="date" value="${esc(v.fromDate)}">
-  <label for="to-date">Đến ngày</label><input id="to-date" name="toDate" type="date" value="${esc(v.toDate)}">
+  <label for="from-date">Từ ngày</label><input id="from-date" name="fromDate" type="text" placeholder="YYYY-MM-DD" inputmode="numeric" value="${esc(v.fromDate)}">
+  <label for="to-date">Đến ngày</label><input id="to-date" name="toDate" type="text" placeholder="YYYY-MM-DD" inputmode="numeric" value="${esc(v.toDate)}">
   <label for="reason">Lý do</label><textarea id="reason" name="reason" rows="3">${esc(v.reason)}</textarea>
   <p><button class="btn" type="submit" data-testid="submit-request">Gửi đơn</button> <a class="btn secondary" href="/requests">Huỷ</a></p>
 </form>`);
