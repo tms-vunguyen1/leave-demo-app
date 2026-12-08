@@ -7,7 +7,7 @@ Cập nhật: 08/12/2026
 | # | Hạng mục | Quyết định |
 |---|---|---|
 | 1 | Dự án demo | Tự build app **Đơn nghỉ phép**; không dùng HA Payment (không có app chạy được) và Medical Stock (dự án thật của khách hàng) |
-| 2 | Vị trí code | Tất cả trong một repo: branch `feature/demo_leave_request` của base repo (tách từ PR #4), app nằm ở `demo-app/`. Repo riêng `tms-vunguyen1/leave-demo-app` (private) chỉ còn là bản gốc, không dùng khi demo, vì QC không truy cập được |
+| 2 | Vị trí code | Tất cả trong branch `feature/demo_leave_request` (tách từ PR #4, app nằm ở `demo-app/`), push lên repo cá nhân `tms-vunguyen1/leave-demo-app` (private) và đặt làm default branch; không push lên repo gốc của org. Branch `main`/`release-v2` cũ của repo này chỉ còn là bản gốc của app |
 | 3 | Ngôn ngữ UI | Tiếng Việt; slide ghi chú rằng dự án thật dùng tiếng Nhật và đã được kiểm chứng trên Medical Stock |
 | 4 | Khán giả | 4 người: DM, leader, dev, QC. Leader đã duyệt báo cáo. Mục tiêu là **báo cáo**, không cần DM ra quyết định |
 | 5 | Nhóm nội dung | **Demo live:** Auth session + Seed/cleanup (+ `@manual` bị loại khỏi lần chạy), Fail report, Fix Rerun, Evidence, Sync Scenario. **Chỉ trình bày trên slide:** Pre-commit, AGENTS.md, Naming |

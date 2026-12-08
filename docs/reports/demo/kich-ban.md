@@ -11,7 +11,7 @@ Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình di�
 | Thành phần | Vị trí | Ghi chú |
 |---|---|---|
 | App Đơn nghỉ phép | Thư mục `demo-app/` trong repo test (cùng branch) | `npm start` là bản v1 (suite xanh); `npm run start:v2` (`APP_VERSION=v2`) mô phỏng bản dev vừa deploy |
-| Repo test | `TOMOSIA-VIETNAM/base_agent_automation_test`, branch `feature/demo_leave_request` (tách từ PR #4) | Chứa toàn bộ đồ demo: app, scenario, test, slide, kịch bản; chỉ cần clone một repo |
+| Repo test | `tms-vunguyen1/leave-demo-app` (private), branch `feature/demo_leave_request` (tách từ PR #4) | Chứa toàn bộ đồ demo: app, scenario, test, slide, kịch bản; chỉ cần clone một repo |
 | Slide | `docs/reports/demo/slides.html` | Chạy offline |
 | Bản dự phòng | `docs/reports/demo/backup/` | Fail report v2, diff ALLOW của Fix Rerun, gap report, bộ evidence của buổi tập |
 
@@ -19,7 +19,7 @@ Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình di�
 
 ```bash
 # Một repo duy nhất: app nằm trong demo-app/, không cần cài thêm gì cho app (chỉ dùng thư viện chuẩn của Node)
-git clone -b feature/demo_leave_request git@github.com:TOMOSIA-VIETNAM/base_agent_automation_test.git base-demo-leave
+git clone -b feature/demo_leave_request https://github.com/tms-vunguyen1/leave-demo-app.git base-demo-leave
 cd base-demo-leave
 npm ci
 ```
