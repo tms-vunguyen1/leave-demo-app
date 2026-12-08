@@ -5,21 +5,21 @@ _Gap code, sync status & authority: [docs/scenario-sync-reference.md](../../scen
 | Field | Value |
 |-------|--------|
 | Scope | `LEAVE-103` |
-| Requirement authority | `pasted` (thay đổi khách hàng đã chốt, QC dán trong chat; `requirement.md` trên đĩa không được cập nhật) |
-| Generated | 2026-12-08 |
+| Requirement authority | `spec-delta` (`requirement.md` + `spec-delta.md`, khách hàng gửi 08/12/2026) |
+| Generated | `2026-12-08` |
 | Scenario file(s) | `docs/scenarios/manager-leave-approval.md` |
 
 ## Sync status
 
 `❌ drift (blocking automation)`
 
-_Gap ID: báo cáo theo từng issue nên dùng `GAP-001`, `GAP-002`, …_
+_Lý do: có `CHANGED_BEHAVIOR` và `UNCOVERED_AC` — sinh/sửa test từ scenario hiện tại sẽ mã hoá hành vi cũ ("mọi đơn một cấp")._
 
 ## Summary
 
 | Gap code | Count |
 |----------|------:|
-| UNCOVERED_AC | 2 |
+| UNCOVERED_AC | 3 |
 | ORPHAN_SCENARIO_CASE | 0 |
 | CHANGED_BEHAVIOR | 1 |
 | STALE_SOURCE_COMMENT | 0 |
@@ -30,60 +30,80 @@ _Gap ID: báo cáo theo từng issue nên dùng `GAP-001`, `GAP-002`, …_
 | IMPLEMENTATION_MISMATCH | 0 |
 | AUTHORITY_CONFLICT | 0 |
 
+## Effective AC (requirement.md ⊕ spec-delta.md)
+
+| # | AC hiệu lực | Nguồn |
+|---|-------------|-------|
+| 1 | `/approvals` hiển thị mọi đơn "Chờ duyệt" | requirement.md (không đổi) |
+| 2 | Duyệt → "Đã duyệt đơn", đơn rời danh sách chờ, trạng thái "Đã duyệt" | requirement.md (không đổi — xem Notes) |
+| 3 | Từ chối → "Đã từ chối đơn", đơn rời danh sách, trạng thái "Từ chối" | requirement.md (delta xác nhận giữ nguyên) |
+| 4a | Đơn ≥ 4 ngày: Quản lý duyệt → "Chờ giám đốc duyệt"; Giám đốc duyệt → "Đã duyệt" | spec-delta (thay thế AC4 cũ "mọi đơn một cấp") |
+| 4b | Đơn ≤ 3 ngày: một cấp, Quản lý duyệt → "Đã duyệt" | spec-delta |
+| 5 | Quản lý duyệt đơn 2 cấp → thông báo "Đã chuyển đơn cho giám đốc duyệt" | spec-delta (mới) |
+
 ## Per-issue detail
 
 ### `LEAVE-103` — Quản lý duyệt đơn nghỉ phép
 
-**Requirement:** `docs/requirements/LEAVE-103/requirement.md` (AC 2 và AC 4 đã bị thay thế bởi nội dung QC dán)
+**Requirement:** `docs/requirements/LEAVE-103/requirement.md` + `spec-delta.md`  
 **Scenario:** `docs/scenarios/manager-leave-approval.md`
 
-Bảng đối chiếu (AC hiệu lực = AC 1, 3 trong `requirement.md` + thay đổi đã chốt):
+Ánh xạ AC ↔ case:
 
-| Req item | Test case | Match quality |
-|----------|-----------|---------------|
-| Đơn <= 3 ngày: Quản lý duyệt thì thành "Đã duyệt" | TC-LEAVE-103-001 | partial (case chưa nêu số ngày nghỉ, chưa kiểm tra trạng thái "Đã duyệt") |
-| Đơn >= 4 ngày: Quản lý duyệt thì chuyển "Chờ giám đốc duyệt", thông báo "Đã chuyển đơn cho giám đốc duyệt" | không có | none |
-| Đơn >= 4 ngày: Giám đốc duyệt thì thành "Đã duyệt" | không có | none |
-| Từ chối giữ nguyên | TC-LEAVE-103-002 | full |
+| Req item | Case khớp nhất | Match quality |
+|----------|----------------|---------------|
+| AC1 | TC-LEAVE-103-001/002 (bước mở `/approvals`) | partial (không gap — chỉ ngầm, không đổi bởi delta) |
+| AC2 | TC-LEAVE-103-001 | partial — thiếu kiểm tra trạng thái "Đã duyệt"; nay còn mơ hồ vì không nêu số ngày |
+| AC3 | TC-LEAVE-103-002 | full (không đổi) |
+| AC4a | — | none |
+| AC4b | TC-LEAVE-103-001 (sau khi sửa) | partial |
+| AC5 | — | none |
 
 | Gap ID | Req / AC excerpt | Scenario `TC-…` | Gap type | Proposed change |
 |--------|------------------|-----------------|----------|-----------------|
-| GAP-001 | Đơn từ 3 ngày trở xuống: Quản lý duyệt là "Đã duyệt" (giữ nguyên luồng một cấp) | TC-LEAVE-103-001 | CHANGED_BEHAVIOR | Pre-condition ghi rõ đơn nghỉ đúng 3 ngày (biên trên của luồng một cấp). Expected bổ sung đơn chuyển sang trạng thái "Đã duyệt". Giữ thông báo "Đã duyệt đơn" (xem câu hỏi mở 1). |
-| GAP-002 | Đơn từ 4 ngày trở lên: Quản lý duyệt xong chuyển "Chờ giám đốc duyệt"; thông báo "Đã chuyển đơn cho giám đốc duyệt" | (chưa có) | UNCOVERED_AC | Thêm TC-LEAVE-103-003 (role `manager`, đơn nghỉ đúng 4 ngày): bấm "Duyệt" thì hiển thị "Đã chuyển đơn cho giám đốc duyệt", đơn biến mất khỏi danh sách chờ duyệt của Quản lý, trạng thái đơn là "Chờ giám đốc duyệt" (không phải "Đã duyệt"). |
-| GAP-003 | Giám đốc duyệt xong mới thành "Đã duyệt" | (chưa có) | UNCOVERED_AC | Thêm TC-LEAVE-103-004: đơn 4 ngày đang "Chờ giám đốc duyệt", Giám đốc duyệt thì đơn thành "Đã duyệt". Chưa viết Pre-condition/Steps được vì còn thiếu thông tin (xem câu hỏi mở 2). |
+| GAP-001 | AC4b: đơn ≤ 3 ngày vẫn một cấp, Quản lý duyệt = "Đã duyệt" (AC4 cũ "mọi đơn một cấp" bị thay) | TC-LEAVE-103-001 | CHANGED_BEHAVIOR | Pre-condition: nêu rõ đơn "Chờ duyệt" **từ 3 ngày trở xuống** (hiện không nêu số ngày → với đơn ≥ 4 ngày kết quả khác). Expected thêm: trạng thái đơn chuyển sang "Đã duyệt". Mô tả case: "Duyệt đơn nghỉ phép ≤ 3 ngày (một cấp)". Giữ ID. |
+| GAP-002 | AC4a: đơn ≥ 4 ngày, Quản lý duyệt xong → "Chờ giám đốc duyệt" | — | UNCOVERED_AC | Thêm `TC-LEAVE-103-003`: role `manager`, seed đơn "Chờ duyệt" **≥ 4 ngày**; mở `/approvals`, bấm "Duyệt". Expected: đơn rời danh sách chờ duyệt của Quản lý; trạng thái đơn = "Chờ giám đốc duyệt" (không phải "Đã duyệt"). |
+| GAP-003 | AC5: thông báo "Đã chuyển đơn cho giám đốc duyệt" | — | UNCOVERED_AC | Mở rộng Expected của `TC-LEAVE-103-003` (GAP-002): hiển thị thông báo "Đã chuyển đơn cho giám đốc duyệt" (và **không** hiện "Đã duyệt đơn"). Phụ thuộc GAP-002 — không tạo case riêng. |
+| GAP-004 | AC4a: Giám đốc duyệt xong mới thành "Đã duyệt" | — | UNCOVERED_AC | Thêm `TC-LEAVE-103-004`: đơn ≥ 4 ngày đã ở "Chờ giám đốc duyệt"; Giám đốc duyệt. Expected: trạng thái "Đã duyệt". **Chặn bởi câu hỏi mở Q1–Q3 (Notes)** — QC cần trả lời trước khi APPROVE; nếu chưa rõ, REJECT và để lại cho lần sync sau. |
 
 ## Automation impact
 
-`testManagement.linkTagToCaseId: true`. Phạm vi đề xuất **không xoá, không đánh lại số** TC nào, nên không có tag `@TC-…` bị mồ côi. Chỉ ghi lại các file sẽ phải cập nhật sau khi scenario được duyệt:
+`testManagement.linkTagToCaseId: true`. Đề xuất **không xoá/đánh số lại** `TC-…` nào → không có tag `@TC-…` mồ côi.
+Test hiện có sẽ cần cập nhật sau Apply (không sửa ở bước này):
 
 | Gap ID | Affected TC | Test file |
 |--------|-------------|-----------|
-| GAP-001 | TC-LEAVE-103-001 (sửa pre-condition/seed + assert) | `tests/e2e/features/manager-leave-approval/manager-leave-approval_test.ts` |
-| GAP-002, GAP-003 | TC-LEAVE-103-003, -004 (mới) | cùng file trên |
+| GAP-001 | TC-LEAVE-103-001 (đổi Pre-condition/seed số ngày + assert trạng thái) | `tests/e2e/features/manager-leave-approval/manager-leave-approval_test.ts` |
+| GAP-002/003/004 | TC-LEAVE-103-003/004 mới (chưa có test) | — |
 
 ## Proposed changes (QC approve before Apply)
 
-- [ ] GAP-001 | CHANGED_BEHAVIOR | Sửa TC-LEAVE-103-001: Pre-condition đơn nghỉ đúng 3 ngày; Expected thêm trạng thái đơn "Đã duyệt".
-- [ ] GAP-002 | UNCOVERED_AC | Thêm TC-LEAVE-103-003: Quản lý duyệt đơn 4 ngày thì thông báo "Đã chuyển đơn cho giám đốc duyệt" và trạng thái "Chờ giám đốc duyệt".
-- [ ] GAP-003 | UNCOVERED_AC | Thêm TC-LEAVE-103-004: Giám đốc duyệt đơn "Chờ giám đốc duyệt" thì thành "Đã duyệt" (cần QC trả lời câu hỏi mở 2 trước khi Apply).
+- [ ] GAP-001 | CHANGED_BEHAVIOR | TC-LEAVE-103-001: Pre-condition đơn ≤ 3 ngày; Expected thêm trạng thái "Đã duyệt"
+- [ ] GAP-002 | UNCOVERED_AC | Thêm TC-LEAVE-103-003: Quản lý duyệt đơn ≥ 4 ngày → trạng thái "Chờ giám đốc duyệt"
+- [ ] GAP-003 | UNCOVERED_AC | Thêm vào Expected của TC-LEAVE-103-003 thông báo "Đã chuyển đơn cho giám đốc duyệt" (cần GAP-002)
+- [ ] GAP-004 | UNCOVERED_AC | Thêm TC-LEAVE-103-004: Giám đốc duyệt đơn ≥ 4 ngày → "Đã duyệt" (cần trả lời Q1–Q3)
 
 ## QC decisions
+
+_(QC điền sau khi review — hoặc tick `[x]` trên từng dòng Proposed changes)_
 
 - APPROVE:
 - REJECT:
 
 ## Notes
 
-- **Câu hỏi mở cho QC/khách hàng (cần trả lời trước khi Apply):**
-  1. Đơn từ 3 ngày trở xuống: thông báo khi Quản lý duyệt vẫn là "Đã duyệt đơn" đúng không? Nội dung đã chốt chỉ nêu thông báo mới cho đơn cần 2 cấp.
-  2. Giám đốc duyệt ở đâu: cùng màn hình `/approvals` hay màn hình khác? Thông báo khi Giám đốc duyệt là gì? Giám đốc có thể "Từ chối" không? Hiện `project.config.yaml` → `auth.roles` chỉ có `employee` và `manager`, chưa có role giám đốc (cần thêm role và biến môi trường tương ứng trước khi viết test, nằm ngoài phạm vi Sync).
-  3. "Từ 4 ngày" được tính theo ngày lịch hay ngày làm việc, và tính cả ngày đầu/cuối hay không? Ảnh hưởng đến dữ liệu seed ở biên 3/4 ngày.
-  4. Đơn 4 ngày trở lên sau khi Quản lý duyệt có hiển thị ở danh sách "Chờ duyệt" của Quản lý không? Đề xuất của GAP-002 giả định là không, cần xác nhận.
-- **Từ chối giữ nguyên:** TC-LEAVE-103-002 không đổi. Chưa có case riêng cho đơn 4 ngày trở lên bị Quản lý từ chối; QC cho biết có cần thêm không.
-- **Nguồn đã cũ:** `requirement.md` còn AC 2 (Duyệt thì "Đã duyệt" cho mọi đơn) và AC 4 ("Mọi đơn chỉ cần một cấp duyệt"), mâu thuẫn với thay đổi đã chốt, và comment `<!-- Source: Redmine LEAVE-103 -->` trong scenario cũng chưa phản ánh. Run này dùng `pasted` nên không sửa `requirement.md`; nên ghi thay đổi vào `docs/requirements/LEAVE-103/spec-delta.md` hoặc cập nhật `requirement.md` để lần sync sau không bị lệch. Do QC đã ghi rõ "đã chốt", nội dung dán được coi là nguồn đúng và không ghi `AUTHORITY_CONFLICT`.
+- **History / AC bị thay thế:** AC4 cũ "Mọi đơn chỉ cần một cấp duyệt" bị thay bởi AC4a/4b. `requirement.md` (Redmine) chưa cập nhật — History Notes ghi "Không có thay đổi AC". Nên cập nhật ticket để tránh lệch lần sau.
+- **AC2 vs AC4a (không nâng thành AUTHORITY_CONFLICT):** AC2 nói chung "Duyệt → 'Đã duyệt đơn', trạng thái 'Đã duyệt'", nhưng với đơn ≥ 4 ngày AC4a/AC5 cho kết quả khác (thông báo + trạng thái khác). Coi AC2 được hẹp lại cho đơn ≤ 3 ngày theo ý định của delta; QC xác nhận nếu không đúng.
+- **Câu hỏi mở cho QC / khách hàng:**
+  - Q1: Cách tính "ngày" — ngày lịch hay ngày làm việc? Đơn đúng 3 / 4 ngày là biên → nên có case biên (3 ngày = 1 cấp, 4 ngày = 2 cấp)?
+  - Q2: Giám đốc duyệt ở đâu (cùng `/approvals` hay màn khác) và thông báo hiển thị khi Giám đốc duyệt/từ chối là gì? Delta không nêu.
+  - Q3: `project.config.yaml` → `auth.roles` hiện chỉ có `employee`, `manager` — chưa có role giám đốc; cần thêm (env + tài khoản test) trước khi tự động hoá GAP-004.
+  - Q4: Giám đốc từ chối đơn 2 cấp — AC3 "giữ nguyên" có áp dụng cho cấp giám đốc không?
+- Header scenario ghi `(v1)` — sau Apply nên cập nhật để phản ánh v2 (QC quyết định; không đổi trong comment nếu không được yêu cầu).
 - Open `## ⚠️ Implementation Mismatches` trong scenario: không có.
+- AC1 chỉ được kiểm ngầm qua bước mở `/approvals`; không thuộc delta nên không đưa vào gap.
 
 ---
 
-**Footer:** Scenario files were **NOT** modified in this run.
+**Footer:** Scenario files were **NOT** modified in the Sync Scenario run.  
 **Next:** Apply Scenario Sync (approved only) → Review Scenario → Check Coverage → Generate Spec.

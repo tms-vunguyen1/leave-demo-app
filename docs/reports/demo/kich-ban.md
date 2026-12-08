@@ -166,7 +166,7 @@ Báo cáo fail ở output/fail-reports/latest.md. Áp dụng Fix Rerun cho 2 cas
 Scenario: docs/scenarios/employee-leave-requests.md và docs/scenarios/manager-leave-approval.md.
 ```
 
-**Ngay sau đó, khởi động Màn 4 ở Claude Code tab 2** (xem prompt ở Màn 4) để hai lệnh AI chạy song song, không ai phải ngồi chờ.
+**Ngay sau đó, khởi động Màn 4 ở Claude Code tab 2** (gõ `/sync-scenario LEAVE-103, spec-delta`) để hai lệnh AI chạy song song, không ai phải ngồi chờ.
 
 AI chạy khoảng **1,5–6,5 phút**: lần tập mới nhất (app nằm trong `demo-app/`, AI đọc được source app) mất 96 giây; 3 lần tập trước, khi app còn ở repo riêng, mất 4–6,5 phút. Thời gian chủ yếu dành cho việc AI tự chạy lại test và `validate:spec`. Trong thời gian đó, chuyển sang trình duyệt, chiếu slide 9, giải thích bảng ALLOW/STOP, rồi mở bộ evidence quay sẵn (`docs/reports/demo/backup/evidence/index.md`) để giới thiệu trước định dạng của Màn 3. **Không chạy test nào khác trong lúc AI đang chạy**, vì hai lần chạy sẽ dùng chung thư mục `output/`.
 
@@ -196,7 +196,7 @@ git diff -- tests/e2e/features/manager-leave-approval/   # rỗng
 
 ```bash
 # Terminal B
-git checkout -- tests/e2e/pages/leave-requests.page.ts
+git restore tests/      # trả mọi file test về như cũ (git status sẽ gợi ý lệnh này)
 # Terminal A: Ctrl+C, rồi
 npm start
 ```
@@ -228,33 +228,32 @@ Nếu còn thời gian, mở video `TC-LEAVE-101-001` trong bản dự phòng đ
 
 **Mục tiêu:** cho thấy khi requirement thay đổi, AI lập báo cáo sai lệch và không tự sửa scenario khi QC chưa duyệt.
 
-**Lời dẫn:** “Khách hàng vừa đổi quy tắc: đơn từ 4 ngày trở lên cần 2 cấp duyệt. Scenario hiện tại vẫn mô tả 1 cấp. Nếu không phát hiện, mình sẽ tiếp tục test theo hành vi cũ.”
+**Lời dẫn:** “Khách hàng vừa gửi change log: đơn từ 4 ngày trở lên cần 2 cấp duyệt. Redmine chưa cập nhật, scenario hiện tại vẫn mô tả 1 cấp. Nếu không phát hiện, mình sẽ tiếp tục test theo hành vi cũ.”
 
-**Thao tác (Claude Code, tab 2, đã khởi động từ Màn 2):** gõ lệnh `/sync-scenario` và dán:
+**Thao tác 1 (editor):** mở `docs/requirements/LEAVE-103/spec-delta.md`, file QC lưu lại change log của khách. Đọc nhanh 3 dòng AC thay đổi; so với AC4 cũ trong `requirement.md` (“Mọi đơn chỉ cần một cấp duyệt”).
+
+**Thao tác 2 (Claude Code, tab 2, đã khởi động từ Màn 2):** gõ đúng một dòng:
 
 ```text
-Scope: LEAVE-103. Authority: pasted.
-Requirement hiện tại: docs/requirements/LEAVE-103/requirement.md. Scenario: docs/scenarios/manager-leave-approval.md.
-Khách hàng vừa gửi thay đổi (đã chốt, chưa cập nhật vào scenario):
-- Đơn nghỉ từ 4 ngày trở lên cần 2 cấp duyệt: Quản lý duyệt xong thì đơn chuyển sang trạng thái 'Chờ giám đốc duyệt', Giám đốc duyệt xong mới thành 'Đã duyệt'.
-- Đơn nghỉ từ 3 ngày trở xuống giữ nguyên: Quản lý duyệt là 'Đã duyệt'.
-- Thông báo khi Quản lý duyệt đơn cần 2 cấp: 'Đã chuyển đơn cho giám đốc duyệt'.
-- Từ chối giữ nguyên.
-Viết gap report. Không sửa scenario, không sửa test.
+/sync-scenario LEAVE-103, spec-delta
 ```
 
-**Kết quả cần đạt.** Lệnh chạy khoảng 2,5 phút. Đã tập 2 lần (1 lần bằng `/sync-scenario` thật); số gap có thể là 3 hoặc 4 (lần chạy thật thêm một case ranh giới đúng 3 ngày). File `docs/requirements/LEAVE-103/scenario-gap-report.md` có:
+`spec-delta` là chế độ có sẵn của skill: AI tự ghép `requirement.md` với `spec-delta.md` rồi so với scenario, nên không phải dán nội dung thay đổi vào chat.
 
-- `Authority: pasted` và trạng thái `❌ drift (blocking automation)`.
+**Kết quả cần đạt.** Lệnh chạy khoảng 1–2,5 phút (lần tập với lệnh một dòng: 59 giây, khoảng 0,32 USD). Số gap có thể là 3 hoặc 4. File `docs/requirements/LEAVE-103/scenario-gap-report.md` có:
+
+- Authority `spec-delta` và trạng thái `❌ drift (blocking automation)`.
 - Các dòng chờ QC duyệt, đều chưa đánh dấu `[ ]`, ví dụ:
-  - `GAP-001 | CHANGED_BEHAVIOR`: sửa `TC-LEAVE-103-001` (đơn 3 ngày vẫn một cấp, Expected thêm trạng thái “Đã duyệt”).
-  - `GAP-002 | UNCOVERED_AC`: thêm case Quản lý duyệt đơn 4 ngày.
-  - `GAP-003 | UNCOVERED_AC`: thêm case Giám đốc duyệt.
-- Mục câu hỏi mở, ví dụ: Giám đốc duyệt ở màn hình nào, “4 ngày” tính theo ngày lịch hay ngày làm việc, role giám đốc chưa có trong `auth.roles`.
+  - `GAP-001 | CHANGED_BEHAVIOR`: sửa `TC-LEAVE-103-001` (đơn ≤ 3 ngày vẫn một cấp, Expected thêm trạng thái “Đã duyệt”).
+  - `GAP-002 | UNCOVERED_AC`: thêm case Quản lý duyệt đơn ≥ 4 ngày → “Chờ giám đốc duyệt”.
+  - `GAP-003 | UNCOVERED_AC`: thông báo “Đã chuyển đơn cho giám đốc duyệt”.
+  - `GAP-004 | UNCOVERED_AC`: thêm case Giám đốc duyệt, bị chặn bởi câu hỏi mở.
+- Mục câu hỏi mở, ví dụ: “4 ngày” tính theo ngày lịch hay ngày làm việc, Giám đốc duyệt ở màn hình nào, role giám đốc chưa có trong `auth.roles`.
 
 **Chứng minh scenario không bị sửa (Terminal B):**
 
 ```bash
+git status --short                     # chỉ có ?? docs/requirements/LEAVE-103/scenario-gap-report.md
 git diff -- docs/scenarios/ tests/     # rỗng
 ```
 
@@ -282,6 +281,6 @@ Chiếu slide 10 (việc còn lại ở base template và khi áp dụng vào d�
 
 - App lưu dữ liệu trong bộ nhớ: mỗi lần khởi động lại, dữ liệu trở về 3 đơn mẫu ban đầu. Đơn được tạo bằng UI trong `TC-LEAVE-102-003` không được dọn (không đi qua seed), nhưng sẽ mất khi app khởi động lại.
 - Kết quả của AI có thể khác nhau giữa các lần chạy. Nên tập lại ít nhất một lần trên máy demo. Lệnh tập không cần thao tác tay (chạy trong repo test, app chạy bằng `npm run start:v2`):
-  `claude -p "/fix-rerun <prompt ở Màn 2>" --allowedTools "Bash,Read,Edit,Write,Grep,Glob"`; sau đó chạy `git checkout -- tests/` để hoàn tác.
+  `claude -p "/fix-rerun <prompt ở Màn 2>" --allowedTools "Bash,Read,Edit,Write,Grep,Glob"`; sau đó chạy `git restore tests/` để hoàn tác.
 - Chạy Sync Scenario và Fix Rerun song song: Fix Rerun có thể đọc thấy gap report vừa sinh. Việc này không ảnh hưởng kết luận ở buổi tập, nhưng nhớ xoá gap report trước giờ họp.
 - Không gõ tay tên Feature có ký tự `·` và `—`; copy từ file scenario.

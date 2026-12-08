@@ -1,21 +1,29 @@
-Tôi đã viết xong gap report cho LEAVE-103 tại `docs/requirements/LEAVE-103/scenario-gap-report.md`. Tôi không sửa scenario, test hay `requirement.md`.
+# Kết luận /sync-scenario LEAVE-103, spec-delta (buổi tập 08/12/2026, Sonnet, 59 giây, khoảng 0,32 USD)
 
-**Sync status: ❌ drift (blocking automation).** Scenario hiện chỉ mô tả luồng một cấp, nên chưa nên sinh hay sửa test từ nó.
+Mình đã viết báo cáo gap cho LEAVE-103 (authority `spec-delta`) tại `docs/requirements/LEAVE-103/scenario-gap-report.md`. Chưa chạy test hay validate gì, vì bước này chỉ so sánh.
 
-| Gap | Mã | Nội dung đề xuất |
+**Sync status: `❌ drift (blocking automation)`**
+
+Nếu sinh hoặc sửa test từ scenario hiện tại, test sẽ vẫn mã hoá hành vi cũ "mọi đơn một cấp duyệt".
+
+| Gap | Code | Nội dung |
 |---|---|---|
-| GAP-001 | CHANGED_BEHAVIOR | TC-001: ghi rõ đơn ≤ 3 ngày và thêm kiểm tra trạng thái "Đã duyệt" |
-| GAP-002 | UNCOVERED_AC | Thêm TC-003: đơn ≥ 4 ngày, Quản lý duyệt thì hiện "Đã chuyển đơn cho giám đốc duyệt" và trạng thái "Chờ giám đốc duyệt" |
-| GAP-003 | UNCOVERED_AC | Thêm TC-004: Giám đốc duyệt thì đơn thành "Đã duyệt" |
-| GAP-004 | UNCOVERED_AC | Thêm TC-005: ranh giới đúng 3 ngày |
+| GAP-001 | CHANGED_BEHAVIOR | `TC-LEAVE-103-001` chưa nêu số ngày của đơn. Cần giới hạn đơn ≤ 3 ngày và thêm kiểm tra trạng thái "Đã duyệt". |
+| GAP-002 | UNCOVERED_AC | Thêm `TC-LEAVE-103-003`: đơn ≥ 4 ngày, Quản lý duyệt xong thì trạng thái là "Chờ giám đốc duyệt". |
+| GAP-003 | UNCOVERED_AC | AC5, thông báo "Đã chuyển đơn cho giám đốc duyệt": gộp vào Expected của `TC-LEAVE-103-003`, phụ thuộc GAP-002. |
+| GAP-004 | UNCOVERED_AC | Thêm `TC-LEAVE-103-004`: Giám đốc duyệt xong thì trạng thái là "Đã duyệt". Đang bị chặn bởi các câu hỏi mở bên dưới. |
 
-TC-002 (Từ chối) khớp yêu cầu mới, không có gap.
+- **Không gap:** `TC-LEAVE-103-002` (AC3, từ chối) giữ nguyên.
+- **Không có tag mồ côi:** đề xuất không xoá hay đánh số lại `TC-…` nào, nên không có tag `@TC-…` mồ côi dù `linkTagToCaseId` đang bật.
 
-- **GAP-003 chưa thể Apply.** `auth.roles` chỉ có `employee` và `manager`, chưa có role Giám đốc. Cần QC trả lời Q1–Q3: tên role và tài khoản test, trang nơi Giám đốc duyệt, và thông báo khi Giám đốc duyệt.
-- **Còn hai câu hỏi khác.** Q4 hỏi Giám đốc có được từ chối đơn "Chờ giám đốc duyệt" không. Q5 hỏi "từ 4 ngày" tính theo ngày lịch hay ngày làm việc. Q5 ảnh hưởng dữ liệu của GAP-002 và GAP-004.
-- **Expected của TC-003.** Tôi không ghi việc đơn rời danh sách chờ của Quản lý, vì khách hàng chưa nói điều này (Q2).
-- **Test hiện tại vẫn đúng.** Seed đang dùng đơn 2 ngày (11–12/01/2027), nên TC-001 và TC-002 vẫn nằm đúng nhánh ≤ 3 ngày. Các case ≥ 4 ngày cần dữ liệu seed riêng.
-- **`requirement.md` đã lỗi thời.** AC 4 ("chỉ một cấp duyệt") và History Notes còn giữ nội dung cũ. Báo cáo có nêu rõ để QC cập nhật tay hoặc thêm `spec-delta.md`.
-- **Chưa đối chiếu mã nguồn FE.** Các case đề xuất đều ở mức `[AC]`.
+**Câu hỏi mở cần QC trả lời (chi tiết trong mục Notes của báo cáo)**
+- Số ngày tính theo ngày lịch hay ngày làm việc, và có cần case biên 3/4 ngày không?
+- Giám đốc duyệt ở đâu và thấy thông báo nào? Delta không nêu.
+- `auth.roles` trong `project.config.yaml` chưa có role giám đốc, cần thêm trước khi tự động hoá GAP-004.
+- Giám đốc từ chối đơn 2 cấp có theo AC3 không?
 
-Bước tiếp theo: QC trả lời Q1–Q5 và tick các mục duyệt, rồi chạy Apply Scenario Sync → Review Scenario → Check Coverage → Generate Spec.
+AC2 nói chung "Duyệt → trạng thái Đã duyệt", nhưng với đơn ≥ 4 ngày kết quả khác. Mình coi delta thu hẹp AC2 xuống đơn ≤ 3 ngày thay vì nâng thành `AUTHORITY_CONFLICT`. Nếu không đúng thì QC báo lại.
+
+Bước tiếp theo: QC tick `[x]` hoặc ghi `APPROVE:` trong báo cáo, rồi chạy Apply Scenario Sync, Review Scenario, Check Coverage, Generate Spec. Báo cáo cũng ghi Redmine chưa cập nhật AC4 mới nên nên cập nhật ticket.
+
+Mình không ghi memory vì thư mục memory chưa có `qc_workflow_preference.md`. Báo cáo viết bằng tiếng Việt theo ngôn ngữ của bạn và của các scenario hiện có.
