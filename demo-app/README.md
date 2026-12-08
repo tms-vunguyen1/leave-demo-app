@@ -35,6 +35,6 @@ npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 ## Phiên bản
 
 - `npm start` (v1): bản mà bộ E2E đang chạy xanh.
-- `npm run start:v2` (`APP_VERSION=v2`): mô phỏng việc dev vừa deploy một bản mới với hai thay đổi, dùng cho phần demo Fix Rerun:
-  1. Thông báo "Đã gửi đơn thành công" được hiển thị bằng JS sau 3 giây, thay vì render ngay từ server (lỗi timing, AI được phép tự thêm wait).
-  2. Toast khi duyệt đơn đổi từ "Đã duyệt đơn" thành "Duyệt đơn thành công" (assertion lệch, AI phải STOP và báo QC).
+- `npm run start:v2` (`APP_VERSION=v2`): bản release 2 mà dev vừa deploy. Release note:
+  1. Thông báo tạo đơn thành công chuyển sang component toast phía client.
+  2. Câu thông báo khi duyệt đơn được viết lại.

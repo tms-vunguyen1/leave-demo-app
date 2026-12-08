@@ -6,9 +6,7 @@ const http = require('node:http');
 const PORT = Number(process.env.PORT) || 3000;
 const COOKIE = 'leave_sid';
 
-// Demo "release": APP_VERSION=v2 simulates the build dev just deployed, with two changes:
-// the created message renders late via JS (timing → Fix Rerun ALLOW) and the approve toast
-// is reworded (assertion mismatch → Fix Rerun STOP). Anything else = v1, the green baseline.
+// APP_VERSION=v2: release 2 (client-side toast for a created request, reworded approve toast).
 const IS_V2 = process.env.APP_VERSION === 'v2';
 const MSG = {
   created: 'Đã gửi đơn thành công',
