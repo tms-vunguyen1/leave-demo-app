@@ -46,7 +46,11 @@ function currentUser(req) {
   return users.find((u) => u.id === sessions.get(sid));
 }
 
-function startSession(res, user) {
+// One console line per login / API write, so a demo can show what the test run did to the app.
+const log = (msg) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${msg}`);
+
+function startSession(res, user, via) {
+  log(`[đăng nhập] ${via.padEnd(4)} ${user.email}`);
   const sid = crypto.randomUUID();
   sessions.set(sid, user.id);
   res.setHeader('Set-Cookie', `${COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax`);
@@ -183,14 +187,14 @@ async function handle(req, res) {
     const body = await readBody(req);
     const u = users.find((x) => x.email === body.email && x.password === body.password);
     if (!u) return send(res, 200, loginView(MSG.loginFailed, body.email));
-    startSession(res, u);
+    startSession(res, u, 'form');
     return redirect(res, HOME[u.role]);
   }
   if (req.method === 'POST' && path === '/api/auth/login') {
     const body = await readBody(req);
     const u = body && users.find((x) => x.email === body.email && x.password === body.password);
     if (!u) return json(res, 401, { error: MSG.loginFailed });
-    startSession(res, u);
+    startSession(res, u, 'API');
     return json(res, 200, { data: { id: u.id, name: u.name, role: u.role } });
   }
   if (req.method === 'GET' && path === '/health') return json(res, 200, { ok: true });
@@ -251,13 +255,16 @@ async function handle(req, res) {
     const error = validate(body);
     if (error) return json(res, 422, { error });
     const status = body.status && STATUS[body.status] ? body.status : 'pending';
-    return json(res, 201, { data: addRequest({ userId: user.id, fromDate: body.fromDate, toDate: body.toDate, reason: String(body.reason).trim(), status }) });
+    const created = addRequest({ userId: user.id, fromDate: body.fromDate, toDate: body.toDate, reason: String(body.reason).trim(), status });
+    log(`[API] tạo đơn #${created.id} (${STATUS[status]})`);
+    return json(res, 201, { data: created });
   }
   m = path.match(/^\/api\/leave-requests\/(\d+)$/);
   if (req.method === 'DELETE' && m) {
     const i = requests.findIndex((x) => x.id === Number(m[1]) && x.userId === user.id);
     if (i < 0) return json(res, 404, { error: 'Not found' });
     requests.splice(i, 1);
+    log(`[API] xoá đơn #${m[1]}`);
     return json(res, 204);
   }
 
