@@ -138,7 +138,7 @@ npm test
 
 **Mục tiêu:** cho thấy AI tự sửa trong phạm vi cho phép (ALLOW) và dừng lại khi expected khác actual (STOP).
 
-**Lời dẫn:** “Giả sử dev vừa deploy bản mới. Mình chạy lại suite như bình thường.”
+**Lời dẫn:** “Giả sử dev vừa deploy bản mới; ở đây mình mô phỏng bằng cách khởi động lại app ở chế độ v2. Mình chạy lại suite như bình thường.”
 
 **Thao tác 1: deploy v2 (Terminal A):**
 
