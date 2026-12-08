@@ -1,0 +1,54 @@
+{
+  "tcId": "TC-LEAVE-102-001",
+  "title": "TC-LEAVE-102-001: Lọc danh sách theo trạng thái Chờ duyệt",
+  "slug": "employee-leave-requests",
+  "file": "/Users/vu.nguyen/Documents/automation-test/base-demo-leave/tests/e2e/features/employee-leave-requests/employee-leave-requests_test.ts",
+  "tags": ["@employee-leave-requests", "@role-employee", "@TC-LEAVE-102-001", "@smoke"],
+  "status": "passed",
+  "durationMs": 9065,
+  "marks": [
+    {
+      "label": "Ensure role session \"employee\"",
+      "startMs": 303,
+      "shots": ["01-ensure-role-session-employee.png", "02-ensure-role-session-employee.png"]
+    },
+    {
+      "label": "Goto",
+      "startMs": 2439,
+      "shots": ["03-goto.png"]
+    },
+    {
+      "label": "Filter by status",
+      "startMs": 3017,
+      "shots": ["04-filter-by-status.png", "05-filter-by-status.png"]
+    },
+    {
+      "label": "Wait in url \"status=pending\", 5",
+      "startMs": 5658,
+      "shots": ["06-wait-in-url-status-pending-5.png"]
+    },
+    {
+      "label": "Grab statuses",
+      "startMs": 6005,
+      "shots": ["07-grab-statuses.png"]
+    },
+    {
+      "label": "Assert length above than [\"Chờ duyệt\",\"Chờ duyệt\"],",
+      "startMs": 6545,
+      "shots": ["08-assert-length-above-than-cho-duyet-cho-d.png"]
+    },
+    {
+      "label": "See request",
+      "startMs": 7032,
+      "shots": ["09-see-request.png", "10-see-request.png", "11-see-request.png"]
+    },
+    {
+      "label": "Dont see request",
+      "startMs": 8366,
+      "shots": ["12-dont-see-request.png"]
+    }
+  ],
+  "rawVideo": "/Users/vu.nguyen/Documents/automation-test/base-demo-leave/output/videos/1fa1a6dd-8b51-4eb4-91bb-ddc0eaa9e95a_TC-LEAVE-102-001__Lọc_danh_sách_theo_trạng_thái_Chờ_duyệt_@employee-leave-requests_@role-employee_@TC-LEAVE-102-001_@smoke.passed.webm",
+  "rerun": "npm run evidence -- @TC-LEAVE-102-001",
+  "video": "TC-LEAVE-102-001.mp4"
+}

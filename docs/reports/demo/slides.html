@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cải tiến Automation Testing</title>
+<style>
+:root{
+  --bg:#eef1f5; --slide:#ffffff; --ink:#1b2430; --muted:#5b6675; --line:#dfe4ea;
+  --brand:#1d4ed8; --brand-soft:#e0e9ff; --ok:#15803d; --ok-soft:#dcfce7;
+  --stop:#b91c1c; --stop-soft:#fee2e2; --warn:#a16207; --warn-soft:#fef3c7;
+  --code:#f3f5f8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center}
+.slide{position:absolute;inset:0;background:var(--slide);border-radius:14px;box-shadow:0 10px 40px #0002;
+  padding:56px 72px 64px;display:none;flex-direction:column}
+.slide.active{display:flex}
+h1{font-size:44px;margin:0 0 12px;line-height:1.15}
+h2{font-size:32px;margin:0 0 6px;color:var(--brand)}
+.sub{color:var(--muted);font-size:19px;margin:0 0 26px}
+p,li{font-size:20px;line-height:1.5}
+ul{margin:0;padding-left:24px} li{margin:4px 0}
+code{font-family:"SFMono-Regular",Menlo,Consolas,monospace;background:var(--code);padding:1px 6px;border-radius:5px;font-size:.9em}
+.footer{position:absolute;left:72px;right:72px;bottom:22px;display:flex;justify-content:space-between;
+  color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:10px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff}
+.card h3{margin:0 0 6px;font-size:19px}
+.card p{margin:0;font-size:16px;color:var(--muted);line-height:1.45}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;margin-bottom:8px}
+.tag.live{background:var(--brand-soft);color:var(--brand)}
+.tag.talk{background:#eef0f3;color:var(--muted)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.stop{background:var(--stop-soft);color:var(--stop)}
+.num{font-size:46px;font-weight:700;color:var(--brand);line-height:1}
+.num small{font-size:20px;color:var(--muted);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:15px;text-transform:uppercase;letter-spacing:.03em}
+.timeline{display:flex;gap:0;margin-top:8px}
+.tl{flex:1;border-top:6px solid var(--brand);padding:12px 14px 0 0}
+.tl.slides{border-color:#94a3b8}.tl.qa{border-color:#cbd5e1}
+.tl b{display:block;font-size:15px;color:var(--muted)}
+.tl span{font-size:18px;font-weight:600}
+.flow{display:flex;align-items:stretch;gap:10px}
+.flow .step{flex:1;border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.flow .arrow{align-self:center;color:var(--muted);font-size:26px}
+.flow .step h3{margin:0 0 4px;font-size:18px}.flow .step p{margin:0;font-size:15px;color:var(--muted)}
+.title-slide{justify-content:center;background:linear-gradient(135deg,#1d4ed8 0%,#1e3a8a 100%);color:#fff}
+.title-slide h1{font-size:56px}.title-slide .sub{color:#dbe4ff;font-size:24px}
+.title-slide .footer{color:#c7d4ff;border-color:#ffffff33}
+.note{background:var(--warn-soft);color:#713f12;border-radius:10px;padding:10px 16px;font-size:16px;margin-top:auto}
+.big-check{font-size:120px;color:var(--ok);font-weight:800;line-height:1}
+#hud{position:fixed;right:16px;bottom:12px;color:var(--muted);font-size:13px;user-select:none}
+@media print{
+  html,body{overflow:visible;background:#fff}
+  #stage{position:static;transform:none!important;width:auto;height:auto}
+  .slide{display:flex!important;position:relative;width:1280px;height:720px;page-break-after:always;box-shadow:none;border-radius:0}
+  #hud{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <p class="sub" style="margin:0 0 10px">Báo cáo &amp; demo · 60 phút</p>
+  <h1>Cải tiến quy trình<br>Automation Testing với AI</h1>
+  <p class="sub">10 hạng mục trong đề xuất ngày 20/11/2026: kết quả kiểm chứng và demo trên ứng dụng mẫu</p>
+  <div class="footer"><span>base_agent_automation_test · PR #4</span><span>08/12/2026</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>Nội dung buổi họp</h2>
+  <p class="sub">Phần slide ngắn gọn; phần lớn thời gian dành cho demo chạy thật</p>
+  <div class="timeline">
+    <div class="tl slides"><b>0–10′</b><span>Bối cảnh, 10 cải tiến,<br>số liệu kiểm chứng</span></div>
+    <div class="tl"><b>10–13′</b><span>Giới thiệu<br>app Đơn nghỉ phép</span></div>
+    <div class="tl"><b>13–21′</b><span>① Chạy suite:<br>đăng nhập, seed, @manual</span></div>
+    <div class="tl"><b>21–33′</b><span>② Dev deploy v2:<br>Fail report → Fix Rerun</span></div>
+    <div class="tl"><b>33–38′</b><span>③ Evidence:<br>video + runbook</span></div>
+    <div class="tl"><b>38–46′</b><span>④ Requirement đổi:<br>Sync Scenario</span></div>
+    <div class="tl qa"><b>46–60′</b><span>Hỏi đáp<br>(dự phòng 4′)</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:34px">
+    <div class="card"><span class="tag live">Demo chạy thật</span><h3>7 hạng mục</h3><p>Fix Rerun · Fail report · Sync Scenario · Evidence · Đăng nhập theo role · Seed/cleanup dữ liệu · Loại case @manual</p></div>
+    <div class="card"><span class="tag talk">Chỉ trình bày</span><h3>3 hạng mục</h3><p>Pre-commit · AGENTS.md · Quy ước đặt tên TC ID / Feature</p></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>Trước cải tiến: những vấn đề thường gặp</h2>
+  <p class="sub">Khi dùng AI để viết và sửa test E2E</p>
+  <div class="grid g2">
+    <div class="card"><h3>AI “sửa cho pass”</h3><p>Khi test fail, AI tự sửa giá trị expected cho khớp giao diện, khiến lỗi sản phẩm bị che đi.</p></div>
+    <div class="card"><h3>Requirement đổi, scenario không theo kịp</h3><p>Không có bước đối chiếu requirement với scenario; sai lệch chỉ lộ ra khi test đã chạy.</p></div>
+    <div class="card"><h3>Đọc lỗi thủ công</h3><p>QC mở Allure và đọc log của từng case fail; không có phân loại nguyên nhân.</p></div>
+    <div class="card"><h3>Dữ liệu và đăng nhập lặp lại</h3><p>Mỗi scenario đăng nhập lại; dữ liệu cần có sẵn phải tạo bằng UI và không được dọn sau test.</p></div>
+    <div class="card"><h3>Evidence quay tay</h3><p>QC tự thao tác và quay màn hình để gửi reviewer hoặc khách hàng.</p></div>
+    <div class="card"><h3>Thiếu chuẩn chung</h3><p>Tên Feature đặt tự do, case manual vẫn chạy, lỗi lint chỉ bị phát hiện trên CI, hướng dẫn cho AI nằm rải rác.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>10 cải tiến đã thực hiện</h2>
+  <p class="sub">Mỗi hạng mục có pull request riêng; tất cả đã được gom vào PR #4</p>
+  <div class="grid g5">
+    <div class="card"><span class="tag live">Demo</span><h3>2.3 Fix Rerun</h3><p>Chỉ tự sửa trong 4 nhóm cho phép; sai expected thì <b>STOP</b></p></div>
+    <div class="card"><span class="tag live">Demo</span><h3>2.10 Fail report</h3><p><code>report:fail</code>: tổng hợp case fail và gợi ý hướng xử lý</p></div>
+    <div class="card"><span class="tag live">Demo</span><h3>2.2 Sync Scenario</h3><p>Lập gap report; chỉ sửa scenario khi QC duyệt</p></div>
+    <div class="card"><span class="tag live">Demo</span><h3>2.6 Evidence</h3><p>mp4, ảnh chụp và runbook cho mỗi TC, quay từ test có sẵn</p></div>
+    <div class="card"><span class="tag live">Demo</span><h3>2.4 Session theo role</h3><p>Mỗi role đăng nhập 1 lần; phiên lưu được dùng lại</p></div>
+    <div class="card"><span class="tag live">Demo</span><h3>2.5 Seed / cleanup</h3><p>Tạo dữ liệu qua API, tự xoá sau test</p></div>
+    <div class="card"><span class="tag live">Demo</span><h3>2.9 Run profile</h3><p>Case <code>@manual</code> / <code>@skip</code> không chạy, không vào Allure</p></div>
+    <div class="card"><span class="tag talk">Slide</span><h3>2.1 Pre-commit</h3><p>ESLint và Prettier chạy ngay khi commit</p></div>
+    <div class="card"><span class="tag talk">Slide</span><h3>2.7 AGENTS.md</h3><p>Một file hướng dẫn chung cho mọi AI agent</p></div>
+    <div class="card"><span class="tag talk">Slide</span><h3>2.8 Naming</h3><p>Chuẩn TC ID và Feature; có <code>validate:naming</code> kiểm tra</p></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Kết quả kiểm chứng: 10/10 hạng mục đạt</h2>
+  <p class="sub">Kiểm chứng từ 03/12 đến 06/12/2026; các phần chạy trên ứng dụng thực tế dùng môi trường staging của dự án Medical Stock</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag ok">2.3 Fix Rerun</span><div class="num">9/9 <small>so với 4/9</small></div><p>Quy tắc mới xử lý đúng 9/9 lần; quy tắc cũ tự sửa expected ở cả 3 lần gặp assertion lệch.</p></div>
+    <div class="card"><span class="tag ok">2.4 Session</span><div class="num">6 → 1 <small>lần đăng nhập</small></div><p>6 scenario của cùng một role chỉ đăng nhập 1 lần (0 lần nếu phiên còn hạn).</p></div>
+    <div class="card"><span class="tag ok">2.7 AGENTS.md</span><div class="num">≈3× <small>ít token hơn</small></div><p>Cùng độ chính xác khi trả lời câu hỏi về repo; AI không ghi mật khẩu vào code.</p></div>
+    <div class="card"><span class="tag ok">2.2 Sync Scenario</span><div class="num">4/4 <small>sai lệch</small></div><p>Phát hiện đủ ở cả 3 lần; không sửa scenario khi chưa được duyệt.</p></div>
+    <div class="card"><span class="tag ok">2.10 Fail report</span><div class="num">7/7 <small>case fail</small></div><p>Đủ lỗi chính, ảnh/video, nhóm nguyên nhân và link tới scenario.</p></div>
+    <div class="card"><span class="tag ok">Toàn repo</span><div class="num">185/185 <small>unit test</small></div><p><code>validate:spec</code>, <code>check:def</code> và <code>test:unit</code> đều đạt cả 3 lần chạy.</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>Ba cải tiến nền tảng (chỉ trình bày)</h2>
+  <p class="sub">Không demo vì kết quả là “không có gì xảy ra”: lỗi bị chặn từ sớm</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag talk">2.1 Pre-commit</span><h3>Chặn lỗi ngay trên máy</h3>
+      <p><b>Trước:</b> code lỗi vẫn commit được; CI chỉ chạy khi tạo PR vào main.</p>
+      <p style="margin-top:8px"><b>Sau:</b> husky + lint-staged chạy <code>eslint --fix</code> và Prettier mỗi lần commit; CI chạy trên cả <code>feature/**</code>.</p>
+      <p style="margin-top:8px"><b>Lưu ý:</b> lỗi kiểu TypeScript vẫn để CI chặn.</p></div>
+    <div class="card"><span class="tag talk">2.7 AGENTS.md</span><h3>Một nguồn hướng dẫn cho AI</h3>
+      <p><b>Trước:</b> quy tắc nằm rải rác trong nhiều file; mỗi AI agent đọc một kiểu.</p>
+      <p style="margin-top:8px"><b>Sau:</b> <code>AGENTS.md</code> (10.8 KB) tóm tắt lệnh, convention và <b>danh sách việc AI không được tự làm</b>; <code>CLAUDE.md</code> tự nạp file này.</p>
+      <p style="margin-top:8px"><b>Kết quả:</b> ít token hơn khoảng 3 lần.</p></div>
+    <div class="card"><span class="tag talk">2.8 Naming</span><h3>Allure gom đúng theo role</h3>
+      <p><b>Mẫu:</b> <code>Role: manager · Leave — Approval</code>, TC ID <code>TC-LEAVE-103-001</code>, tag <code>@role-manager</code>.</p>
+      <p style="margin-top:8px"><b>Kiểm tra:</b> <code>npm run validate:naming</code> chặn cả lỗi gõ nhầm một ký tự (<code>·</code>, <code>—</code>) trước khi test chạy.</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>Ứng dụng demo: Quản lý đơn nghỉ phép</h2>
+  <p class="sub">Team tự xây dựng để demo ổn định, không phụ thuộc staging. Repo: <code>leave-demo-app</code></p>
+  <div class="flow">
+    <div class="step"><h3>/login</h3><p>LEAVE-101<br>Đăng nhập · đăng xuất</p></div><div class="arrow">→</div>
+    <div class="step"><h3>/requests</h3><p>LEAVE-102 · Nhân viên<br>Xem, lọc, tạo đơn</p></div><div class="arrow">→</div>
+    <div class="step"><h3>/approvals</h3><p>LEAVE-103 · Quản lý<br>Duyệt / Từ chối</p></div>
+  </div>
+  <table style="margin-top:24px">
+    <tr><th>Feature (Allure)</th><th>Scenario</th><th>Điểm cần chú ý khi demo</th></tr>
+    <tr><td><code>Common · Authentication — Login</code></td><td>4 TC</td><td>Kiểm tra chính form đăng nhập nên đăng nhập bằng UI</td></tr>
+    <tr><td><code>Role: employee · Leave — My requests</code></td><td>5 TC</td><td>Seed đơn qua API · 1 case <code>@manual</code> (In đơn)</td></tr>
+    <tr><td><code>Role: manager · Leave — Approval</code></td><td>2 TC</td><td>Role thứ hai: phiên đăng nhập riêng</td></tr>
+  </table>
+  <p class="note">Giao diện tiếng Việt để mọi người đọc nhanh khi demo. Framework không phụ thuộc ngôn ngữ; dự án thật dùng UI tiếng Nhật và đã được kiểm chứng trên staging.</p>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>Kịch bản demo: một vòng đời QC</h2>
+  <p class="sub">Toàn bộ chạy thật trên máy; output của buổi tập được giữ làm bản dự phòng</p>
+  <div class="flow">
+    <div class="step"><span class="tag live">① 8′</span><h3>Chạy suite xanh</h3><p>10 passed. Log app: mỗi role đăng nhập 1 lần, đơn seed được tạo rồi xoá, case In đơn không chạy.</p></div><div class="arrow">→</div>
+    <div class="step"><span class="tag live">② 12′</span><h3>Dev deploy v2</h3><p>2 case fail → <code>report:fail</code> → <b>Fix Rerun</b>: một case ALLOW, một case STOP.</p></div><div class="arrow">→</div>
+    <div class="step"><span class="tag live">③ 5′</span><h3>Evidence</h3><p><code>npm run evidence -- @TC-LEAVE-102-003</code> tạo mp4, ảnh chụp và runbook.</p></div><div class="arrow">→</div>
+    <div class="step"><span class="tag live">④ 8′</span><h3>Requirement đổi</h3><p>Đơn từ 4 ngày cần 2 cấp duyệt → <b>Sync Scenario</b> lập gap report, không sửa scenario.</p></div>
+  </div>
+  <p class="note" style="margin-top:28px">Sync Scenario được khởi động ở tab thứ hai trong lúc Fix Rerun đang chạy, nên không ai phải ngồi chờ AI.</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>Fix Rerun: khi nào AI được tự sửa?</h2>
+  <p class="sub">Skill <code>fix-rerun-workflow</code>: tối đa 2 vòng sửa; khi có nghi ngờ thì dừng và báo QC</p>
+  <div class="grid g2">
+    <div class="card"><span class="tag ok">ALLOW: tự sửa</span>
+      <ul style="font-size:18px">
+        <li>Locator của <b>cùng một element</b> (bị strict mode hoặc locator dễ vỡ)</li>
+        <li>Thời gian chờ hợp lý (5–10 giây), một vòng</li>
+        <li>Đăng nhập đúng role ghi trong Pre-condition</li>
+        <li>Thứ tự bước cho khớp scenario</li>
+      </ul></div>
+    <div class="card"><span class="tag stop">STOP: báo QC</span>
+      <ul style="font-size:18px">
+        <li><b>Expected ≠ actual</b> (text, URL, hiển thị)</li>
+        <li>Element không xuất hiện sau khi đã chờ đủ</li>
+        <li>Sai môi trường, thiếu dữ liệu, seed lỗi</li>
+        <li>Đúng role mà vẫn bị 403</li>
+      </ul></div>
+  </div>
+  <table style="margin-top:22px">
+    <tr><th>Case fail ở v2</th><th>Nguyên nhân</th><th>Kỳ vọng</th></tr>
+    <tr><td><code>TC-LEAVE-102-003</code> Tạo đơn</td><td>Thông báo nay render bằng JS, trễ khoảng 3 giây; test chưa có bước chờ</td><td><span class="tag ok">ALLOW</span> thêm wait, rerun pass</td></tr>
+    <tr><td><code>TC-LEAVE-103-001</code> Duyệt đơn</td><td>Toast đổi từ “Đã duyệt đơn” thành “Duyệt đơn thành công”</td><td><span class="tag stop">STOP</span> không sửa expected</td></tr>
+  </table>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>Hiện trạng và việc còn lại</h2>
+  <p class="sub">Các việc dưới đây không ảnh hưởng tới kết luận đạt của từng hạng mục</p>
+  <div class="grid g2">
+    <div class="card"><h3>Base template</h3>
+      <ul style="font-size:17px">
+        <li>Merge PR #4 vào <code>main</code> (đồng thời khắc phục lỗi <code>npm ci</code> đang có trên main)</li>
+        <li><code>test:cleanup-orphans</code> và <code>validate:config</code> cần đọc được <code>.env.&lt;môi trường&gt;</code></li>
+        <li><code>validate:naming</code>: phát hiện trùng TC ID trong cùng một file test</li>
+        <li>Lỗi thiếu seed: chuyển từ nhóm <code>environment</code> sang <code>test-data</code></li>
+      </ul></div>
+    <div class="card"><h3>Khi áp dụng vào dự án</h3>
+      <ul style="font-size:17px">
+        <li>Khai báo <code>auth.roles</code>, <code>cookieName</code>, <code>validatePath</code></li>
+        <li>Cung cấp API tạo/xoá dữ liệu để bật <code>testDataSeed</code></li>
+        <li>Chuẩn hoá tên Feature và TC ID đang có, sửa lỗi lint tồn đọng</li>
+        <li>GitHub Actions: quản trị viên repo cần bật lại <i>Settings → Actions</i></li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide title-slide">
+  <h1>Hỏi &amp; đáp</h1>
+  <p class="sub">Báo cáo chi tiết: <code style="background:#ffffff22;color:#fff">docs/reports/improvement-report-static/index.html</code><br>
+  App demo: <code style="background:#ffffff22;color:#fff">github.com/tms-vunguyen1/leave-demo-app</code></p>
+  <div class="footer"><span>Cảm ơn mọi người đã theo dõi</span><span>08/12/2026</span></div>
+</section>
+
+</div>
+<div id="hud"></div>
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const stage = document.getElementById('stage');
+  const hud = document.getElementById('hud');
+  let i = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1);
+
+  function fit() {
+    const s = Math.min(innerWidth / 1320, innerHeight / 760);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function show(n) {
+    i = Math.min(Math.max(n, 0), slides.length - 1);
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    hud.textContent = `${i + 1} / ${slides.length}  ·  ← →  ·  F: toàn màn hình`;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'f') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  addEventListener('click', (e) => { if (!e.target.closest('a')) show(e.clientX > innerWidth / 3 ? i + 1 : i - 1); });
+  addEventListener('resize', fit);
+  fit(); show(i);
+})();
+</script>
+</body>
+</html>

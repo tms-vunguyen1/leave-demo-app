@@ -1,0 +1,39 @@
+{
+  "tcId": "TC-LEAVE-103-001",
+  "title": "TC-LEAVE-103-001: Duyệt đơn nghỉ phép",
+  "slug": "manager-leave-approval",
+  "file": "/Users/vu.nguyen/Documents/automation-test/base-demo-leave/tests/e2e/features/manager-leave-approval/manager-leave-approval_test.ts",
+  "tags": ["@manager-leave-approval", "@role-manager", "@TC-LEAVE-103-001", "@smoke"],
+  "status": "passed",
+  "durationMs": 6980,
+  "marks": [
+    {
+      "label": "Ensure role session \"manager\"",
+      "startMs": 661,
+      "shots": ["01-ensure-role-session-manager.png"]
+    },
+    {
+      "label": "Goto",
+      "startMs": 2727,
+      "shots": ["02-goto.png"]
+    },
+    {
+      "label": "Approve",
+      "startMs": 3347,
+      "shots": ["03-approve.png", "04-approve.png"]
+    },
+    {
+      "label": "See toast",
+      "startMs": 5638,
+      "shots": ["05-see-toast.png", "06-see-toast.png"]
+    },
+    {
+      "label": "Dont see pending request",
+      "startMs": 6199,
+      "shots": ["07-dont-see-pending-request.png"]
+    }
+  ],
+  "rawVideo": "/Users/vu.nguyen/Documents/automation-test/base-demo-leave/output/videos/7dc5a36c-3381-47a5-9f9b-764c4d216673_TC-LEAVE-103-001__Duyệt_đơn_nghỉ_phép_@manager-leave-approval_@role-manager_@TC-LEAVE-103-001_@smoke.passed.webm",
+  "rerun": "npm run evidence -- @TC-LEAVE-103-001",
+  "video": "TC-LEAVE-103-001.mp4"
+}

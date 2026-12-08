@@ -86,6 +86,11 @@ export const config = {
   },
   include: {
     I: './tests/steps_file.ts',
+    appHeaderPage: './tests/e2e/pages/app-header.page.ts',
+    leaveApprovalPage: './tests/e2e/pages/leave-approval.page.ts',
+    leaveRequestFormPage: './tests/e2e/pages/leave-request-form.page.ts',
+    leaveRequestsPage: './tests/e2e/pages/leave-requests.page.ts',
+    loginPage: './tests/e2e/pages/login.page.ts',
   },
   plugins: {
     allure: {

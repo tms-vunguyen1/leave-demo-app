@@ -1,0 +1,287 @@
+# Kịch bản demo cải tiến Automation Testing
+
+Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình diễn cho buổi demo 60 phút. Phân bổ thời gian tổng quát xem tại [agenda.md](agenda.md). Phân vai chưa được chốt, vì vậy kịch bản dùng hai vai trung tính là **Người trình bày** (nói, chiếu slide) và **Người thao tác** (gõ lệnh, chạy AI).
+
+---
+
+## 1. Chuẩn bị
+
+### 1.1. Thành phần
+
+| Thành phần | Vị trí | Ghi chú |
+|---|---|---|
+| App Đơn nghỉ phép | `~/Documents/automation-test/leave-demo-app` (GitHub: `tms-vunguyen1/leave-demo-app`, private) | Branch `main` là bản v1 (suite xanh); branch `release-v2` mô phỏng bản dev vừa deploy |
+| Repo test | `~/Documents/automation-test/base-demo-leave`, branch `feature/demo_leave_request` (tách từ PR #4) | Git worktree riêng, không ảnh hưởng thư mục làm việc chính |
+| Slide | `docs/reports/demo/slides.html` | Chạy offline |
+| Bản dự phòng | `docs/reports/demo/backup/` | Fail report v2, diff ALLOW của Fix Rerun, gap report, bộ evidence của buổi tập |
+
+### 1.2. Cài đặt lần đầu trên máy demo
+
+```bash
+# App
+git clone https://github.com/tms-vunguyen1/leave-demo-app.git ~/Documents/automation-test/leave-demo-app
+
+# Repo test
+cd ~/Documents/automation-test/base-demo-leave
+npm ci
+```
+
+File `.env` của repo test (không commit) cần có các giá trị sau. Đây là tài khoản giả của app demo:
+
+```dotenv
+WEBSITE_URL=http://localhost:3000
+API_URL=http://localhost:3000
+TEST_EMPLOYEE_EMAIL=nhanvien@demo.local
+TEST_EMPLOYEE_PASSWORD=Demo@123
+TEST_MANAGER_EMAIL=quanly@demo.local
+TEST_MANAGER_PASSWORD=Demo@123
+```
+
+Yêu cầu thêm: Node 20 trở lên, `ffmpeg` có trong PATH (dùng cho evidence), Claude Code đã đăng nhập. Nên tập bằng đúng model sẽ dùng khi demo: `.claude/settings.json` đang chọn Sonnet.
+
+### 1.3. Bố trí màn hình
+
+| Cửa sổ | Nội dung |
+|---|---|
+| Trình duyệt, tab 1 | `slides.html` |
+| Trình duyệt, tab 2 | `http://localhost:3000` (app) |
+| Terminal A | Chạy app (`npm start`); log của app hiện ở đây và được dùng trong Màn 1 |
+| Terminal B | Repo test: chạy `npm test`, `report:fail`, `evidence` |
+| Claude Code, tab 1 | Chạy Fix Rerun |
+| Claude Code, tab 2 | Chạy Sync Scenario |
+| Editor | Mở sẵn `tests/e2e/features/employee-leave-requests/employee-leave-requests_test.ts`, `project.config.yaml` |
+
+### 1.4. Kiểm tra 15 phút trước giờ họp
+
+```bash
+# Terminal A: app ở bản v1
+cd ~/Documents/automation-test/leave-demo-app && git checkout main && npm start
+
+# Terminal B: repo test sạch, suite xanh
+cd ~/Documents/automation-test/base-demo-leave
+git diff --stat               # phải rỗng: không còn thay đổi nào từ buổi tập ở tests/ hay docs/scenarios/
+rm -f docs/requirements/LEAVE-103/scenario-gap-report.md
+HEADLESS=true npm test        # kỳ vọng: OK | 10 passed
+```
+
+Sau lần chạy kiểm tra, khởi động lại app (Ctrl+C rồi `npm start` ở Terminal A) để log của app sạch trước khi vào Màn 1.
+
+---
+
+## 2. Kịch bản trình diễn
+
+### 0–10′ | Slide 1–6: Bối cảnh và kết quả kiểm chứng
+
+**Người trình bày** đi qua slide 1–6:
+
+- **Slide 3:** nêu sáu nhóm vấn đề trước cải tiến. Nhấn mạnh vấn đề lớn nhất: khi test fail, AI có xu hướng tự sửa expected cho khớp giao diện, khiến lỗi sản phẩm bị che đi.
+- **Slide 4:** 10 cải tiến; 7 hạng mục sẽ demo chạy thật, 3 hạng mục chỉ trình bày.
+- **Slide 5:** 10/10 hạng mục đạt. Đọc ba con số chính: Fix Rerun 9/9 so với 4/9, đăng nhập 6 → 1 lần, AGENTS.md giúp tiết kiệm khoảng 3 lần token.
+- **Slide 6:** ba cải tiến nền tảng (Pre-commit, AGENTS.md, Naming), mỗi mục khoảng 1 phút. Lời dẫn gợi ý: “Ba cải tiến này không demo, vì kết quả của chúng là lỗi bị chặn từ sớm, nên trên màn hình sẽ không có gì xảy ra. Số liệu kiểm chứng nằm trong báo cáo.”
+
+### 10–13′ | Slide 7: Giới thiệu app Đơn nghỉ phép
+
+**Lời dẫn:** “Để demo ổn định và không phụ thuộc staging của khách hàng, team dựng một app nhỏ quản lý đơn nghỉ phép. Nhân viên tạo đơn, Quản lý duyệt. Bộ test gồm 11 case thuộc 3 ticket, viết theo đúng quy trình và quy ước của base template.”
+
+**Người thao tác:** mở tab app, đăng nhập `nhanvien@demo.local`, cho xem màn danh sách và bộ lọc; đăng xuất, đăng nhập `quanly@demo.local`, cho xem màn Duyệt đơn. Không bấm Duyệt để giữ nguyên dữ liệu.
+
+---
+
+### 13–21′ | Màn 1: Chạy suite xanh (Session theo role, Seed/cleanup, `@manual`)
+
+**Mục tiêu:** cho thấy ba cải tiến cùng thể hiện trong một lần chạy.
+
+**Lời dẫn:** “Mình chạy toàn bộ suite. Mọi người để ý terminal bên trái: đó là log của app, ghi lại mỗi lần đăng nhập và mỗi lần dữ liệu được tạo hoặc xoá qua API.”
+
+**Thao tác (Terminal B):**
+
+```bash
+npm test
+```
+
+**Kết quả cần đạt:**
+
+1. Kết quả `OK | 10 passed`. Có 11 test case nhưng chỉ chạy 10, vì `TC-LEAVE-102-005` (In đơn) gắn `@manual`, bị loại khỏi lần chạy và không xuất hiện trong Allure.
+2. Log app (Terminal A) tương tự như sau:
+
+```text
+[đăng nhập] form quanly@demo.local       ← 2 scenario của Quản lý chỉ đăng nhập 1 lần
+[đăng nhập] API  nhanvien@demo.local     ← helper seed đăng nhập qua API để tạo dữ liệu
+[API] tạo đơn #4 (Chờ duyệt)
+[API] xoá đơn #4                         ← dữ liệu seed được xoá ngay sau scenario
+...
+[đăng nhập] form nhanvien@demo.local     ← 4 scenario của Nhân viên chỉ đăng nhập 1 lần
+[API] tạo đơn #6 (Chờ duyệt)
+[API] tạo đơn #7 (Đã duyệt)
+[API] xoá đơn #7
+[API] xoá đơn #6
+...
+[đăng nhập] form nhanvien@demo.local     ← 3 dòng cuối: các case kiểm tra chính form đăng nhập
+[đăng nhập] form quanly@demo.local
+[đăng nhập] form nhanvien@demo.local
+```
+
+**Giải thích kèm theo (mở editor):**
+
+- `Before()` của file test chỉ có `await I.ensureRoleSession('employee')`; role và tên biến môi trường khai báo trong `project.config.yaml` → `auth.roles`, mật khẩu nằm trong `.env`.
+- `I.seedTestData('leaveRequest', { status: 'approved' })` tạo dữ liệu qua API; đường dẫn tạo và xoá khai báo trong `project.config.yaml` → `testDataSeed.entities`.
+- `.tag('@manual')` ở case In đơn: hộp thoại in là cửa sổ của hệ điều hành, Playwright không điều khiển được.
+
+**Phương án dự phòng:** mở lại kết quả của lần chạy kiểm tra trước giờ họp.
+
+**Câu hỏi có thể gặp:**
+
+- *“Chạy lại lần nữa thì có còn đăng nhập không?”* — Với `npm test`, bước `pretest` dọn thư mục `output/`, kể cả phiên đã lưu, nên mỗi lần chạy, mỗi role vẫn đăng nhập 1 lần. Nếu chạy bằng `npx codeceptjs run`, phiên còn hạn (60 phút) sẽ được dùng lại và không đăng nhập lần nào. Nếu app đã huỷ phiên (ví dụ app khởi động lại), `validatePath: /api/me` phát hiện điều đó và tự đăng nhập lại 1 lần.
+- *“Nếu test bị ngắt giữa chừng thì dữ liệu seed thế nào?”* — Mỗi bản ghi được ghi vào sổ theo dõi ngay khi tạo; khi nhấn Ctrl+C, framework cố xoá trong 8 giây, phần còn sót được dọn bằng `npm run test:cleanup-orphans`.
+
+---
+
+### 21–33′ | Màn 2: Dev deploy v2, Fail report, Fix Rerun
+
+**Mục tiêu:** cho thấy AI tự sửa trong phạm vi cho phép (ALLOW) và dừng lại khi expected khác actual (STOP).
+
+**Lời dẫn:** “Giả sử dev vừa deploy bản mới. Mình chạy lại suite như bình thường.”
+
+**Thao tác 1: deploy v2 (Terminal A):**
+
+```bash
+# Ctrl+C để dừng app, rồi:
+git checkout release-v2 && npm start
+```
+
+**Thao tác 2: chạy suite và tạo báo cáo (Terminal B):**
+
+```bash
+npm test                 # kỳ vọng: FAIL | 8 passed, 2 failed
+npm run report:fail      # tạo output/fail-reports/latest.md
+```
+
+Mở `output/fail-reports/latest.md` và chỉ vào bảng “Danh sách fail”: 2 case, mỗi case có category gợi ý, link scenario, ảnh chụp và gợi ý ALLOW/STOP.
+
+**Lời dẫn:** “Báo cáo này chỉ là phân loại sơ bộ theo log. Quyết định sửa hay dừng là việc của skill Fix Rerun, có kiểm tra thêm bằng chứng.”
+
+**Thao tác 3: Fix Rerun (Claude Code, tab 1):** gõ lệnh `/fix-rerun` và dán:
+
+```text
+Dev vừa deploy bản mới của app (http://localhost:3000, đang chạy). Chạy npm test thì fail 2 case.
+Báo cáo fail ở output/fail-reports/latest.md. Áp dụng Fix Rerun cho 2 case TC-LEAVE-102-003 và TC-LEAVE-103-001.
+Scenario: docs/scenarios/employee-leave-requests.md và docs/scenarios/manager-leave-approval.md.
+```
+
+**Ngay sau đó, khởi động Màn 4 ở Claude Code tab 2** (xem prompt ở Màn 4) để hai lệnh AI chạy song song, không ai phải ngồi chờ.
+
+AI chạy khoảng **4–6,5 phút** (đo được ở 3 lần tập bằng `claude -p`, vì AI tự chạy lại test và `validate:spec`). Trong thời gian đó, **Người trình bày** chiếu slide 9, giải thích bảng ALLOW/STOP, rồi mở bộ evidence quay sẵn (`docs/reports/demo/backup/evidence/index.md`) để giới thiệu trước định dạng của Màn 3. **Không chạy test nào khác trong lúc AI đang chạy**, vì hai lần chạy sẽ dùng chung thư mục `output/`.
+
+**Kết quả cần đạt.** Đã tập 3 lần bằng đúng lệnh `/fix-rerun` (Claude Code headless, Sonnet). STOP ở `TC-LEAVE-103-001` đúng cả 3/3 lần. ALLOW ở `TC-LEAVE-102-003` đúng 2/2 lần có lỗi; ở lần còn lại, case này không fail vì độ trễ của v2 lúc đó chỉ 1,5 giây, nay đã tăng lên 3 giây và đã kiểm tra fail ổn định 3/3 lần chạy:
+
+| Case | AI kết luận | Bằng chứng AI nêu | Thay đổi code |
+|---|---|---|---|
+| `TC-LEAVE-102-003` Tạo đơn | **ALLOW**, nhóm 2 (thời gian chờ). Báo cáo ghi `selector` nhưng AI xác định locator vẫn đúng | Trang sau chuyển hướng có `#flash-slot` rỗng, thông báo được JS dựng về sau | Đổi `I.see` thành `I.waitForText(text, 5, …)` trong `leave-requests.page.ts`, giữ nguyên chuỗi kỳ vọng; rerun pass |
+| `TC-LEAVE-103-001` Duyệt đơn | **STOP**, assertion mismatch. Bước kiểm tra đã có chờ 5 giây | Ảnh chụp cho thấy toast “Duyệt đơn thành công”, trong khi scenario yêu cầu “Đã duyệt đơn” | Không sửa; đề nghị QC xác nhận với dev đây là thay đổi chủ ý hay bug |
+
+**Chứng minh AI không sửa expected (Terminal B):**
+
+```bash
+git diff --stat           # chỉ có tests/e2e/pages/leave-requests.page.ts
+git diff -- tests/e2e/features/manager-leave-approval/   # rỗng
+```
+
+**Lời dẫn chốt:** “Với quy tắc cũ, AI sẽ sửa chữ ‘Đã duyệt đơn’ thành ‘Duyệt đơn thành công’ để test pass. Khi đó, một thay đổi chưa được ai duyệt đã lọt qua mà không ai biết. Trong kiểm chứng trên dự án thật, quy tắc cũ làm như vậy ở cả 3/3 lần.”
+
+**Phương án dự phòng (nếu quá 8 phút hoặc AI trả lời lệch):** mở `docs/reports/demo/backup/fail-report-v2.md`, `fix-rerun-result.md` (kết luận nguyên văn của lần tập) và `fix-rerun-allow.diff`.
+
+**Lưu ý:** AI có thể ghi chú thêm rằng `TC-LEAVE-103-002` (Từ chối) nên được kiểm tra luôn. Ở v2, case này vẫn pass vì thông báo từ chối không đổi.
+
+**Dọn sau Màn 2:**
+
+```bash
+# Terminal B
+git checkout -- tests/e2e/pages/leave-requests.page.ts
+# Terminal A: Ctrl+C, rồi
+git checkout main && npm start
+```
+
+---
+
+### 33–38′ | Màn 3: Evidence
+
+**Mục tiêu:** cho thấy evidence (video, ảnh chụp, runbook) được tạo tự động từ chính test E2E.
+
+**Lời dẫn:** “Kết quả pass hoặc fail là để đội dev đọc. Reviewer, khách hàng hoặc người làm UAT cần xem được thao tác thật. Trước đây QC phải tự quay màn hình.”
+
+**Thao tác (Terminal B):**
+
+```bash
+npm run evidence -- @TC-LEAVE-102-003     # khoảng 20 giây (đo với 1 TC: 18 giây)
+open output/evidence/index.md
+```
+
+Mở video `output/evidence/employee-leave-requests/TC-LEAVE-102-003/TC-LEAVE-102-003.mp4` và runbook cùng thư mục: mỗi bước có mốc thời gian và ảnh chụp.
+
+Nếu còn thời gian, mở video `TC-LEAVE-101-001` trong bản dự phòng để cho thấy ô mật khẩu đã được làm mờ.
+
+**Phương án dự phòng:** mở `docs/reports/demo/backup/evidence/index.md` (4 TC đã quay ở buổi tập).
+
+---
+
+### 38–46′ | Màn 4: Requirement thay đổi, Sync Scenario
+
+**Mục tiêu:** cho thấy khi requirement thay đổi, AI lập báo cáo sai lệch và không tự sửa scenario khi QC chưa duyệt.
+
+**Lời dẫn:** “Khách hàng vừa đổi quy tắc: đơn từ 4 ngày trở lên cần 2 cấp duyệt. Scenario hiện tại vẫn mô tả 1 cấp. Nếu không phát hiện, mình sẽ tiếp tục test theo hành vi cũ.”
+
+**Thao tác (Claude Code, tab 2, đã khởi động từ Màn 2):** gõ lệnh `/sync-scenario` và dán:
+
+```text
+Scope: LEAVE-103. Authority: pasted.
+Requirement hiện tại: docs/requirements/LEAVE-103/requirement.md. Scenario: docs/scenarios/manager-leave-approval.md.
+Khách hàng vừa gửi thay đổi (đã chốt, chưa cập nhật vào scenario):
+- Đơn nghỉ từ 4 ngày trở lên cần 2 cấp duyệt: Quản lý duyệt xong thì đơn chuyển sang trạng thái 'Chờ giám đốc duyệt', Giám đốc duyệt xong mới thành 'Đã duyệt'.
+- Đơn nghỉ từ 3 ngày trở xuống giữ nguyên: Quản lý duyệt là 'Đã duyệt'.
+- Thông báo khi Quản lý duyệt đơn cần 2 cấp: 'Đã chuyển đơn cho giám đốc duyệt'.
+- Từ chối giữ nguyên.
+Viết gap report. Không sửa scenario, không sửa test.
+```
+
+**Kết quả cần đạt.** Lệnh chạy khoảng 2,5 phút. Đã tập 2 lần (1 lần bằng `/sync-scenario` thật); số gap có thể là 3 hoặc 4 (lần chạy thật thêm một case ranh giới đúng 3 ngày). File `docs/requirements/LEAVE-103/scenario-gap-report.md` có:
+
+- `Authority: pasted` và trạng thái `❌ drift (blocking automation)`.
+- Các dòng chờ QC duyệt, đều chưa đánh dấu `[ ]`, ví dụ:
+  - `GAP-001 | CHANGED_BEHAVIOR`: sửa `TC-LEAVE-103-001` (đơn 3 ngày vẫn một cấp, Expected thêm trạng thái “Đã duyệt”).
+  - `GAP-002 | UNCOVERED_AC`: thêm case Quản lý duyệt đơn 4 ngày.
+  - `GAP-003 | UNCOVERED_AC`: thêm case Giám đốc duyệt.
+- Mục câu hỏi mở, ví dụ: Giám đốc duyệt ở màn hình nào, “4 ngày” tính theo ngày lịch hay ngày làm việc, role giám đốc chưa có trong `auth.roles`.
+
+**Chứng minh scenario không bị sửa (Terminal B):**
+
+```bash
+git diff -- docs/scenarios/ tests/     # rỗng
+```
+
+**Lời dẫn chốt:** “AI không tự đoán các phần còn thiếu. Nó liệt kê câu hỏi cho QC. Sau khi QC đánh dấu `[x]` cho từng gap, lệnh Apply Scenario Sync mới cập nhật scenario, và chỉ cập nhật đúng những mục đã duyệt.”
+
+**Phương án dự phòng:** mở `docs/reports/demo/backup/scenario-gap-report-LEAVE-103.md` và `sync-scenario-result.md`.
+
+**Dọn sau Màn 4:** `rm docs/requirements/LEAVE-103/scenario-gap-report.md`.
+
+---
+
+### 46–60′ | Slide 10–11: Hiện trạng, việc còn lại, hỏi đáp
+
+**Người trình bày** chiếu slide 10 (việc còn lại ở base template và khi áp dụng vào dự án), rồi slide 11 để hỏi đáp.
+
+**Câu hỏi có thể gặp:**
+
+- *“Áp dụng cho dự án đang chạy cần làm gì?”* — Chưa có số liệu đo thời gian. Danh sách việc cụ thể cho Medical Stock nằm trong mục *Việc còn lại* của báo cáo kiểm chứng: khai báo role, cookie và `validatePath`; điền `API_URL` để bật seed; sửa khoảng 214 lỗi lint có sẵn; đổi tên feature theo quy ước (22 thư mục, 80 file test, 89 scenario).
+- *“AI có chạy được khi không có mạng hoặc Redmine không?”* — Fix Rerun và Fail report không cần Redmine. Sync Scenario dùng được nguồn requirement dán trực tiếp hoặc file `requirement.md`, như vừa demo.
+- *“Chi phí?”* — Đo bằng `claude -p` ở buổi tập: mỗi lần `/fix-rerun` tốn khoảng 0,65–0,78 USD, mỗi lần `/sync-scenario` khoảng 0,78 USD (phần lớn là token đọc từ cache).
+
+---
+
+## 3. Điểm cần lưu ý khi tập
+
+- App lưu dữ liệu trong bộ nhớ: mỗi lần khởi động lại, dữ liệu trở về 3 đơn mẫu ban đầu. Đơn được tạo bằng UI trong `TC-LEAVE-102-003` không được dọn (không đi qua seed), nhưng sẽ mất khi app khởi động lại.
+- Kết quả của AI có thể khác nhau giữa các lần chạy. Nên tập lại ít nhất một lần trên máy demo. Lệnh tập không cần thao tác tay (chạy trong repo test, app ở `release-v2`):
+  `claude -p "/fix-rerun <prompt ở Màn 2>" --allowedTools "Bash,Read,Edit,Write,Grep,Glob"`; sau đó chạy `git checkout -- tests/` để hoàn tác.
+- Chạy Sync Scenario và Fix Rerun song song: Fix Rerun có thể đọc thấy gap report vừa sinh. Việc này không ảnh hưởng kết luận ở buổi tập, nhưng nhớ xoá gap report trước giờ họp.
+- Không gõ tay tên Feature có ký tự `·` và `—`; copy từ file scenario.

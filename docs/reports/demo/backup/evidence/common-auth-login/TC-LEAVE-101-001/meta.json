@@ -1,0 +1,34 @@
+{
+  "tcId": "TC-LEAVE-101-001",
+  "title": "TC-LEAVE-101-001: Nhân viên đăng nhập thành công",
+  "slug": "common-auth-login",
+  "file": "/Users/vu.nguyen/Documents/automation-test/base-demo-leave/tests/e2e/features/common-auth-login/common-auth-login_test.ts",
+  "tags": ["@common-auth-login", "@TC-LEAVE-101-001", "@smoke"],
+  "status": "passed",
+  "durationMs": 7049,
+  "marks": [
+    {
+      "label": "Goto",
+      "startMs": 237,
+      "shots": ["01-goto.png"]
+    },
+    {
+      "label": "Login",
+      "startMs": 1029,
+      "shots": ["02-login.png", "03-login.png"]
+    },
+    {
+      "label": "Wait in url \"/requests\", 5",
+      "startMs": 5706,
+      "shots": ["04-wait-in-url-requests-5.png", "05-wait-in-url-requests-5.png"]
+    },
+    {
+      "label": "See current user name",
+      "startMs": 6426,
+      "shots": ["06-see-current-user-name.png"]
+    }
+  ],
+  "rawVideo": "/Users/vu.nguyen/Documents/automation-test/base-demo-leave/output/videos/f819cca8-fd06-40e0-850e-777900bfda09_TC-LEAVE-101-001__Nhân_viên_đăng_nhập_thành_công_@common-auth-login_@TC-LEAVE-101-001_@smoke.passed.webm",
+  "rerun": "npm run evidence -- @TC-LEAVE-101-001",
+  "video": "TC-LEAVE-101-001.mp4"
+}

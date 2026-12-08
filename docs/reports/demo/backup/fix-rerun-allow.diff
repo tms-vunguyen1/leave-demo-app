@@ -1,0 +1,15 @@
+diff --git a/tests/e2e/pages/leave-requests.page.ts b/tests/e2e/pages/leave-requests.page.ts
+index 175a243..1d73c90 100644
+--- a/tests/e2e/pages/leave-requests.page.ts
++++ b/tests/e2e/pages/leave-requests.page.ts
+@@ -41,8 +41,8 @@ class LeaveRequestsPage extends BasePage {
+   }
+ 
+   seeFlashMessage(text: string) {
+-    // Server-rendered with the page — no wait needed after the redirect.
+-    this.I.see(text, this.flashMessage);
++    // Rendered client-side into #flash-slot after the redirect, so wait for it.
++    this.I.waitForText(text, 5, this.flashMessage);
+   }
+ }
+ 

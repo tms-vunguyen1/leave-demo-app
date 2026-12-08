@@ -2,9 +2,9 @@
 # Updated by Init Project command (skill: setup-project).
 
 project:
-  name: "Automation Testing Base Template"
-  redminePrefix: ""
-  uiLanguage: ja
+  name: "Leave Demo — Quản lý đơn nghỉ phép"
+  redminePrefix: "LEAVE"
+  uiLanguage: vi
 
 # Apps under test — local clones cached at .app-under-test/<repo-key>/
 # Add more repos as needed (e.g. admin, mobile-web, api-gateway).
@@ -12,7 +12,7 @@ appsUnderTest:
   default: web
   repos:
     web:
-      url: ""
+      url: "https://github.com/tms-vunguyen1/leave-demo-app.git"
       defaultBranch: main
       diffBaseBranch: main
       pathFilters:
@@ -24,10 +24,10 @@ appsUnderTest:
 
 auth:
   strategy: ui-form # api-cookie | ui-form | sso | none
-  # app (web repo) only exposes form+session login at /login (routes/web.php),
-  # no /api/auth/login endpoint exists — api-cookie is not usable for this app.
+  # Browser login goes through the /login form (shown once per role, then cached).
+  # POST /api/auth/login (JSON) is used by testDataSeed (apiAuth.mode: login-cookie).
   apiLoginPath: /api/auth/login
-  cookieName: temp # Laravel config/session.php default (env SESSION_COOKIE); confirm per target env
+  cookieName: leave_sid
   loginPath: /login
   emailField: "#email"
   passwordField: '[name="password"]'
@@ -43,15 +43,15 @@ auth:
   sessionCacheTtlMinutes: 60
   # Optional endpoint that answers 2xx only while the session is live (e.g. /api/me).
   # Without it a cookie that the server already dropped still reads as "logged in".
-  validatePath: ""
+  validatePath: /api/me # 401 once the in-memory app restarts — drops a stale cached session
   # Roles — env var names only; credential values in .env (add roles during Init Project)
   roles:
-    qc:
-      usernameEnv: TEST_USER_EMAIL
-      passwordEnv: TEST_USER_PASSWORD
-    # admin:
-    #   usernameEnv: TEST_ADMIN_EMAIL
-    #   passwordEnv: TEST_ADMIN_PASSWORD
+    employee:
+      usernameEnv: TEST_EMPLOYEE_EMAIL
+      passwordEnv: TEST_EMPLOYEE_PASSWORD
+    manager:
+      usernameEnv: TEST_MANAGER_EMAIL
+      passwordEnv: TEST_MANAGER_PASSWORD
 
 testManagement:
   provider: none # testrail | jira | redmine | none
@@ -59,7 +59,7 @@ testManagement:
   linkTagToCaseId: true # add @TC-XXX tag on generated tests
 
 workflow:
-  primaryScenarioSource: csv # csv | redmine
+  primaryScenarioSource: redmine # csv | redmine
   preferFullGenerateFlow: false
   usePageSnapshots: false
 
@@ -95,11 +95,11 @@ evidence:
 
 # API seed/cleanup for E2E preconditions — enable during Init Project when backend exposes create/delete APIs.
 testDataSeed:
-  enabled: false
+  enabled: true
   autoCleanup: true
   apiAuth:
-    mode: login-token # login-token | login-cookie | none
-    loginRole: qc
+    mode: login-cookie # login-token | login-cookie | none
+    loginRole: employee
     tokenJsonPath: token
     loginBody:
       emailField: email
@@ -130,4 +130,14 @@ testDataSeed:
   #     delete:
   #       method: DELETE
   #       path: /api/orders/{id}
-  entities: {}
+  entities:
+    leaveRequest:
+      fixtureKey: leaveRequest
+      idJsonPath: data.id
+      authRole: employee # the API lets the owner (employee) create and delete
+      create:
+        method: POST
+        path: /api/leave-requests
+      delete:
+        method: DELETE
+        path: /api/leave-requests/{id}
