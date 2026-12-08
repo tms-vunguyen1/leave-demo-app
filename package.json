@@ -1,0 +1,11 @@
+{
+  "name": "leave-demo-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ứng dụng Đơn nghỉ phép dùng làm app mẫu cho demo Automation Testing",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
