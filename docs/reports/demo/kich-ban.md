@@ -2,6 +2,19 @@
 
 Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình diễn cho buổi demo 60 phút. Phân bổ thời gian tổng quát xem tại [agenda.md](agenda.md). Một người đảm nhận toàn bộ buổi demo: vừa trình bày, chiếu slide, vừa gõ lệnh và chạy AI. Nên mở sẵn hai cửa sổ (trình duyệt chiếu slide và app, terminal chạy lệnh) và chuyển qua lại bằng Cmd+Tab; khi AI đang chạy thì có thể quay về slide vì AI không cần thao tác thêm.
 
+## Demo chứng minh cải tiến nào
+
+Mỗi màn có một khung **Cải tiến được chứng minh**, gồm ba ý: *Trước* (vấn đề cũ), *Sau* (cách làm mới) và *Nhìn vào đâu* (bằng chứng trên màn hình). Khi trình bày, hãy nói đủ ba ý để người xem thấy rõ đã cải tiến cái gì, không chỉ thấy lệnh chạy. Nội dung trước và sau lấy từ báo cáo kiểm chứng.
+
+| Phần | Cải tiến | Cách trình bày |
+|---|---|---|
+| Slide 6 | 2.1 Pre-commit, 2.7 AGENTS.md, 2.8 Naming | Chỉ trình bày |
+| Màn 1 | 2.4 Session theo role, 2.5 Seed/cleanup, 2.9 Run profile (`@manual`) | Chạy thật |
+| Màn 2 | 2.10 Fail report, 2.3 Fix Rerun | Chạy thật |
+| Màn 3 | 2.6 Evidence | Chạy thật |
+| Màn 4 | 2.2 Sync Scenario | Chạy thật |
+
+
 ---
 
 ## 1. Chuẩn bị
@@ -77,6 +90,14 @@ Sau lần chạy kiểm tra, khởi động lại app (Ctrl+C rồi `npm start` 
 - **Slide 5:** 10/10 hạng mục đạt. Đọc ba con số chính: Fix Rerun 9/9 so với 4/9, đăng nhập 6 → 1 lần, AGENTS.md giúp tiết kiệm khoảng 3 lần token.
 - **Slide 6:** ba cải tiến nền tảng (Pre-commit, AGENTS.md, Naming), mỗi mục khoảng 1 phút. Lời dẫn gợi ý: “Ba cải tiến này không demo, vì kết quả của chúng là lỗi bị chặn từ sớm, nên trên màn hình sẽ không có gì xảy ra. Số liệu kiểm chứng nằm trong báo cáo.”
 
+**Cải tiến được chứng minh (slide 6, chỉ trình bày):**
+
+| Cải tiến | Trước | Sau | Có thể chỉ cho người xem |
+|---|---|---|---|
+| 2.1 Pre-commit | Không kiểm tra gì khi commit; code lỗi vẫn được commit, chỉ CI mới phát hiện | `husky` + `lint-staged` tự chạy ESLint và Prettier trên các file được commit; commit có lỗi lint bị chặn ngay trên máy | Khi commit trong repo demo, terminal in các bước `eslint --fix` và `prettier` |
+| 2.7 AGENTS.md | Chưa có; những việc AI không được tự ý làm nằm rải rác ở nhiều file | Một file `AGENTS.md` ở thư mục gốc, được `CLAUDE.md` tự nạp; AI trả lời đúng như trước nhưng tốn ít token hơn khoảng 3 lần | Mục *What AI must not do* trong `AGENTS.md`, cũng là quy tắc mà Màn 2 dựa vào |
+| 2.8 Naming | Tên Feature, thư mục và tag đặt tự do; gõ nhầm một ký tự là Allure tách feature làm hai nhánh | Tên theo mẫu `{Phạm vi} · {Module} — {Màn hình}`, tag `@<thư mục>`, `@role-<role>`, `@TC-<mã>`; `npm run validate:naming` chặn tên sai trước khi chạy test | Tên Feature trong repo demo: `Role: employee · Leave — My requests`, `Role: manager · Leave — Approval`, `Common · Authentication — Login` |
+
 ### 10–13′ | Slide 7: Giới thiệu app Đơn nghỉ phép
 
 **Lời dẫn:** “Để demo ổn định và không phụ thuộc staging của khách hàng, team dựng một app nhỏ quản lý đơn nghỉ phép. Nhân viên tạo đơn, Quản lý duyệt. Bộ test gồm 11 case thuộc 3 ticket, viết theo đúng quy trình và quy ước của base template.”
@@ -88,6 +109,14 @@ Mở tab app, đăng nhập `nhanvien@demo.local`, cho xem màn danh sách và b
 ### 13–21′ | Màn 1: Chạy suite xanh (Session theo role, Seed/cleanup, `@manual`)
 
 **Mục tiêu:** cho thấy ba cải tiến cùng thể hiện trong một lần chạy.
+
+**Cải tiến được chứng minh:**
+
+| Cải tiến | Trước | Sau | Nhìn vào đâu |
+|---|---|---|---|
+| 2.4 Session theo role | Mỗi scenario đều đăng nhập lại từ đầu (6 scenario cùng role là 6 lần đăng nhập) | `I.ensureRoleSession('<role>')` đăng nhập lần đầu, lưu phiên, các scenario sau dùng lại; role khai báo trong `project.config.yaml`, mật khẩu ở `.env` | Log app (Terminal A): mỗi role chỉ có **một** dòng `[đăng nhập] form …` cho cả nhóm scenario |
+| 2.5 Seed/cleanup | Test phải thao tác UI để tạo dữ liệu (mở form, nhập, lưu) và không xoá sau khi chạy, để lại rác | `I.seedTestData('<loại>')` tạo dữ liệu qua API và tự xoá khi scenario kết thúc; test bị ngắt thì dọn bằng `npm run test:cleanup-orphans` | Log app: mỗi dòng `[API] tạo đơn #…` đều có dòng `[API] xoá đơn #…` tương ứng ngay sau scenario |
+| 2.9 Run profile | `@manual` chỉ là nhãn: case vẫn chạy và vẫn hiện trong Allure | Case gắn `@manual`/`@skip` bị loại khỏi mọi lệnh chạy; muốn chạy thì gọi đúng tag | Kết quả `OK | 10 passed` dù có 11 TC: case In đơn (`TC-LEAVE-102-005`, `@manual`) không chạy |
 
 **Lời dẫn:** “Mình chạy toàn bộ suite. Mọi người để ý terminal bên trái: đó là log của app, ghi lại mỗi lần đăng nhập và mỗi lần dữ liệu được tạo hoặc xoá qua API.”
 
@@ -137,6 +166,13 @@ npm test
 ### 21–33′ | Màn 2: Dev deploy v2, Fail report, Fix Rerun
 
 **Mục tiêu:** cho thấy AI tự sửa trong phạm vi cho phép (ALLOW) và dừng lại khi expected khác actual (STOP).
+
+**Cải tiến được chứng minh:**
+
+| Cải tiến | Trước | Sau | Nhìn vào đâu |
+|---|---|---|---|
+| 2.10 Fail report | QC tự mở Allure và đọc log từng case fail | `npm run report:fail` gom mọi case fail vào một file: lỗi chính, ảnh, video, trace, nhóm nguyên nhân, link scenario, gợi ý ALLOW/STOP | `output/fail-reports/latest.md`: 2 case, mỗi case một dòng có category và gợi ý |
+| 2.3 Fix Rerun | Quy tắc cũ cho AI “sửa expected cho khớp giao diện”; không có điều kiện dừng. Kiểm chứng: đạt 4/9, và tự sửa expected ở cả 3/3 lần assertion lệch | AI chỉ được tự sửa 4 việc (locator của cùng element, thời gian chờ, đúng role, thứ tự bước); assertion lệch, element không có, sai role/dữ liệu/môi trường thì **dừng lại báo QC**. Kiểm chứng: đạt 9/9 | Kết luận của AI: `TC-LEAVE-102-003` ALLOW (thêm wait), `TC-LEAVE-103-001` STOP; `git diff` chỉ có file page object, không đụng expected |
 
 **Lời dẫn:** “Giả sử dev vừa deploy bản mới; ở đây mình mô phỏng bằng cách khởi động lại app ở chế độ v2. Mình chạy lại suite như bình thường.”
 
@@ -207,6 +243,12 @@ npm start
 
 **Mục tiêu:** cho thấy evidence (video, ảnh chụp, runbook) được tạo tự động từ chính test E2E.
 
+**Cải tiến được chứng minh:**
+
+| Cải tiến | Trước | Sau | Nhìn vào đâu |
+|---|---|---|---|
+| 2.6 Evidence | QC tự thao tác và quay màn hình thủ công cho reviewer, khách hàng, UAT | `npm run evidence -- @tag` chạy lại test có tag đó và xuất cho mỗi TC: video mp4, ảnh từng bước, runbook có mốc thời gian; ô mật khẩu luôn bị làm mờ; không ảnh hưởng các lần chạy test thường | `output/evidence/index.md`, video và runbook của TC; video `TC-LEAVE-101-001` cho thấy ô mật khẩu bị làm mờ |
+
 **Lời dẫn:** “Kết quả pass hoặc fail là để đội dev đọc. Reviewer, khách hàng hoặc người làm UAT cần xem được thao tác thật. Trước đây QC phải tự quay màn hình.”
 
 **Thao tác (Terminal B):**
@@ -227,6 +269,12 @@ Nếu còn thời gian, mở video `TC-LEAVE-101-001` trong bản dự phòng đ
 ### 38–46′ | Màn 4: Requirement thay đổi, Sync Scenario
 
 **Mục tiêu:** cho thấy khi requirement thay đổi, AI lập báo cáo sai lệch và không tự sửa scenario khi QC chưa duyệt.
+
+**Cải tiến được chứng minh:**
+
+| Cải tiến | Trước | Sau | Nhìn vào đâu |
+|---|---|---|---|
+| 2.2 Sync Scenario | Không có quy trình khi đặc tả đổi mà Redmine không cập nhật; `check-coverage` chỉ so scenario với code, không so requirement với scenario | `/sync-scenario` so requirement (Redmine, `requirement.md`, `spec-delta.md` hoặc nội dung dán) với scenario và lập gap report; scenario chỉ được sửa qua Apply Scenario Sync, sau khi QC duyệt từng gap. Kiểm chứng: tìm đủ 4/4 sai lệch ở cả 3 lần | `scenario-gap-report.md` với trạng thái `❌ drift` và các gap `[ ]` chờ duyệt; `git diff -- docs/scenarios/ tests/` rỗng |
 
 **Lời dẫn:** “Khách hàng vừa gửi change log: đơn từ 4 ngày trở lên cần 2 cấp duyệt. Redmine chưa cập nhật, scenario hiện tại vẫn mô tả 1 cấp. Nếu không phát hiện, mình sẽ tiếp tục test theo hành vi cũ.”
 
