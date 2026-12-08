@@ -1,6 +1,6 @@
 # Kịch bản demo cải tiến Automation Testing
 
-Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình diễn cho buổi demo 60 phút. Phân bổ thời gian tổng quát xem tại [agenda.md](agenda.md). Phân vai chưa được chốt, vì vậy kịch bản dùng hai vai trung tính là **Người trình bày** (nói, chiếu slide) và **Người thao tác** (gõ lệnh, chạy AI).
+Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình diễn cho buổi demo 60 phút. Phân bổ thời gian tổng quát xem tại [agenda.md](agenda.md). Một người đảm nhận toàn bộ buổi demo: vừa trình bày, chiếu slide, vừa gõ lệnh và chạy AI. Nên mở sẵn hai cửa sổ (trình duyệt chiếu slide và app, terminal chạy lệnh) và chuyển qua lại bằng Cmd+Tab; khi AI đang chạy thì có thể quay về slide vì AI không cần thao tác thêm.
 
 ---
 
@@ -10,19 +10,17 @@ Tài liệu này mô tả chi tiết từng bước chuẩn bị và trình di�
 
 | Thành phần | Vị trí | Ghi chú |
 |---|---|---|
-| App Đơn nghỉ phép | `~/Documents/automation-test/leave-demo-app` (GitHub: `tms-vunguyen1/leave-demo-app`, private) | Branch `main` là bản v1 (suite xanh); branch `release-v2` mô phỏng bản dev vừa deploy |
-| Repo test | `~/Documents/automation-test/base-demo-leave`, branch `feature/demo_leave_request` (tách từ PR #4) | Git worktree riêng, không ảnh hưởng thư mục làm việc chính |
+| App Đơn nghỉ phép | Thư mục `demo-app/` trong repo test (cùng branch) | `npm start` là bản v1 (suite xanh); `npm run start:v2` (`APP_VERSION=v2`) mô phỏng bản dev vừa deploy |
+| Repo test | `TOMOSIA-VIETNAM/base_agent_automation_test`, branch `feature/demo_leave_request` (tách từ PR #4) | Chứa toàn bộ đồ demo: app, scenario, test, slide, kịch bản; chỉ cần clone một repo |
 | Slide | `docs/reports/demo/slides.html` | Chạy offline |
 | Bản dự phòng | `docs/reports/demo/backup/` | Fail report v2, diff ALLOW của Fix Rerun, gap report, bộ evidence của buổi tập |
 
 ### 1.2. Cài đặt lần đầu trên máy demo
 
 ```bash
-# App
-git clone https://github.com/tms-vunguyen1/leave-demo-app.git ~/Documents/automation-test/leave-demo-app
-
-# Repo test
-cd ~/Documents/automation-test/base-demo-leave
+# Một repo duy nhất: app nằm trong demo-app/, không cần cài thêm gì cho app (chỉ dùng thư viện chuẩn của Node)
+git clone -b feature/demo_leave_request git@github.com:TOMOSIA-VIETNAM/base_agent_automation_test.git base-demo-leave
+cd base-demo-leave
 npm ci
 ```
 
@@ -55,10 +53,10 @@ Yêu cầu thêm: Node 20 trở lên, `ffmpeg` có trong PATH (dùng cho evidenc
 
 ```bash
 # Terminal A: app ở bản v1
-cd ~/Documents/automation-test/leave-demo-app && git checkout main && npm start
+cd base-demo-leave/demo-app && npm start      # log đầu tiên: Leave demo app (v1)
 
 # Terminal B: repo test sạch, suite xanh
-cd ~/Documents/automation-test/base-demo-leave
+cd base-demo-leave
 git diff --stat               # phải rỗng: không còn thay đổi nào từ buổi tập ở tests/ hay docs/scenarios/
 rm -f docs/requirements/LEAVE-103/scenario-gap-report.md
 HEADLESS=true npm test        # kỳ vọng: OK | 10 passed
@@ -72,7 +70,7 @@ Sau lần chạy kiểm tra, khởi động lại app (Ctrl+C rồi `npm start` 
 
 ### 0–10′ | Slide 1–6: Bối cảnh và kết quả kiểm chứng
 
-**Người trình bày** đi qua slide 1–6:
+Đi qua slide 1–6:
 
 - **Slide 3:** nêu sáu nhóm vấn đề trước cải tiến. Nhấn mạnh vấn đề lớn nhất: khi test fail, AI có xu hướng tự sửa expected cho khớp giao diện, khiến lỗi sản phẩm bị che đi.
 - **Slide 4:** 10 cải tiến; 7 hạng mục sẽ demo chạy thật, 3 hạng mục chỉ trình bày.
@@ -83,7 +81,7 @@ Sau lần chạy kiểm tra, khởi động lại app (Ctrl+C rồi `npm start` 
 
 **Lời dẫn:** “Để demo ổn định và không phụ thuộc staging của khách hàng, team dựng một app nhỏ quản lý đơn nghỉ phép. Nhân viên tạo đơn, Quản lý duyệt. Bộ test gồm 11 case thuộc 3 ticket, viết theo đúng quy trình và quy ước của base template.”
 
-**Người thao tác:** mở tab app, đăng nhập `nhanvien@demo.local`, cho xem màn danh sách và bộ lọc; đăng xuất, đăng nhập `quanly@demo.local`, cho xem màn Duyệt đơn. Không bấm Duyệt để giữ nguyên dữ liệu.
+Mở tab app, đăng nhập `nhanvien@demo.local`, cho xem màn danh sách và bộ lọc; đăng xuất, đăng nhập `quanly@demo.local`, cho xem màn Duyệt đơn. Không bấm Duyệt để giữ nguyên dữ liệu.
 
 ---
 
@@ -146,7 +144,7 @@ npm test
 
 ```bash
 # Ctrl+C để dừng app, rồi:
-git checkout release-v2 && npm start
+npm run start:v2         # log đầu tiên: Leave demo app (v2)
 ```
 
 **Thao tác 2: chạy suite và tạo báo cáo (Terminal B):**
@@ -170,7 +168,7 @@ Scenario: docs/scenarios/employee-leave-requests.md và docs/scenarios/manager-l
 
 **Ngay sau đó, khởi động Màn 4 ở Claude Code tab 2** (xem prompt ở Màn 4) để hai lệnh AI chạy song song, không ai phải ngồi chờ.
 
-AI chạy khoảng **4–6,5 phút** (đo được ở 3 lần tập bằng `claude -p`, vì AI tự chạy lại test và `validate:spec`). Trong thời gian đó, **Người trình bày** chiếu slide 9, giải thích bảng ALLOW/STOP, rồi mở bộ evidence quay sẵn (`docs/reports/demo/backup/evidence/index.md`) để giới thiệu trước định dạng của Màn 3. **Không chạy test nào khác trong lúc AI đang chạy**, vì hai lần chạy sẽ dùng chung thư mục `output/`.
+AI chạy khoảng **4–6,5 phút** (đo được ở 3 lần tập bằng `claude -p`, vì AI tự chạy lại test và `validate:spec`). Trong thời gian đó, chuyển sang trình duyệt, chiếu slide 9, giải thích bảng ALLOW/STOP, rồi mở bộ evidence quay sẵn (`docs/reports/demo/backup/evidence/index.md`) để giới thiệu trước định dạng của Màn 3. **Không chạy test nào khác trong lúc AI đang chạy**, vì hai lần chạy sẽ dùng chung thư mục `output/`.
 
 **Kết quả cần đạt.** Đã tập 3 lần bằng đúng lệnh `/fix-rerun` (Claude Code headless, Sonnet). STOP ở `TC-LEAVE-103-001` đúng cả 3/3 lần. ALLOW ở `TC-LEAVE-102-003` đúng 2/2 lần có lỗi; ở lần còn lại, case này không fail vì độ trễ của v2 lúc đó chỉ 1,5 giây, nay đã tăng lên 3 giây và đã kiểm tra fail ổn định 3/3 lần chạy:
 
@@ -198,7 +196,7 @@ git diff -- tests/e2e/features/manager-leave-approval/   # rỗng
 # Terminal B
 git checkout -- tests/e2e/pages/leave-requests.page.ts
 # Terminal A: Ctrl+C, rồi
-git checkout main && npm start
+npm start
 ```
 
 ---
@@ -268,7 +266,7 @@ git diff -- docs/scenarios/ tests/     # rỗng
 
 ### 46–60′ | Slide 10–11: Hiện trạng, việc còn lại, hỏi đáp
 
-**Người trình bày** chiếu slide 10 (việc còn lại ở base template và khi áp dụng vào dự án), rồi slide 11 để hỏi đáp.
+Chiếu slide 10 (việc còn lại ở base template và khi áp dụng vào dự án), rồi slide 11 để hỏi đáp.
 
 **Câu hỏi có thể gặp:**
 
@@ -281,7 +279,7 @@ git diff -- docs/scenarios/ tests/     # rỗng
 ## 3. Điểm cần lưu ý khi tập
 
 - App lưu dữ liệu trong bộ nhớ: mỗi lần khởi động lại, dữ liệu trở về 3 đơn mẫu ban đầu. Đơn được tạo bằng UI trong `TC-LEAVE-102-003` không được dọn (không đi qua seed), nhưng sẽ mất khi app khởi động lại.
-- Kết quả của AI có thể khác nhau giữa các lần chạy. Nên tập lại ít nhất một lần trên máy demo. Lệnh tập không cần thao tác tay (chạy trong repo test, app ở `release-v2`):
+- Kết quả của AI có thể khác nhau giữa các lần chạy. Nên tập lại ít nhất một lần trên máy demo. Lệnh tập không cần thao tác tay (chạy trong repo test, app chạy bằng `npm run start:v2`):
   `claude -p "/fix-rerun <prompt ở Màn 2>" --allowedTools "Bash,Read,Edit,Write,Grep,Glob"`; sau đó chạy `git checkout -- tests/` để hoàn tác.
 - Chạy Sync Scenario và Fix Rerun song song: Fix Rerun có thể đọc thấy gap report vừa sinh. Việc này không ảnh hưởng kết luận ở buổi tập, nhưng nhớ xoá gap report trước giờ họp.
 - Không gõ tay tên Feature có ký tự `·` và `—`; copy từ file scenario.

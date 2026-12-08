@@ -19,9 +19,9 @@ module.exports = {
   ignorePatterns: ['.eslintrc.js', 'steps.d.ts', 'steps.js'],
   overrides: [
     {
-      // Plain Node CLI scripts: not in tsconfig, so parse them without the TS
+      // Plain Node CLI scripts (and the demo app): not in tsconfig, so parse them without the TS
       // project (no type-aware rules) instead of leaving them unlinted.
-      files: ['scripts/**/*.js'],
+      files: ['scripts/**/*.js', 'demo-app/**/*.js'],
       parserOptions: { project: null, sourceType: 'script', ecmaVersion: 2022 },
       rules: {
         '@typescript-eslint/no-require-imports': 'off',

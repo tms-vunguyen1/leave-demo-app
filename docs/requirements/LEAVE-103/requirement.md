@@ -1,6 +1,6 @@
 # LEAVE-103: Quản lý duyệt đơn nghỉ phép
 
-> Ticket mô phỏng cho app demo `leave-demo-app` (không có trên Redmine thật).
+> Ticket mô phỏng cho app demo trong `demo-app/` (không có trên Redmine thật).
 
 ## Description
 

@@ -5,7 +5,7 @@
 | **Thời lượng** | 60 phút |
 | **Thành phần** | DM, leader, dev phụ trách cải tiến, QC |
 | **Mục tiêu** | Báo cáo kết quả 10 cải tiến và cho thấy các cải tiến chạy thật; buổi họp không cần ra quyết định |
-| **Ứng dụng demo** | Quản lý đơn nghỉ phép (`leave-demo-app`), do team tự xây dựng để demo ổn định |
+| **Ứng dụng demo** | Quản lý đơn nghỉ phép (thư mục `demo-app/` trong branch demo), do team tự xây dựng để demo ổn định |
 | **Tài liệu trình chiếu** | `docs/reports/demo/slides.html` (mở bằng trình duyệt, phím ← → để chuyển slide, phím F để bật toàn màn hình) |
 | **Kịch bản chi tiết** | `docs/reports/demo/kich-ban.md` |
 

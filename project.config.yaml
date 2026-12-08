@@ -12,7 +12,7 @@ appsUnderTest:
   default: web
   repos:
     web:
-      url: "https://github.com/tms-vunguyen1/leave-demo-app.git"
+      url: "" # demo: source app nằm ngay trong demo-app/ của branch này
       defaultBranch: main
       diffBaseBranch: main
       pathFilters:

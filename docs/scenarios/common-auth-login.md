@@ -1,4 +1,4 @@
-<!-- Source: Redmine LEAVE-101, app repo web @ main/16bf7dd -->
+<!-- Source: Redmine LEAVE-101, app web @ demo-app/ (v1) -->
 ## Feature: Common · Authentication — Login
 
 ## Page: /login

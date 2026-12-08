@@ -1,4 +1,4 @@
-<!-- Source: Redmine LEAVE-103, app repo web @ main/16bf7dd -->
+<!-- Source: Redmine LEAVE-103, app web @ demo-app/ (v1) -->
 ## Feature: Role: manager · Leave — Approval
 
 ## Page: /approvals
