@@ -26,7 +26,9 @@ async function main(): Promise<number> {
   }
   const settings = resolveEvidenceSettings();
 
-  const code = runTagged(process.argv.slice(2), { [EVIDENCE_ENV]: '1' }, usage);
+  // Always headless: in a headed window every screenshot resizes the page surface, so the
+  // recorded video jumps between two layouts (visible flicker). Headless frames stay stable.
+  const code = runTagged(process.argv.slice(2), { [EVIDENCE_ENV]: '1', HEADLESS: 'true' }, usage);
   const { metas, warnings } = await finalizeEvidence(ffmpeg, settings);
   for (const warning of warnings) console.warn(`warning: ${warning}`);
   console.log(`Evidence: ${metas.length} test case(s) → ${EVIDENCE_ROOT}/index.md`);

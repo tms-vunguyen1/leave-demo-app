@@ -63,7 +63,7 @@ Tổng quan: 10/10 cải tiến đã hoàn thành theo kết quả kiểm chứn
 | 10–13 phút | Giới thiệu ứng dụng Đơn nghỉ phép | Slide 7, mở app trên trình duyệt | Nắm được 3 màn hình nghiệp vụ, 2 role và phạm vi 11 test case. |
 | 13–21 phút | Demo 1 – Kiểm chứng bộ test trên v1: Auth session, Seed/cleanup và Test execution profile | `npm test` | `OK | 10 passed`; session được tái sử dụng theo role; dữ liệu seed được tạo và dọn dẹp; case `@manual` không được thực thi. |
 | 21–33 phút | Demo 2 – Kiểm chứng khả năng xử lý lỗi: Deploy v2, Fail Report và Fix Rerun | Slide 8–9, `npm run start:v2`, `npm test`, `npm run report:fail`, `/fix-rerun` | 2 case fail; AI tự sửa 1 case (ALLOW), dừng 1 case (STOP). |
-| 33–38 phút | Demo 3 – Evidence: Ghi nhận kết quả kiểm thử | `HEADLESS=true npm run evidence -- @TC-LEAVE-102-003` | Tạo video MP4, ảnh chụp từng bước và runbook. |
+| 33–38 phút | Demo 3 – Evidence: Ghi nhận kết quả kiểm thử | `npm run evidence -- @TC-LEAVE-102-003` | Tạo video MP4, ảnh chụp từng bước và runbook. |
 | 38–46 phút | Demo 4 – Sync Scenario: Kiểm tra ảnh hưởng khi requirement thay đổi | `spec-delta.md`, `/sync-scenario LEAVE-103, spec-delta` (đã khởi động song song từ Demo 2) | Tạo Gap Report với trạng thái ❌ drift; scenario và test không bị tự động chỉnh sửa. |
 | 46–60 phút | Tổng kết, hiện trạng và Q&A | Slide 10–11 | Tổng kết kết quả, phạm vi áp dụng, các nội dung còn lại và giải đáp câu hỏi. |
 

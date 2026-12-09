@@ -358,11 +358,11 @@ npm start                # log: Leave demo app (v1)
 **Thao tác (Terminal B):**
 
 ```bash
-HEADLESS=true npm run evidence -- @TC-LEAVE-102-003     # khoảng 20 giây
+npm run evidence -- @TC-LEAVE-102-003     # khoảng 20 giây
 open output/evidence/index.md
 ```
 
-Luôn chạy evidence với `HEADLESS=true`: khi mở cửa sổ trình duyệt, mỗi lần chụp ảnh từng bước làm khung trang co giãn, nên video bị chớp và giật. Ở chế độ headless, video mượt (đã kiểm tra cả 10 TC).
+Lệnh evidence luôn tự chạy headless, kể cả khi `.env` đặt `HEADLESS=false`. Nếu mở cửa sổ trình duyệt, mỗi lần chụp ảnh từng bước làm khung trang co giãn và video bị chớp.
 
 Mở video `output/evidence/employee-leave-requests/TC-LEAVE-102-003/TC-LEAVE-102-003.mp4` và runbook cùng thư mục: mỗi bước có mốc thời gian và ảnh chụp.
 
@@ -451,7 +451,7 @@ git diff -- docs/scenarios/ tests/     # rỗng
 | Fix Rerun (app trong `demo-app/`, đã bỏ ghi chú gợi ý) | `/fix-rerun` qua `claude -p` (Sonnet) | ALLOW và STOP đúng; 96 giây, khoảng 0,28 USD; AI không mở `docs/reports/` |
 | Sync Scenario (prompt dán) | `/sync-scenario` qua `claude -p` | `❌ drift`, 4 gap, khoảng 141 giây, khoảng 0,78 USD; không sửa scenario |
 | Sync Scenario (lệnh một dòng, `spec-delta`) | `/sync-scenario LEAVE-103, spec-delta` qua `claude -p` | `❌ drift`, 4 gap, 4 câu hỏi mở, 59 giây, khoảng 0,32 USD; không sửa scenario |
-| Evidence | `HEADLESS=true npm run evidence` cho 3 nhóm | Đủ 10 TC, video 3–11 giây/TC, không có frame chớp; ô mật khẩu được làm mờ |
+| Evidence | `npm run evidence` cho 3 nhóm | Đủ 10 TC, video 3–11 giây/TC, không có frame chớp; ô mật khẩu được làm mờ |
 
 **Điểm cần lưu ý:**
 

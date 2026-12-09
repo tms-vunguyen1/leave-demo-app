@@ -25,7 +25,7 @@ npm run evidence -- @TC-AUTH-001      # one TC (tag @TC-… needs testManagement
 npm run evidence -- @smoke            # a whole group
 ```
 
-One tag only, same rules as `npm run test:tag` (the `@manual` / `@skip` opt-out still applies). Recording is **off** in every other command and in CI.
+One tag only, same rules as `npm run test:tag` (the `@manual` / `@skip` opt-out still applies). Recording is **off** in every other command and in CI. The runner always records headless, whatever `HEADLESS` says: in a headed window each screenshot resizes the page surface and the video flickers.
 
 ## Output (`output/evidence/`, kept by `npm run clean`)
 
