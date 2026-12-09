@@ -44,7 +44,7 @@ Cloning the front-end to cross-check a requirement: only under `.app-under-test/
 | `npm run html:outline` | Extract a selector-relevant YAML outline from an HTML snapshot (skill `html-to-outline`) |
 | `npm run clean:html` | Clean HTML snapshots before committing |
 | `npm run auth:clear-cache` | Clear per-role Playwright storageState cache (`output/auth-storage/`) |
-| Pre-commit (husky) | `.lintstagedrc.cjs`: ESLint every staged `.ts`/`.js` except generated `steps.d.ts` and the standalone `steps.js`, then Prettier. No `tsc` — type errors are caught by `validate:spec` in CI |
+| Pre-commit (husky) | `.lintstagedrc.cjs`: ESLint every staged `.ts`/`.js` except generated `steps.d.ts` and the standalone `steps.js`, then Prettier, then `tsc --noEmit` (whole project) when a `.ts` file is staged. It also reads files with only unstaged edits, so it can block on (or be fooled by) work that is not being committed; `validate:spec` in CI stays the final gate, including for `--no-verify` commits |
 
 Claude Code: the matching commands live in `.claude/commands/` (described in [docs/AI-CONFIG.md](docs/AI-CONFIG.md#commands)).
 

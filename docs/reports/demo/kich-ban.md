@@ -169,7 +169,7 @@ Các điểm nhấn mạnh:
 
 | Cải tiến | Trước | Sau | Có thể chỉ cho người xem |
 |---|---|---|---|
-| 2.1 Pre-commit | Không kiểm tra gì khi commit; code lỗi vẫn được commit, chỉ CI mới phát hiện | `husky` + `lint-staged` tự chạy ESLint và Prettier trên các file được commit; commit có lỗi lint bị chặn ngay trên máy | Khi commit trong repo demo, terminal in các bước `eslint --fix` và `prettier` |
+| 2.1 Pre-commit | Không kiểm tra gì khi commit; code lỗi vẫn được commit, chỉ CI mới phát hiện | `husky` + `lint-staged` tự chạy ESLint, Prettier và `tsc` khi commit; commit có lỗi lint hoặc lỗi kiểu dữ liệu bị chặn ngay trên máy | Khi commit trong repo demo, terminal in các bước `eslint --fix`, `prettier` và `tsc --noEmit` |
 | 2.7 AGENTS.md | Chưa có; những việc AI không được tự ý làm nằm rải rác ở nhiều file | Một file `AGENTS.md` ở thư mục gốc, được `CLAUDE.md` tự nạp; AI trả lời đúng như trước nhưng tốn ít token hơn khoảng 3 lần | Mục *What AI must not do* trong `AGENTS.md`, cũng là quy tắc mà Demo 2 dựa vào |
 | 2.8 Naming | Tên Feature, thư mục và tag đặt tự do; gõ nhầm một ký tự là Allure tách feature làm hai nhánh | Tên theo mẫu `{Phạm vi} · {Module} — {Màn hình}`, tag `@<thư mục>`, `@role-<role>`, `@TC-<mã>`; `npm run validate:naming` chặn tên sai trước khi chạy test | Tên Feature trong repo demo: `Role: employee · Leave — My requests`, `Role: manager · Leave — Approval`, `Common · Authentication — Login` |
 

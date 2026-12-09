@@ -355,10 +355,11 @@ Hook `pre-commit` (husky + lint-staged) chạy tự động khi `git commit`; c�
 |--------|--------|--------|
 | `eslint --fix --max-warnings=0` | file `*.ts` đã stage, **trừ** `steps.d.ts` | Sửa được thì tự sửa; còn lỗi thì **chặn commit** |
 | `prettier --write` | file `*.{ts,js}` và `*.json` đã stage | Format lại và đưa vào commit |
+| `tsc --noEmit` | toàn bộ project, chỉ chạy khi có file `*.ts` đã stage | Có lỗi kiểu dữ liệu thì **chặn commit** |
 
 ESLint chỉ chạy trên file `*.ts`, giống `npm run lint` (`eslint . --ext .ts`). File `.js` không nằm trong `tsconfig.json` nên chạy ESLint sẽ báo lỗi `parserOptions.project`. `steps.d.ts` là file sinh tự động, đã có `npm run check:def` kiểm riêng. Hai loại file này vẫn được Prettier format như bình thường.
 
-Hook **không** chạy `tsc`: lint-staged chỉ thao tác trên file đã stage, còn `tsc` luôn đọc cả working tree — giữ nó trong hook sẽ vừa chặn nhầm vì file chưa stage, vừa cho lọt khi bản đã stage lỗi mà working tree đã sửa. Lỗi type được bắt ở CI (`npm run validate:spec`), và ở máy thì `ts-node` type-check mỗi lần chạy `npm test`.
+Bước `tsc` kiểm tra toàn bộ project (khoảng 3–4 giây). Trước khi chạy, lint-staged tạm ẩn phần chưa stage của những file stage một phần. Tuy vậy, file chỉ có thay đổi chưa stage vẫn được `tsc` đọc, dẫn đến hai trường hợp: file đó có lỗi kiểu dữ liệu thì commit bị chặn (cần sửa hoặc `git stash` trước), còn nếu file được commit phụ thuộc vào phần chưa stage của file đó thì lỗi có thể lọt qua hook. Vì vậy CI (`npm run validate:spec`) vẫn là bước chặn cuối cùng, kể cả với commit bỏ qua hook bằng `--no-verify`.
 
 Chạy tay khi cần:
 

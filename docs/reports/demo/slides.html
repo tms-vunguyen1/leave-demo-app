@@ -147,8 +147,8 @@ th{color:var(--muted);font-weight:600;font-size:15px;text-transform:uppercase;le
   <div class="grid g3">
     <div class="card"><span class="tag talk">2.1 Pre-commit</span><h3>Chặn lỗi ngay trên máy</h3>
       <p><b>Trước:</b> code lỗi vẫn commit được; CI chỉ chạy khi tạo PR vào main.</p>
-      <p style="margin-top:8px"><b>Sau:</b> husky + lint-staged chạy <code>eslint --fix</code> và Prettier mỗi lần commit; CI chạy trên cả <code>feature/**</code>.</p>
-      <p style="margin-top:8px"><b>Lưu ý:</b> lỗi kiểu TypeScript vẫn để CI chặn.</p></div>
+      <p style="margin-top:8px"><b>Sau:</b> husky + lint-staged chạy <code>eslint --fix</code>, Prettier và <code>tsc</code> mỗi lần commit; CI chạy trên cả <code>feature/**</code>.</p>
+      <p style="margin-top:8px"><b>Lưu ý:</b> commit chậm thêm khoảng 2–3 giây; bỏ qua hook thì CI vẫn chặn.</p></div>
     <div class="card"><span class="tag talk">2.7 AGENTS.md</span><h3>Một nguồn hướng dẫn cho AI</h3>
       <p><b>Trước:</b> quy tắc nằm rải rác trong nhiều file; mỗi AI agent đọc một kiểu.</p>
       <p style="margin-top:8px"><b>Sau:</b> <code>AGENTS.md</code> (10.8 KB) tóm tắt lệnh, convention và <b>danh sách việc AI không được tự làm</b>; <code>CLAUDE.md</code> tự nạp file này.</p>
