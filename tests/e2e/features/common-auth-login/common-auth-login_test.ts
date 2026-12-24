@@ -1,6 +1,7 @@
 // Feature string must match `## Feature:` in docs/scenarios/common-auth-login.md
 Feature('Common · Authentication — Login');
 
+import { displayNameByEmail } from '../../../data/leave-users';
 import { testUsers } from '../../../data/test.data';
 import AppHeaderPage from '../../pages/app-header.page';
 import LoginPage from '../../pages/login.page';
@@ -19,7 +20,7 @@ Scenario('TC-LEAVE-101-001: Nhân viên đăng nhập thành công', ({ I }) => 
   loginPage.login(testUsers.employee.email, testUsers.employee.password);
   I.waitInUrl('/requests', 5);
   I.seeCurrentUrlEquals('/requests');
-  header.seeCurrentUserName('Nguyễn Văn An');
+  header.seeCurrentUserName(displayNameByEmail[testUsers.employee.email]);
 })
   .tag('@common-auth-login')
   .tag('@TC-LEAVE-101-001')

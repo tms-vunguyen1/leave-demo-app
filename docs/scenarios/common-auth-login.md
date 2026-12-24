@@ -14,7 +14,7 @@
 
 **Expected Result:**
 - Chuyển tới `/requests`
-- Header hiển thị tên "Nguyễn Văn An"
+- Header hiển thị tên của tài khoản vừa đăng nhập (ví dụ `nhanvien@demo.local` → "Nguyễn Văn An")
 
 ---
 
