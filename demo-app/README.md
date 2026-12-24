@@ -42,4 +42,4 @@ npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 ## Phiên bản
 
 Nhánh `demo/release-v2` là bản release 2 mà dev vừa deploy (bản v1, nơi bộ E2E chạy xanh, là tag `demo-v1`). Release note:
-  1. Thông báo tạo đơn thành công chuyển sang component toast phía client.
+  1. Thông báo tạo đơn thành công chuyển sang component toast phía client: toast hiện sau khi trang danh sách tải xong, chậm tối đa 3 giây (đúng thiết kế, nội dung thông báo không đổi).
