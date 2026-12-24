@@ -72,3 +72,72 @@ test('employee seeds and deletes a request; manager approves one', async () => {
     404
   );
 });
+
+// ---------- demo switches (off by default) ----------
+async function startWith(port, env) {
+  const p = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) {
+    try {
+      if ((await fetch(`http://localhost:${port}/health`)).ok) return p;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  p.kill();
+  throw new Error('server did not start');
+}
+const loginAt = (port, email) =>
+  fetch(`http://localhost:${port}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'Demo@123' }),
+  });
+const meAt = async (port, cookie) =>
+  (await fetch(`http://localhost:${port}/api/me`, { headers: { Cookie: cookie } })).status;
+const cookieOf = (res) => res.headers.get('set-cookie').split(';')[0];
+
+test('switches off: no extra employee, a session outlives a second login', async () => {
+  assert.strictEqual((await loginAt(PORT, 'nhanvien2@demo.local')).status, 401);
+  const first = cookieOf(await loginAt(PORT, 'nhanvien@demo.local'));
+  await loginAt(PORT, 'nhanvien@demo.local');
+  assert.strictEqual(await meAt(PORT, first), 200);
+});
+
+test('DEMO_EXTRA_EMPLOYEES=2 adds nhanvien2 and nhanvien3 only', async () => {
+  const p = await startWith(3998, { DEMO_EXTRA_EMPLOYEES: '2' });
+  try {
+    for (const email of ['nhanvien2@demo.local', 'nhanvien3@demo.local']) {
+      const res = await loginAt(3998, email);
+      assert.strictEqual(res.status, 200);
+      assert.strictEqual((await res.json()).data.role, 'employee');
+    }
+    assert.strictEqual((await loginAt(3998, 'nhanvien4@demo.local')).status, 401);
+  } finally {
+    p.kill();
+  }
+});
+
+test('SESSION_TTL_SEC=1 expires the session', async () => {
+  const p = await startWith(3997, { SESSION_TTL_SEC: '1' });
+  try {
+    const c = cookieOf(await loginAt(3997, 'quanly@demo.local'));
+    assert.strictEqual(await meAt(3997, c), 200);
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.strictEqual(await meAt(3997, c), 401);
+  } finally {
+    p.kill();
+  }
+});
+
+test('SINGLE_SESSION=1 ends the earlier session of the same user only', async () => {
+  const p = await startWith(3996, { SINGLE_SESSION: '1' });
+  try {
+    const first = cookieOf(await loginAt(3996, 'nhanvien@demo.local'));
+    const other = cookieOf(await loginAt(3996, 'quanly@demo.local'));
+    const second = cookieOf(await loginAt(3996, 'nhanvien@demo.local'));
+    assert.strictEqual(await meAt(3996, first), 401);
+    assert.strictEqual(await meAt(3996, second), 200);
+    assert.strictEqual(await meAt(3996, other), 200);
+  } finally {
+    p.kill();
+  }
+});

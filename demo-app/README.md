@@ -32,6 +32,14 @@ npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 | `DELETE /api/leave-requests/:id` | (Chủ đơn) Xoá đơn → 204, hoặc 404 nếu không tồn tại |
 | `POST /api/leave-requests/:id/approve` \| `reject` | (Quản lý) Duyệt hoặc từ chối đơn |
 
+## Cờ demo (mặc định tắt)
+
+| Biến môi trường | Tác dụng |
+|---|---|
+| `DEMO_EXTRA_EMPLOYEES=N` | Thêm N nhân viên `nhanvien2@demo.local` … `nhanvien<N+1>@demo.local` (cùng mật khẩu nhân viên), để mỗi worker song song có một tài khoản riêng |
+| `SESSION_TTL_SEC=N` | Session hết hạn N giây sau khi đăng nhập (`/api/me` trả 401), dùng để làm session trong cache bị cũ |
+| `SINGLE_SESSION=1` | Lần đăng nhập mới kết thúc các session trước đó của cùng người dùng, nên hai worker dùng chung một tài khoản sẽ đá nhau ra |
+
 ## Phiên bản
 
 - `npm start` (v1): bản mà bộ E2E đang chạy xanh.

@@ -36,6 +36,25 @@ const users = [
 ];
 const HOME = { employee: '/requests', manager: '/approvals' };
 
+// Demo switches for the phase-2 runs — all off by default, so the app behaves exactly as before.
+// DEMO_EXTRA_EMPLOYEES=N  N more employees nhanvien2..nhanvien<N+1>@demo.local (same password), for
+//                         one account per parallel worker.
+// SESSION_TTL_SEC=N       a session dies N seconds after login (/api/me → 401), to make a cached session stale.
+// SINGLE_SESSION=1        a new login ends that user's earlier sessions, so two workers sharing one
+//                         account log each other out.
+const EXTRA_EMPLOYEES = Math.max(0, Number(process.env.DEMO_EXTRA_EMPLOYEES) || 0);
+const SESSION_TTL_MS = Math.max(0, Number(process.env.SESSION_TTL_SEC) || 0) * 1000;
+const SINGLE_SESSION = process.env.SINGLE_SESSION === '1';
+for (let i = 2; i <= EXTRA_EMPLOYEES + 1; i++) {
+  users.push({
+    id: users.length + 1,
+    email: `nhanvien${i}@demo.local`,
+    password: process.env.DEMO_EMPLOYEE_PASSWORD || 'Demo@123',
+    name: `Nhân viên ${i}`,
+    role: 'employee',
+  });
+}
+
 let nextId = 1;
 const requests = [];
 function addRequest({ userId, fromDate, toDate, reason, status = 'pending' }) {
@@ -47,7 +66,7 @@ addRequest({ userId: 1, fromDate: '2026-11-03', toDate: '2026-11-04', reason: 'V
 addRequest({ userId: 1, fromDate: '2026-11-20', toDate: '2026-11-20', reason: 'Khám sức khoẻ', status: 'rejected' });
 addRequest({ userId: 1, fromDate: '2026-12-22', toDate: '2026-12-23', reason: 'Về quê', status: 'pending' });
 
-const sessions = new Map(); // sid -> userId
+const sessions = new Map(); // sid -> { userId, expiresAt }
 
 // ---------- helpers ----------
 const esc = (s) =>
@@ -63,7 +82,9 @@ function currentUser(req) {
     .split(/;\s*/)
     .find((c) => c.startsWith(`${COOKIE}=`))
     ?.slice(COOKIE.length + 1);
-  return users.find((u) => u.id === sessions.get(sid));
+  const s = sessions.get(sid);
+  if (s && s.expiresAt && Date.now() >= s.expiresAt) sessions.delete(sid);
+  return sessions.has(sid) ? users.find((u) => u.id === s.userId) : undefined;
 }
 
 // One console line per login / API write, so a demo can show what the test run did to the app.
@@ -71,8 +92,9 @@ const log = (msg) => console.log(`${new Date().toTimeString().slice(0, 8)}  ${ms
 
 function startSession(res, user, via) {
   log(`[đăng nhập] ${via.padEnd(4)} ${user.email}`);
+  if (SINGLE_SESSION) for (const [k, s] of sessions) if (s.userId === user.id) sessions.delete(k);
   const sid = crypto.randomUUID();
-  sessions.set(sid, user.id);
+  sessions.set(sid, { userId: user.id, expiresAt: SESSION_TTL_MS ? Date.now() + SESSION_TTL_MS : 0 });
   res.setHeader('Set-Cookie', `${COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax`);
 }
 
