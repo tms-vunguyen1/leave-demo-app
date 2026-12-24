@@ -5,8 +5,7 @@
 ## Chạy
 
 ```bash
-npm start        # bản v1, http://localhost:3000 (đổi cổng bằng PORT=xxxx)
-npm run start:v2 # bản v2 (APP_VERSION=v2)
+npm start        # bản v2, http://localhost:3000 (đổi cổng bằng PORT=xxxx)
 npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 ```
 
@@ -42,7 +41,5 @@ npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 
 ## Phiên bản
 
-- `npm start` (v1): bản mà bộ E2E đang chạy xanh.
-- `npm run start:v2` (`APP_VERSION=v2`): bản release 2 mà dev vừa deploy. Release note:
+Nhánh `demo/release-v2` là bản release 2 mà dev vừa deploy (bản v1, nơi bộ E2E chạy xanh, là tag `demo-v1`). Release note:
   1. Thông báo tạo đơn thành công chuyển sang component toast phía client.
-  2. Câu thông báo khi duyệt đơn được viết lại.

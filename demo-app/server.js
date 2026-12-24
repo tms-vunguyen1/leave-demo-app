@@ -6,15 +6,14 @@ const http = require('node:http');
 const PORT = Number(process.env.PORT) || 3000;
 const COOKIE = 'leave_sid';
 
-// APP_VERSION=v2: release 2 (client-side toast for a created request, reworded approve toast).
-const IS_V2 = process.env.APP_VERSION === 'v2';
+// Release 2: the created-request notice is a client-side toast.
 const MSG = {
   created: 'Đã gửi đơn thành công',
-  approved: IS_V2 ? 'Duyệt đơn thành công' : 'Đã duyệt đơn',
+  approved: 'Duyệt đơn thành công',
   rejected: 'Đã từ chối đơn',
   loginFailed: 'Email hoặc mật khẩu không đúng',
 };
-const CREATED_TOAST_DELAY_MS = IS_V2 ? 3000 : 0; // v1: server-rendered; v2: client-side toast
+const CREATED_TOAST_DELAY_MS = 3000; // client-side toast, shown after the redirect
 
 const STATUS = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối' };
 
@@ -375,4 +374,4 @@ http
       send(res, 500, 'Internal error', 'text/plain');
     })
   )
-  .listen(PORT, () => console.log(`Leave demo app (${IS_V2 ? 'v2' : 'v1'}) on http://localhost:${PORT}`));
+  .listen(PORT, () => console.log(`Leave demo app (v2) on http://localhost:${PORT}`));
