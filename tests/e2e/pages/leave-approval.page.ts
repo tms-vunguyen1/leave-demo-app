@@ -27,6 +27,16 @@ class LeaveApprovalPage extends BasePage {
     this.I.waitForText(text, 5, this.toast);
   }
 
+  /** Long leave (4+ days) for a manager without the senior right: approve is locked. */
+  seeApproveLocked(requestId: string) {
+    this.I.waitForElement(`[data-testid="approve-${requestId}"][disabled]`, 5);
+    this.I.see('Cần quản lý cấp cao duyệt', `[data-testid="need-senior-${requestId}"]`);
+  }
+
+  waitForPendingRequestGone(requestId: string) {
+    this.I.waitForInvisible(this.row(requestId), 5);
+  }
+
   dontSeePendingRequest(requestId: string) {
     this.I.dontSeeElement(this.row(requestId));
   }

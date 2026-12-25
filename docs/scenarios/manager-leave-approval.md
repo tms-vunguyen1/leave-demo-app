@@ -28,3 +28,29 @@
 **Expected Result:**
 - Hiển thị thông báo "Đã từ chối đơn"
 - Đơn biến mất khỏi danh sách chờ duyệt
+
+---
+
+### Test Case: TC-LEAVE-103-003 [AC] Quản lý cấp cao duyệt đơn 5 ngày
+
+**Pre-condition:** Đã đăng nhập bằng tài khoản quản lý cấp cao (`manager`, tài khoản `TEST_MANAGER_2_EMAIL`); nhân viên có một đơn 5 ngày "Chờ duyệt" (tạo qua API seed)
+
+**Steps:**
+1. Mở `/approvals`
+2. Bấm "Duyệt" ở đơn 5 ngày vừa tạo
+
+**Expected Result:**
+- Đơn biến mất khỏi danh sách chờ duyệt
+
+---
+
+### Test Case: TC-LEAVE-103-004 [AC] Quản lý thường không duyệt được đơn 5 ngày
+
+**Pre-condition:** Đã đăng nhập bằng tài khoản quản lý thường (`manager`, tài khoản `TEST_MANAGER_EMAIL`); nhân viên có một đơn 5 ngày "Chờ duyệt" (tạo qua API seed)
+
+**Steps:**
+1. Mở `/approvals`
+
+**Expected Result:**
+- Nút "Duyệt" của đơn 5 ngày bị khoá
+- Hiển thị "Cần quản lý cấp cao duyệt" ở đơn đó

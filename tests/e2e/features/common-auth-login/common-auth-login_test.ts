@@ -33,6 +33,7 @@ Scenario('TC-LEAVE-101-002: Quản lý đăng nhập thành công', ({ I }) => {
   I.seeCurrentUrlEquals('/approvals');
 })
   .tag('@common-auth-login')
+  .tag('@role-manager')
   .tag('@TC-LEAVE-101-002');
 
 Scenario('TC-LEAVE-101-003: Đăng nhập sai mật khẩu', ({ I }) => {

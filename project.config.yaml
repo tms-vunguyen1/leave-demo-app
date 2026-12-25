@@ -49,8 +49,14 @@ auth:
         - { usernameEnv: TEST_EMPLOYEE_3_EMAIL, passwordEnv: TEST_EMPLOYEE_3_PASSWORD }
         - { usernameEnv: TEST_EMPLOYEE_4_EMAIL, passwordEnv: TEST_EMPLOYEE_4_PASSWORD }
     manager:
-      usernameEnv: TEST_MANAGER_EMAIL
-      passwordEnv: TEST_MANAGER_PASSWORD
+      # 2 quản lý, khác quyền: quanly (thường) chỉ duyệt đơn dưới 4 ngày; quanly2 (cấp cao) duyệt được cả đơn dài ngày
+      accounts:
+        - { usernameEnv: TEST_MANAGER_EMAIL, passwordEnv: TEST_MANAGER_PASSWORD }
+        - { usernameEnv: TEST_MANAGER_2_EMAIL, passwordEnv: TEST_MANAGER_2_PASSWORD }
+  # TC cần đúng tài khoản có (hoặc không có) quyền nào thì ghim tài khoản đó; các TC này chạy ở đợt 2 (tuần tự)
+  accountRules:
+    - { match: { tc: [TC-LEAVE-103-003] }, role: manager, account: TEST_MANAGER_2_EMAIL }
+    - { match: { tc: [TC-LEAVE-103-004] }, role: manager, account: TEST_MANAGER_EMAIL }
 
 testManagement:
   provider: none # testrail | jira | redmine | none
