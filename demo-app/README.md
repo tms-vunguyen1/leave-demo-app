@@ -15,7 +15,9 @@ npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 | Role | Email | Mật khẩu mặc định |
 |---|---|---|
 | `employee` (Nhân viên) | `nhanvien@demo.local` | `Demo@123` (đổi bằng `DEMO_EMPLOYEE_PASSWORD`) |
-| `manager` (Quản lý) | `quanly@demo.local` | `Demo@123` (đổi bằng `DEMO_MANAGER_PASSWORD`) |
+| `employee` (Nhân viên 2–4) | `nhanvien2@demo.local` … `nhanvien4@demo.local` | Giống nhân viên (bật sẵn, đổi số lượng bằng `DEMO_EXTRA_EMPLOYEES`) |
+| `manager` (Quản lý thường) | `quanly@demo.local` | `Demo@123` (đổi bằng `DEMO_MANAGER_PASSWORD`); chỉ duyệt được đơn dưới 4 ngày |
+| `manager` (Quản lý cấp cao) | `quanly2@demo.local` | Giống quản lý; duyệt được cả đơn từ 4 ngày trở lên |
 
 ## Màn hình và API
 
@@ -42,7 +44,4 @@ npm test         # smoke test cho API mà helper seed/auth của E2E sử dụng
 
 ## Phiên bản
 
-- `npm start` (v1): bản mà bộ E2E đang chạy xanh.
-- `npm run start:v2` (`APP_VERSION=v2`): bản release 2 mà dev vừa deploy. Release note:
-  1. Thông báo tạo đơn thành công chuyển sang component toast phía client.
-  2. Câu thông báo khi duyệt đơn được viết lại.
+Nhánh `demo/phase2-app-v1`: bản release 1 dùng cho demo Phase 2.
