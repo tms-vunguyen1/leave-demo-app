@@ -1,0 +1,90 @@
+diff --git a/docs/scenarios/employee-leave-requests.md b/docs/scenarios/employee-leave-requests.md
+index 0430488..4a761d3 100644
+--- a/docs/scenarios/employee-leave-requests.md
++++ b/docs/scenarios/employee-leave-requests.md
+@@ -5,6 +5,8 @@
+ 
+ ### Test Case: TC-LEAVE-102-001 [AC+Code-confirmed] Lọc danh sách theo trạng thái Chờ duyệt
+ 
++**Covers:** AC-2
++
+ **Pre-condition:** Đã đăng nhập bằng role `employee`; có một đơn "Chờ duyệt" và một đơn "Đã duyệt" (tạo qua API seed)
+ 
+ **Steps:**
+@@ -20,6 +22,8 @@
+ 
+ ### Test Case: TC-LEAVE-102-002 [AC+Code-confirmed] Lọc danh sách theo trạng thái Đã duyệt
+ 
++**Covers:** AC-2
++
+ **Pre-condition:** Đã đăng nhập bằng role `employee`; có một đơn "Chờ duyệt" và một đơn "Đã duyệt" (tạo qua API seed)
+ 
+ **Steps:**
+@@ -35,6 +39,8 @@
+ 
+ ### Test Case: TC-LEAVE-102-003 [AC+Code-confirmed] Tạo đơn nghỉ phép thành công
+ 
++**Covers:** AC-3
++
+ **Pre-condition:** Đã đăng nhập bằng role `employee`
+ 
+ **Steps:**
+@@ -51,6 +57,8 @@
+ 
+ ### Test Case: TC-LEAVE-102-004 [AC+Code-confirmed] Không tạo được đơn khi Đến ngày trước Từ ngày
+ 
++**Covers:** AC-4
++
+ **Pre-condition:** Đã đăng nhập bằng role `employee`
+ 
+ **Steps:**
+@@ -66,6 +74,8 @@
+ 
+ ### Test Case: TC-LEAVE-102-005 [AC+Code-confirmed] In đơn nghỉ phép
+ 
++**Covers:** AC-5
++
+ **Pre-condition:** Đã đăng nhập bằng role `employee`; có ít nhất một đơn
+ 
+ **Steps:**
+@@ -78,3 +88,40 @@
+ - Bản in không có header và các nút thao tác
+ 
+ > Hộp thoại in là cửa sổ của hệ điều hành, Playwright không điều khiển được. Case này kiểm tra thủ công (`@manual`).
++
++---
++
++### Test Case: TC-LEAVE-102-006 [AC] Danh sách chỉ có đơn của nhân viên đang đăng nhập
++
++**Covers:** AC-1
++
++**Viewpoint:** VP-181 (Permission)
++
++**Pre-condition:** Đã đăng nhập bằng role `employee`; nhân viên này có ít nhất một đơn; một nhân viên khác (ví dụ `nhanvien2`, bật `DEMO_EXTRA_EMPLOYEES`) có một đơn với lý do riêng biệt (tạo qua API seed)
++
++**Steps:**
++1. Mở `/requests`
++2. Với Trạng thái "Tất cả", đối chiếu các dòng trong danh sách
++
++**Expected Result:**
++- Danh sách có đơn của nhân viên đang đăng nhập
++- Danh sách không có đơn của nhân viên khác (lý do riêng biệt của nhân viên khác không xuất hiện)
++
++---
++
++### Test Case: TC-LEAVE-102-007 [AC] Tạo đơn được khi Đến ngày bằng Từ ngày
++
++**Covers:** AC-4
++
++**Viewpoint:** VP-061 (Boundary)
++
++**Pre-condition:** Đã đăng nhập bằng role `employee`
++
++**Steps:**
++1. Mở `/requests/new`
++2. Nhập Từ ngày: 2027-02-03, Đến ngày: 2027-02-03, Lý do: một chuỗi duy nhất
++3. Bấm "Gửi đơn"
++
++**Expected Result:**
++- Không hiển thị "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu"
++- Quay về `/requests`, đơn với lý do vừa nhập có trong danh sách
