@@ -10,7 +10,7 @@ const COOKIE = 'leave_sid';
 const MSG = {
   created: 'Đã gửi đơn thành công',
   approved: 'Duyệt đơn thành công',
-  rejected: 'Đã từ chối đơn',
+  rejected: 'Từ chối đơn thành công',
   loginFailed: 'Email hoặc mật khẩu không đúng',
 };
 const CREATED_TOAST_DELAY_MS = 3000; // client-side toast, shown after the redirect
@@ -31,8 +31,18 @@ const users = [
     password: process.env.DEMO_MANAGER_PASSWORD || 'Demo@123',
     name: 'Trần Thị Bình',
     role: 'manager',
+    canApproveLong: false, // quản lý thường: chỉ duyệt đơn dưới LONG_LEAVE_DAYS ngày
+  },
+  {
+    id: 3,
+    email: 'quanly2@demo.local',
+    password: process.env.DEMO_MANAGER_PASSWORD || 'Demo@123',
+    name: 'Lê Văn Cường',
+    role: 'manager',
+    canApproveLong: true, // quản lý cấp cao: duyệt được cả đơn dài ngày
   },
 ];
+const LONG_LEAVE_DAYS = 4; // đơn từ 4 ngày trở lên cần quản lý cấp cao duyệt
 const HOME = { employee: '/requests', manager: '/approvals' };
 
 // Demo switches for the phase-2 runs — all off by default, so the app behaves exactly as before.
@@ -41,7 +51,7 @@ const HOME = { employee: '/requests', manager: '/approvals' };
 // SESSION_TTL_SEC=N       a session dies N seconds after login (/api/me → 401), to make a cached session stale.
 // SINGLE_SESSION=1        a new login ends that user's earlier sessions, so two workers sharing one
 //                         account log each other out.
-const EXTRA_EMPLOYEES = Math.max(0, Number(process.env.DEMO_EXTRA_EMPLOYEES) || 0);
+const EXTRA_EMPLOYEES = Math.max(0, Number(process.env.DEMO_EXTRA_EMPLOYEES ?? 3));
 const SESSION_TTL_MS = Math.max(0, Number(process.env.SESSION_TTL_SEC) || 0) * 1000;
 const SINGLE_SESSION = process.env.SINGLE_SESSION === '1';
 for (let i = 2; i <= EXTRA_EMPLOYEES + 1; i++) {
@@ -123,7 +133,7 @@ async function readBody(req) {
 
 function validate({ fromDate, toDate, reason }) {
   if (!isDate(fromDate) || !isDate(toDate)) return 'Vui lòng nhập ngày bắt đầu và ngày kết thúc';
-  if (toDate < fromDate) return 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu';
+  if (toDate < fromDate) return 'Ngày kết thúc không hợp lệ';
   if (!String(reason || '').trim()) return 'Vui lòng nhập lý do';
   return null;
 }
@@ -173,7 +183,7 @@ ${error ? `<div class="error" data-testid="login-error">${esc(error)}</div>` : '
   );
 }
 
-function rows(list, withActions) {
+function rows(list, withActions, user) {
   if (!list.length) return '<p data-testid="empty-list">Không có đơn nào.</p>';
   return `<table data-testid="request-table"><thead><tr><th>Mã</th><th>Từ ngày</th><th>Đến ngày</th><th>Số ngày</th><th>Lý do</th><th>Trạng thái</th>${withActions ? '<th>Thao tác</th>' : ''}</tr></thead><tbody>
 ${list
@@ -182,7 +192,7 @@ ${list
       r
     ) => `<tr data-testid="request-row" data-id="${r.id}"><td><a href="/requests/${r.id}">#${r.id}</a></td><td>${r.fromDate}</td><td>${r.toDate}</td><td>${days(r)}</td>
 <td data-testid="request-reason">${esc(r.reason)}</td><td><span class="badge ${r.status}" data-testid="request-status">${STATUS[r.status]}</span></td>
-${withActions ? `<td><button class="btn" data-testid="approve-${r.id}" onclick="decide(${r.id},'approve')">Duyệt</button> <button class="btn danger" data-testid="reject-${r.id}" onclick="decide(${r.id},'reject')">Từ chối</button></td>` : ''}</tr>`
+${withActions ? `<td>${withActions && days(r) >= LONG_LEAVE_DAYS && !user.canApproveLong ? `<button class="btn" data-testid="approve-${r.id}" disabled>Duyệt</button> <span data-testid="need-senior-${r.id}">Cần quản lý cấp cao duyệt</span>` : `<button class="btn" data-testid="approve-${r.id}" onclick="decide(${r.id},'approve')">Duyệt</button>`} <button class="btn danger" data-testid="reject-${r.id}" onclick="decide(${r.id},'reject')">Từ chối</button></td>` : ''}</tr>`
   )
   .join('\n')}
 </tbody></table>`;
@@ -242,7 +252,7 @@ function approvalsView(user) {
   return page(
     'Duyệt đơn',
     user,
-    `<div id="toast-slot"></div><h1>Đơn chờ duyệt</h1>${rows(pending, true)}
+    `<div id="toast-slot"></div><h1>Đơn chờ duyệt</h1>${rows(pending, true, user)}
 <script>
 const MSG = ${JSON.stringify({ approve: MSG.approved, reject: MSG.rejected })};
 async function decide(id, action) {
@@ -331,6 +341,8 @@ async function handle(req, res) {
     const r = requests.find((x) => x.id === Number(m[1]));
     if (!r) return json(res, 404, { error: 'Not found' });
     if (r.status !== 'pending') return json(res, 409, { error: 'Đơn đã được xử lý' });
+    if (m[2] === 'approve' && days(r) >= LONG_LEAVE_DAYS && !user.canApproveLong)
+      return json(res, 403, { error: 'Cần quản lý cấp cao duyệt' });
     r.status = m[2] === 'approve' ? 'approved' : 'rejected';
     return json(res, 200, { data: r });
   }

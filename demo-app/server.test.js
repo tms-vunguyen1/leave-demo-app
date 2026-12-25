@@ -95,8 +95,9 @@ const meAt = async (port, cookie) =>
   (await fetch(`http://localhost:${port}/api/me`, { headers: { Cookie: cookie } })).status;
 const cookieOf = (res) => res.headers.get('set-cookie').split(';')[0];
 
-test('switches off: no extra employee, a session outlives a second login', async () => {
-  assert.strictEqual((await loginAt(PORT, 'nhanvien2@demo.local')).status, 401);
+test('defaults: 3 extra employees only, a session outlives a second login', async () => {
+  assert.strictEqual((await loginAt(PORT, 'nhanvien4@demo.local')).status, 200);
+  assert.strictEqual((await loginAt(PORT, 'nhanvien5@demo.local')).status, 401);
   const first = cookieOf(await loginAt(PORT, 'nhanvien@demo.local'));
   await loginAt(PORT, 'nhanvien@demo.local');
   assert.strictEqual(await meAt(PORT, first), 200);
@@ -140,4 +141,18 @@ test('SINGLE_SESSION=1 ends the earlier session of the same user only', async ()
   } finally {
     p.kill();
   }
+});
+
+test('long leave (4+ days) needs a senior manager to approve', async () => {
+  const emp = cookieOf(await loginAt(PORT, 'nhanvien@demo.local'));
+  const created = await fetch(`${base}/api/leave-requests`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: emp },
+    body: JSON.stringify({ fromDate: '2027-03-01', toDate: '2027-03-05', reason: 'smoke long' }),
+  });
+  const { id } = (await created.json()).data;
+  const approve = async (email) =>
+    (await fetch(`${base}/api/leave-requests/${id}/approve`, { method: 'POST', headers: { Cookie: cookieOf(await loginAt(PORT, email)) } })).status;
+  assert.strictEqual(await approve('quanly@demo.local'), 403);
+  assert.strictEqual(await approve('quanly2@demo.local'), 200);
 });
