@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     for (let i = entry.records.length - 1; i >= 0; i -= 1) {
       const record = entry.records[i];
       try {
-        await client.deleteEntity(record.entityKey, record.id, record.authRole);
+        await client.deleteEntity(record.entityKey, record.id, record.authRole, record.account);
         deleted += 1;
         console.log(`  deleted ${record.entityKey} id=${record.id}`);
       } catch (error) {

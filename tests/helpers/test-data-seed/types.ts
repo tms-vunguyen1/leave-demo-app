@@ -58,15 +58,30 @@ export interface TestDataSeedConfig {
  */
 export type SeedScope = 'scenario' | 'suite' | 'run';
 
+/** Which login created a record: env var NAMES only, never values. */
+export interface SeedAccount {
+  usernameEnv: string;
+  passwordEnv: string;
+}
+
 export interface TrackedSeedRecord {
   entityKey: string;
   id: string;
   scope: SeedScope;
   /** Role used to create the record — cleanup must delete it as the same role. */
   authRole?: string;
+  /**
+   * Account of that role that created the record. Cleanup deletes with these env vars instead of
+   * asking "which account does this process use" — the process that cleans up (parent on Ctrl-C,
+   * `test:cleanup-orphans`) is not the worker that seeded. Absent on records written before
+   * accounts existed: those fall back to the first account.
+   */
+  account?: SeedAccount;
 }
 
 export interface SeedResult {
   id: string;
   responseBody: unknown;
+  /** Account the record was created with (absent when `apiAuth.mode` is "none"). */
+  account?: SeedAccount;
 }

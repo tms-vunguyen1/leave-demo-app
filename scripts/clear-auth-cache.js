@@ -45,7 +45,12 @@ function main() {
 
   const files =
     roles.length > 0
-      ? roles.map((role) => `${role}.json`)
+      ? // `<role>@<account env>.json` per account, plus the pre-multi-account `<role>.json`.
+        fs
+          .readdirSync(cacheDir)
+          .filter((f) =>
+            roles.some((role) => f === `${role}.json` || (f.startsWith(`${role}@`) && f.endsWith('.json')))
+          )
       : // `.tmp` files are leftovers of an interrupted write.
         fs.readdirSync(cacheDir).filter((f) => f.endsWith('.json') || f.endsWith('.tmp'));
 

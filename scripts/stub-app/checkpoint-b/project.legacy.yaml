@@ -1,0 +1,36 @@
+# The repo's default shape: role qc with ONE usernameEnv/passwordEnv pair (no accounts list).
+auth:
+  strategy: ui-form
+  cookieName: sid
+  loginPath: /login
+  emailField: "#email"
+  passwordField: '[name="password"]'
+  submitButton: 'button[type="submit"]'
+  sessionCache: true
+  sessionCacheDir: output/auth-storage
+  sessionCacheTtlMinutes: 60
+  validatePath: /api/me
+  apiLoginPath: /api/auth/login
+  roles:
+    qc:
+      usernameEnv: TEST_USER_EMAIL
+      passwordEnv: TEST_USER_PASSWORD
+
+testDataSeed:
+  enabled: true
+  autoCleanup: true
+  apiAuth:
+    mode: login-token
+    loginRole: qc
+    tokenJsonPath: token
+    loginBody: { emailField: email, passwordField: password }
+  bootstrapEntities: []
+  entities:
+    product:
+      idJsonPath: id
+      create: { method: POST, path: /api/products }
+      delete: { method: DELETE, path: '/api/products/{id}' }
+    taggedProduct:
+      idJsonPath: id
+      create: { method: POST, path: /api/products }
+      delete: { method: DELETE, path: '/api/products/{id}' }

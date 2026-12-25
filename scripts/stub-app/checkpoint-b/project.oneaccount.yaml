@@ -1,0 +1,37 @@
+# One account only. With ACCOUNT_SLICE_TOTAL=2 slice 1 is empty. Checkpoint B: role "qc" with three accounts against tests/stub-app/server.js.
+# Reordering these entries must not change which account a cookie belongs to (see run-checkpoint-b.sh).
+auth:
+  strategy: ui-form
+  cookieName: sid
+  loginPath: /login
+  emailField: "#email"
+  passwordField: '[name="password"]'
+  submitButton: 'button[type="submit"]'
+  sessionCache: true
+  sessionCacheDir: output/auth-storage
+  sessionCacheTtlMinutes: 60
+  validatePath: /api/me
+  apiLoginPath: /api/auth/login
+  roles:
+    qc:
+      accounts:
+        - { usernameEnv: QC_1_EMAIL, passwordEnv: QC_1_PASSWORD }
+
+testDataSeed:
+  enabled: true
+  autoCleanup: true
+  apiAuth:
+    mode: login-token
+    loginRole: qc
+    tokenJsonPath: token
+    loginBody: { emailField: email, passwordField: password }
+  bootstrapEntities: []
+  entities:
+    product:
+      idJsonPath: id
+      create: { method: POST, path: /api/products }
+      delete: { method: DELETE, path: '/api/products/{id}' }
+    taggedProduct:
+      idJsonPath: id
+      create: { method: POST, path: /api/products }
+      delete: { method: DELETE, path: '/api/products/{id}' }

@@ -37,10 +37,43 @@ jobs:
   test:
     runs-on: ubuntu-latest
     needs: validate
+    # Each matrix entry owns one slice of the accounts declared in project.config.yaml, so two jobs of
+    # one run never log in with the same account. Give every new suite its own unique `slice`
+    # (0..n-1): ACCOUNT_SLICE_TOTAL is the number of matrix jobs. A role that declares a single
+    # usernameEnv/passwordEnv pair is shared by every slice and behaves as before.
     strategy:
       fail-fast: false
       matrix:
-        suite: [smoke, ci]
+        include:
+          - suite: smoke
+            slice: 0
+          - suite: ci
+            slice: 1
+    # Jobs that use the same accounts run one after another, across branches and pull requests too,
+    # so the group names the suite (= its slice of accounts) and never a branch or PR number.
+    # `queue: max` keeps up to 100 waiting jobs instead of replacing the oldest one; it cannot be
+    # combined with cancel-in-progress. A hung job would hold the queue for everyone behind it, so the
+    # job has a time limit: 30 minutes, or the repository variable E2E_TIMEOUT_MINUTES (raise it when
+    # a suite legitimately runs longer).
+    concurrency:
+      group: e2e-accounts-${{ matrix.suite }}
+      queue: max
+    timeout-minutes: ${{ fromJSON(vars.E2E_TIMEOUT_MINUTES || '30') }}
+    env:
+      ACCOUNT_SLICE_INDEX: ${{ matrix.slice }}
+      ACCOUNT_SLICE_TOTAL: ${{ strategy.job-total }}
+      # Slots restart at 0 in every job, so the id of {{testTag}} must differ per job and per re-run.
+      TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.suite }}
+      # Credentials: secret NAMES must equal the env var names in project.config.yaml -> auth.roles.
+      # Every job receives every account (by choice: which accounts form a slice depends on how many are
+      # declared), so the cleanup of leftovers can use the account that created each record.
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      # Several accounts for one role (accounts: [...] in project.config.yaml): one pair per account.
+      # QC_1_EMAIL: ${{ secrets.QC_1_EMAIL }}
+      # QC_1_PASSWORD: ${{ secrets.QC_1_PASSWORD }}
+      # QC_2_EMAIL: ${{ secrets.QC_2_EMAIL }}
+      # QC_2_PASSWORD: ${{ secrets.QC_2_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -56,6 +89,12 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+      # `test:ci` is one process that runs every test one after another, so tests marked serial
+      # (exclusive role, auth.accountRules, e2e.serialTestCases) never overlap here and no separate
+      # batch step is needed. An auth.accountRules entry must name an account of THIS job's slice
+      # (the `ci` job owns slice 1 of 2): a pinned account from another slice stops the job before
+      # any test runs, with a message saying so. Use `npm run test:parallel` + `test:serial` instead
+      # if a job ever runs several workers.
       - name: Run ${{ matrix.suite }} tests
         run: |
           if [ "${{ matrix.suite }}" = "smoke" ]; then
@@ -63,6 +102,14 @@ jobs:
           else
             npm run test:ci
           fi
+
+      # Records a test created but its teardown never removed (a crash, a cancelled job). Deletes each
+      # with the account recorded in the ledger. Warns instead of failing the job: a leftover record
+      # is not a failed test.
+      - name: Remove leftover test data
+        if: always()
+        continue-on-error: true
+        run: npm run test:cleanup-orphans
 
       - name: Generate Allure Report
         if: always()

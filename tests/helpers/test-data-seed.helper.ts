@@ -5,7 +5,8 @@ import { createTestDataSeedClient, TestDataSeedClient } from './test-data-seed/c
 import { createCodeceptSeedExecutor } from './test-data-seed/codeceptExecutor';
 import { isTestDataSeedAutoCleanup, isTestDataSeedEnabled } from './test-data-seed/config';
 import { registerSeedCleanupOnInterrupt } from './test-data-seed/interrupt';
-import { SeedResult, SeedScope } from './test-data-seed/types';
+import { buildTestTag, setCurrentTestCase, testCaseIdOf } from './test-data-seed/testTag';
+import { SeedResult, SeedScope, TrackedSeedRecord } from './test-data-seed/types';
 
 type RestHelperLike = Parameters<typeof createCodeceptSeedExecutor>[0];
 
@@ -39,7 +40,8 @@ class TestDataSeedHelper extends Helper {
     return this.client;
   }
 
-  _before() {
+  _before(test?: { tags?: string[]; title?: string }) {
+    setCurrentTestCase(test ? testCaseIdOf(test) : undefined);
     this.getClient().clearTracked('scenario');
   }
 
@@ -75,6 +77,30 @@ class TestDataSeedHelper extends Helper {
     options?: { track?: boolean; scope?: SeedScope; authRole?: string }
   ): Promise<SeedResult> {
     return this.getClient().seedEntity(entityKey, overrides, options);
+  }
+
+  /**
+   * Register a record created outside `seedTestData` (e.g. through the UI) so teardown, the
+   * interrupt cleanup and `npm run test:cleanup-orphans` delete it like seeded data. Not needed
+   * for records `seedTestData` created. Scope `suite`/`run` records are shared: treat as read-only.
+   * Await it like any `I.*` step: it is queued, so it has not run until the await returns. Declared `async`
+   * because CodeceptJS types a synchronous helper method's result as void.
+   */
+  async trackCreatedData(
+    entityKey: string,
+    id: string | number,
+    options?: { scope?: SeedScope; authRole?: string }
+  ): Promise<TrackedSeedRecord> {
+    return this.getClient().trackCreated(entityKey, String(id), options);
+  }
+
+  /**
+   * The `{{testTag}}` of the running test (`<runId>-w<slot>-<TC-ID>`), for a test that must put it
+   * in a value it passes as an override (overrides are not interpolated) or look for it on screen.
+   */
+  async grabTestTag(): Promise<string> {
+    // async like every helper method that returns a value: CodeceptJS types a synchronous one as void.
+    return buildTestTag();
   }
 
   /** Delete a single record by id (does not affect tracking list). */

@@ -153,7 +153,7 @@ Preview:
 
 - **`tests/data/test.data.ts`**
   - Remove unused generic placeholders (after confirmation).
-  - `testUsers` mirrors `auth.roles` via `buildTestUsersFromRoles()`; add non-cached fixtures (e.g. invalid user) only when QC confirms.
+  - `testUsers` mirrors `auth.roles` via `buildTestUsersFromRoles()`; add non-cached fixtures (e.g. invalid user) only when QC confirms, with `Object.defineProperties` — never `Object.assign` or spread, which read every lazy role getter at import time (see `.claude/rules/test-data-convention.md`).
 
 - **`docs/AI-CONFIG.md`**
   - Add/update the project info section (**"Thông tin dự án"** — keep the Vietnamese heading, `docs/AI-CONFIG.md` is written in Vietnamese).

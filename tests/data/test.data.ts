@@ -10,8 +10,9 @@ import { buildTestUsersFromRoles } from '../helpers/auth/roleCredentials';
  */
 const roleUsers = buildTestUsersFromRoles();
 
-// Object.assign, not object spread: spreading a Record drops its index signature from the
-// resulting type, so `testUsers.qc` would not compile.
-export const testUsers = Object.assign({}, roleUsers, {
-  qcUsername: process.env.TEST_USER_USERNAME || 'qc_user',
-});
+// defineProperty, not Object.assign / spread: both would read every lazy role getter right here,
+// at import time, and defeat buildTestUsersFromRoles()'s deferred resolution.
+export const testUsers = Object.defineProperty(roleUsers, 'qcUsername', {
+  value: process.env.TEST_USER_USERNAME || 'qc_user',
+  enumerable: true,
+}) as typeof roleUsers & { qcUsername: string };

@@ -10,7 +10,7 @@ import { getRunScopeTestDataSeedClient } from './runScopeTestDataSeed';
 
 async function tryDelete(record: TrackedSeedRecord, label: string): Promise<boolean> {
   try {
-    await getRunScopeTestDataSeedClient().deleteEntity(record.entityKey, record.id, record.authRole);
+    await getRunScopeTestDataSeedClient().deleteEntity(record.entityKey, record.id, record.authRole, record.account);
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

@@ -53,6 +53,7 @@ If the CSV includes line breaks inside a cell, preserve the meaning and normaliz
 8. Split multi-step text into numbered steps in the order it appears.
 9. Split assertions into bullet points if there is more than one expected result.
 10. If a field is missing or ambiguous, ask for clarification before finalizing the scenario.
+11. **Covers / Viewpoint** (`docs/test-scenario-template.md`): when `docs/requirements/<MODULE>/requirement.md` exists, write `**Covers:** AC-n` under each title — from an AC column in the CSV, or from the approved row in `docs/requirements/<MODULE>/test-proposal.md` (then fill that proposal's `Đối chiếu P → TC` table). Never guess an AC: when the CSV row names none, write `**Covers:** —` and list the row to QC. `**Viewpoint:** VP-xxx (<Type>)` only when the CSV or the proposal gives it. Without a `requirement.md`, omit both lines and tell QC that `npm run validate:naming` will warn about the missing Covers.
 
 ## Output Format
 
@@ -92,4 +93,5 @@ Example:
 - Steps are sequential and action-oriented
 - Expected Result matches the assertions from the CSV
 - Source UI labels remain exact, especially Japanese text
+- `**Covers:**` present on every case when the module has a `requirement.md`, never a guessed AC
 

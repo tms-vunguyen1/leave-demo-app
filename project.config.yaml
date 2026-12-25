@@ -12,15 +12,11 @@ appsUnderTest:
   default: web
   repos:
     web:
-      url: "" # demo: source app nằm ngay trong demo-app/ của branch này
+      url: "https://github.com/tms-vunguyen1/leave-demo-app.git"
       defaultBranch: main
       diffBaseBranch: main
       pathFilters:
-        - src/pages
-        - src/views
-        - src/router
-        - src/components
-        - src/app
+        - demo-app
 
 auth:
   strategy: ui-form # api-cookie | ui-form | sso | none
@@ -47,8 +43,11 @@ auth:
   # Roles — env var names only; credential values in .env (add roles during Init Project)
   roles:
     employee:
-      usernameEnv: TEST_EMPLOYEE_EMAIL
-      passwordEnv: TEST_EMPLOYEE_PASSWORD
+      accounts:
+        - { usernameEnv: TEST_EMPLOYEE_EMAIL, passwordEnv: TEST_EMPLOYEE_PASSWORD }
+        - { usernameEnv: TEST_EMPLOYEE_2_EMAIL, passwordEnv: TEST_EMPLOYEE_2_PASSWORD }
+        - { usernameEnv: TEST_EMPLOYEE_3_EMAIL, passwordEnv: TEST_EMPLOYEE_3_PASSWORD }
+        - { usernameEnv: TEST_EMPLOYEE_4_EMAIL, passwordEnv: TEST_EMPLOYEE_4_PASSWORD }
     manager:
       usernameEnv: TEST_MANAGER_EMAIL
       passwordEnv: TEST_MANAGER_PASSWORD

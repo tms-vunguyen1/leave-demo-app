@@ -100,7 +100,7 @@ Before(async ({ I }) => {
 |--------|-------|
 | `I.ensureRoleSession(roleKey)` | **Recommended** — login once per role, reuse `storageState` |
 | `I.loginAsRole(roleKey)` | Alias for `ensureRoleSession` |
-| `I.clearRoleSessionCache(roleKey?)` | Drop cached state; forces fresh login next time |
+| `I.clearRoleSessionCache(roleKey?)` | Drop this worker's cached state; forces fresh login next time (other workers' accounts untouched) |
 | `I.login(email, password)` | Login via configured strategy |
 | `I.loginViaAPI(email, password)` | Alias for `login()` — backward compatible |
 | `I.setAuthCookies()` | Inject cookies (api-cookie only; no-op for ui-form) |
@@ -111,7 +111,7 @@ Implementation: [`tests/helpers/auth.helper.ts`](../../../tests/helpers/auth.hel
 
 ## Test Users & Roles
 
-Roles are declared in **`project.config.yaml`** → `auth.roles` (role name + `usernameEnv` / `passwordEnv` only). Values come from `.env`.
+Roles are declared in **`project.config.yaml`** → `auth.roles` (role name + `usernameEnv` / `passwordEnv`, or `accounts: [...]` for one login per parallel worker/job). Values come from `.env`.
 
 `tests/data/test.data.ts` mirrors those roles for assertions and legacy `loginViaAPI` calls:
 
@@ -121,14 +121,14 @@ testUsers.<role>       // any other key declared in auth.roles
 testUsers.qcUsername   // TEST_USER_USERNAME
 ```
 
-Cache directory (gitignored): `output/auth-storage/<role>.json` by default. Disable with `AUTH_SESSION_CACHE=false` or `auth.sessionCache: false`.
+Cache directory (gitignored): `output/auth-storage/<role>@<usernameEnv>.json` by default (one file per role and account). Disable with `AUTH_SESSION_CACHE=false` or `auth.sessionCache: false`.
 
 ### Session-cache settings (`project.config.yaml` → `auth`)
 
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `sessionCache` | `true` | Reuse a role's `storageState` instead of logging in per scenario |
-| `sessionCacheDir` | `output/auth-storage` | Where `<role>.json` is written |
+| `sessionCacheDir` | `output/auth-storage` | Where `<role>@<usernameEnv>.json` is written |
 | `sessionCacheTtlMinutes` | `60` | Max age of a reused session (`0` = no age limit) |
 | `validatePath` | `""` | Endpoint answering 2xx only while the session is live, e.g. `/api/me` |
 

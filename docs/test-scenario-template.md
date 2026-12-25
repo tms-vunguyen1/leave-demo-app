@@ -12,7 +12,12 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 
 ### Test Case: [Mã TC] [Tên test case]
 
-> Mã TC: `TC-<ISSUE-KEY>-NNN` khi scenario sinh từ Redmine (ví dụ `TC-HAIJ-123-001`), `TC-NNN` khi viết tay/từ CSV. `NNN` 3 chữ số, đánh số tuần tự trong từng file.
+> Mã TC: `TC-<ISSUE-KEY>-NNN` khi scenario sinh từ Redmine (ví dụ `TC-HAIJ-123-001`), `TC-<MODULE>-NNN` khi viết tay/từ CSV (ví dụ `TC-AUTH-001`). `NNN` 3 chữ số, đánh số tuần tự trong từng file.
+
+**Covers:** [AC mà TC này bao phủ, ví dụ: AC-2 hoặc AC-1, AC-3. Ghi `—` khi TC không xuất phát từ AC]
+**Viewpoint:** [Tuỳ chọn. VP trong docs/test-viewpoint.md, ví dụ: VP-019, VP-020 (Validation)]
+
+> `Covers` trỏ tới AC trong `docs/requirements/<KEY>/requirement.md`. `<KEY>` là phần nằm giữa `TC-` và `-NNN` trong mã TC, hoặc KEY có bảng đối chiếu P → TC trong `test-proposal.md` chứa TC này. Chỉ TC có `Covers` mới được tính vào tỷ lệ AC đã bao phủ (`npm run coverage:ac -- <KEY>`). `validate:naming` báo lỗi khi AC-ID hoặc VP-ID không tồn tại, và chỉ cảnh báo khi TC thiếu dòng `Covers`, khi KEY chưa có `requirement.md`, hoặc khi `requirement.md` chưa có AC-ID (chưa qua Test Advisor).
 
 **Pre-condition:** [Điều kiện trước khi chạy, ví dụ: User đã có tài khoản hợp lệ]
 
@@ -35,6 +40,8 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 
 ### Test Case: TC-AUTH-001 Login with invalid password
 
+**Covers:** AC-3
+
 **Pre-condition:** User has valid account
 
 **Steps:**
@@ -52,4 +59,5 @@ QC viết test case theo format dưới. AI sẽ dùng template này để sinh 
 - Đặt tên TC / Feature / tag cho Allure: [test-naming-convention.md](test-naming-convention.md)
 - Ví dụ CSV đầu vào: `docs/csv/sample-register.csv` — chạy **Generate Test Scenario** (CSV) để sinh `docs/scenarios/<feature>.md` tương ứng
 - Convention sinh code: `.claude/rules/ai-automation-test.md`
+- Bộ Test Viewpoint (giá trị cho dòng `Viewpoint`): [test-viewpoint.md](test-viewpoint.md); quy trình Test Advisor: command **Test Advisor — Proposal / Coverage**
 - Tài liệu tổng hợp workflow: `docs/AI-CONFIG.md`

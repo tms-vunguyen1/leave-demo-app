@@ -33,5 +33,10 @@ export {
   resolveBrowserContext,
 } from './browserContext';
 export { buildTestUsersFromRoles, getRoleCredentials, listConfiguredAuthRoles } from './roleCredentials';
-export { clearRoleSessionCache, ensureRoleSession, getRoleStorageStatePath } from './roleSession';
+export {
+  clearCurrentAccountSessionCache,
+  clearRoleSessionCache,
+  ensureRoleSession,
+  getRoleStorageStatePath,
+} from './roleSession';
 export * from './types';

@@ -97,6 +97,8 @@ TEST_USER_USERNAME=
 
 **Role đăng nhập:** khai báo trong [`project.config.yaml`](project.config.yaml) → `auth.roles` (chỉ ghi tên biến môi trường, mật khẩu để trong `.env`). Trong test, gọi `await I.ensureRoleSession('qc')` trong `Before()`: mỗi role chỉ đăng nhập một lần, phiên đăng nhập được lưu lại ở `output/auth-storage/` cho các test sau dùng. Muốn xóa phiên đã lưu: `npm run auth:clear-cache`.
 
+**Nhiều tài khoản cho một role (chạy song song):** khai `accounts: [{ usernameEnv, passwordEnv }, ...]` thay cho cặp biến đơn. Mỗi worker của `test:parallel` (hoặc mỗi child của `test:responsive`) dùng một tài khoản riêng của role; phiên lưu ở `output/auth-storage/<role>@<tên biến>.json`. Trước khi mở trình duyệt, lần chạy kiểm tra đủ tài khoản và dừng nếu thiếu (nêu role, số đang có, số cần), nếu hai tài khoản trùng đăng nhập, hoặc nếu thiếu giá trị biến trong `.env`. Role vẫn khai một cặp biến như trước thì dùng chung một tài khoản cho mọi worker (có cảnh báo). Muốn chủ động dùng chung một tài khoản, khai `sharedAccount: true`. Test cần biết role dùng tài khoản nào phải gắn tag `@role-<roleKey>`. Chi tiết: `docs/specs/multi-account-parallel.md`.
+
 ### 7. Sinh step definitions
 
 ```bash
@@ -185,6 +187,10 @@ npm run test:ui
 ```bash
 npm run test:parallel
 ```
+
+Test không được chạy song song (đổi dữ liệu dùng chung, sửa chính tài khoản, cần một tài khoản cụ thể) được tách sang **đợt chạy nối tiếp** mà không cần tag mới: khai role `exclusive: true`, hoặc liệt kê mã TC trong `e2e.serialTestCases`, hoặc ghim tài khoản bằng `auth.accountRules` (chọn theo `tc`, `folder` hoặc `role`, và nêu `account` là tên biến username của một tài khoản của role). Khi đó `npm run test:parallel` (đợt 1) bỏ các test này ra, `npm run test:serial` (đợt 2) chỉ chạy chúng với một worker, và `npm run test:batches` chạy lần lượt cả hai. Test khớp một rule dùng đúng tài khoản được chỉ định. Kiểm tra đủ tài khoản được tính riêng cho từng đợt. Chưa khai gì thì đợt 2 rỗng và `test:parallel` chạy như trước. Một lần chạy song song không tách đợt (ví dụ `test:responsive` với nhiều child) mà có test nối tiếp trong số test sẽ chạy thì bị dừng ngay từ đầu, kèm thông báo nêu mã TC và lệnh cần dùng.
+
+Mỗi worker cần một tài khoản riêng của role mà test của nó dùng (xem mục "Nhiều tài khoản cho một role"). Trên CI, mỗi job của ma trận `test` nhận một lát tài khoản (`ACCOUNT_SLICE_INDEX`/`ACCOUNT_SLICE_TOTAL`, xem `.github/workflows/ci.yml`); các job dùng cùng bộ tài khoản chạy lần lượt, kể cả giữa các nhánh và pull request.
 
 ### Chạy test responsive (nhiều viewport)
 

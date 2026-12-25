@@ -12,6 +12,7 @@ import {
   DOT,
   extractFeatureTitles,
   extractScenarioCaseIds,
+  extractScenarioCases,
   extractScenarioFeature,
   extractScenarios,
   parseFeatureTitle,
@@ -457,5 +458,60 @@ describe('Test Case ID uniqueness across files', () => {
     });
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0].message, /unique within a file/);
+  });
+});
+
+describe('extractScenarioCases (Covers / Viewpoint, docs/specs/test-advisor.md §3.4)', () => {
+  const source = `## Feature: Common ${DOT} Leave ${DASH} Create
+
+## Page: /leaves/new
+
+### Test Case: TC-LEAVE-001 [AC] Create a valid request
+
+**Covers:** AC-1, AC-2
+**Viewpoint:** VP-019, VP-020 (Validation)
+
+**Pre-condition:** none
+
+### Test Case: TC-LEAVE-002 [Code-inferred] Viewpoint only
+
+**Covers:** —
+
+### Test Case: TC-LEAVE-003 [AC] Legacy case
+
+**Steps:**
+1. Covers: AC-9 inside a step is not metadata
+
+## Page: /leaves
+
+### Test Case: TC-LEAVE-004 [AC] List
+
+**Covers:** AC-4
+
+## ⚠️ Implementation Mismatches
+
+- TC-LEAVE-004: **Covers:** AC-7 here belongs to no case
+`;
+
+  it('reads id, page, Covers and Viewpoint per case', () => {
+    assert.deepEqual(extractScenarioCases(source), [
+      {
+        id: 'TC-LEAVE-001',
+        page: '/leaves/new',
+        coversRaw: 'AC-1, AC-2',
+        covers: ['AC-1', 'AC-2'],
+        viewpoints: ['VP-019', 'VP-020'],
+      },
+      { id: 'TC-LEAVE-002', page: '/leaves/new', coversRaw: '—', covers: [], viewpoints: [] },
+      { id: 'TC-LEAVE-003', page: '/leaves/new', covers: [], viewpoints: [] },
+      { id: 'TC-LEAVE-004', page: '/leaves', coversRaw: 'AC-4', covers: ['AC-4'], viewpoints: [] },
+    ]);
+  });
+
+  it('agrees with extractScenarioCaseIds on the IDs', () => {
+    assert.deepEqual(
+      extractScenarioCases(source).map((c) => c.id),
+      extractScenarioCaseIds(source)
+    );
   });
 });

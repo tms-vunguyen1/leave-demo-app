@@ -1,11 +1,24 @@
 import { Helper } from 'codeceptjs';
 
 import { createAuthStrategyFromEnv } from './auth';
-import { clearRoleSessionCache, ensureRoleSession } from './auth/roleSession';
+import { resetAccountUse } from './auth/accountUse';
+import { setCurrentTestTags } from './auth/currentTest';
+import { clearCurrentAccountSessionCache, ensureRoleSession } from './auth/roleSession';
 import { AuthStrategy } from './auth/types';
 
 class AuthHelper extends Helper {
   private strategy?: AuthStrategy;
+
+  /** The running test's tags decide whether an `auth.accountRules` entry pins its account. */
+  _before(test?: { tags?: string[] }) {
+    resetAccountUse();
+    setCurrentTestTags(test?.tags ?? []);
+  }
+
+  _after() {
+    setCurrentTestTags(undefined);
+    resetAccountUse();
+  }
 
   /**
    * Built on first use, never in `_init()` or a field initializer: CodeceptJS calls both from
@@ -39,9 +52,12 @@ class AuthHelper extends Helper {
     await this.ensureRoleSession(roleKey);
   }
 
-  /** Delete cached storageState file(s) for role(s); next ensureRoleSession performs a fresh login. */
+  /**
+   * Delete this worker's cached storageState for a role (or every role); next ensureRoleSession
+   * performs a fresh login. Other workers' accounts are left alone — `npm run auth:clear-cache` clears all.
+   */
   clearRoleSessionCache(roleKey?: string) {
-    clearRoleSessionCache(roleKey);
+    clearCurrentAccountSessionCache(roleKey);
   }
 
   /**

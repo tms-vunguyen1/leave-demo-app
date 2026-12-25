@@ -1,27 +1,11 @@
 import { DEFAULT_EXCLUDE_TAGS, loadProjectConfig } from './loadProjectConfig';
+import { applyBatchFromEnv } from './serialBatch';
+import { normalizeTag, tagPattern } from './tagMatch';
 
 import type { ProjectConfig } from './loadProjectConfig';
 
-function normalizeTag(tag: string): string {
-  const bare = tag.replace(/^@/, '');
-  return `@${bare}`;
-}
-
 /** DEFAULT_EXCLUDE_TAGS with the @ prefix — exactly what getExcludeTagsByDefault() falls back to. */
 export const DEFAULT_EXCLUDE_TAGS_NORMALIZED: readonly string[] = DEFAULT_EXCLUDE_TAGS.map(normalizeTag);
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
- * Tag match with a right-hand boundary: `@skip` must not also match `@skipped` /
- * `@skip-later`, and `@manual` must not match `@manual-review`. Tags in a mocha
- * full title are separated by whitespace, so `[\w-]` is the only continuation to block.
- */
-function tagPattern(tag: string): string {
-  return `${escapeRegExp(tag)}(?![\\w-])`;
-}
 
 /** Escape hatch shared by every run profile: run the opt-out tags on purpose. */
 function includeExcludedTags(): boolean {
@@ -64,7 +48,7 @@ export function buildIncludeTagGrep(includeTag: string, config: ProjectConfig = 
   const include = `(?=.*${tagPattern(wanted)})`;
 
   if (includeExcludedTags()) {
-    return new RegExp(`^${include}`);
+    return applyBatchFromEnv(new RegExp(`^${include}`), config) as RegExp;
   }
 
   const negatives = getExcludeTagsByDefault(config)
@@ -72,16 +56,18 @@ export function buildIncludeTagGrep(includeTag: string, config: ProjectConfig = 
     .map((tag) => `(?!.*${tagPattern(tag)})`)
     .join('');
 
-  return new RegExp(`^${include}${negatives}`);
+  return applyBatchFromEnv(new RegExp(`^${include}${negatives}`), config) as RegExp;
 }
 
 export function shouldRetainArtifactsOnFailureOnly(config: ProjectConfig = loadProjectConfig()): boolean {
   return config.e2e?.retainArtifactsOnFailureOnly ?? true;
 }
 
+/**
+ * The grep of a plain run. `E2E_BATCH=parallel|serial` narrows it to one batch (see serialBatch.ts);
+ * without it the grep is what it always was.
+ */
 export function resolveDefaultScenarioGrep(config: ProjectConfig = loadProjectConfig()): RegExp | undefined {
-  if (includeExcludedTags()) {
-    return undefined;
-  }
-  return buildDefaultScenarioGrep(config);
+  const base = includeExcludedTags() ? undefined : buildDefaultScenarioGrep(config);
+  return applyBatchFromEnv(base, config);
 }

@@ -164,7 +164,12 @@ describe('TestDataSeedClient', () => {
 
   /** project.config.yaml ships a single example role; these two tests need two. */
   function withTwoRoles() {
-    mock.method(roleCredentials, 'getRoleCredentials', (role: string) => ({
+    mock.method(roleCredentials, 'getRoleAccount', (role: string) => ({
+      roleKey: role,
+      usernameEnv: `${role.toUpperCase()}_USER`,
+      passwordEnv: `${role.toUpperCase()}_PASS`,
+    }));
+    mock.method(roleCredentials, 'credentialsOf', (role: string) => ({
       username: `${role}@example.com`,
       password: `${role}-pass`,
     }));
@@ -341,6 +346,111 @@ describe('TestDataSeedClient', () => {
       client.getTrackedRecords().map((record) => record.scope),
       ['suite', 'run']
     );
+  });
+});
+
+describe('seed account identity (several accounts per role)', () => {
+  const acct = (n: number) => ({ usernameEnv: `QC_${n}_EMAIL`, passwordEnv: `QC_${n}_PASSWORD` });
+  /** The process resolves to `current`; credentials are derived from whatever account is asked for. */
+  function withCurrentAccount(current: { usernameEnv: string; passwordEnv: string }) {
+    mock.method(roleCredentials, 'getRoleAccount', (role: string) => ({ roleKey: role, ...current }));
+    mock.method(roleCredentials, 'credentialsOf', (_role: string, a: { usernameEnv: string }) => ({
+      username: `user-of-${a.usernameEnv}`,
+      password: `pw-of-${a.usernameEnv}`,
+    }));
+  }
+  function recordingExecutor() {
+    const loginsBy: string[] = [];
+    const deletes: { path: string; auth?: string }[] = [];
+    const executor = async (method: HttpMethod, path: string, body?: unknown, headers?: Record<string, string>) => {
+      if (path === '/api/auth/login') {
+        const user = (body as { email: string }).email;
+        loginsBy.push(user);
+        return { status: 200, body: { data: { token: `tok-${user}` } }, headers: new Headers() };
+      }
+      if (method === 'DELETE') {
+        deletes.push({ path, auth: headers?.Authorization });
+        return { status: 204, body: null, headers: new Headers() };
+      }
+      return { status: 201, body: { data: { id: 'id-1' } }, headers: new Headers() };
+    };
+    return { executor, loginsBy, deletes };
+  }
+  after(() => mock.restoreAll());
+
+  it('stores the creating account (names only) on the tracked record and the ledger', async () => {
+    mock.restoreAll();
+    withCurrentAccount(acct(2));
+    const { executor } = recordingExecutor();
+    const client = new TestDataSeedClient(makeConfig(), { executor });
+    const { account } = await client.seedEntity('product');
+    assert.deepEqual(account, acct(2));
+    assert.deepEqual(client.getTrackedRecords()[0].account, acct(2));
+    const onDisk = JSON.stringify(readAllPendingRecords());
+    assert.ok(onDisk.includes('QC_2_EMAIL'));
+    assert.ok(!onDisk.includes('pw-of-'), 'no secret value reaches the ledger');
+    clearAllPendingRecords();
+  });
+
+  it('cleanup deletes with the account that created the record, not the cleaning process account', async () => {
+    mock.restoreAll();
+    withCurrentAccount(acct(2));
+    const seeding = recordingExecutor();
+    const seeder = new TestDataSeedClient(makeConfig(), { executor: seeding.executor });
+    await seeder.seedEntity('product');
+    const [record] = seeder.getTrackedRecords();
+
+    // A different process (parent on Ctrl-C, test:cleanup-orphans) resolves to account 1.
+    mock.restoreAll();
+    withCurrentAccount(acct(1));
+    const cleaning = recordingExecutor();
+    const cleaner = new TestDataSeedClient(makeConfig(), { executor: cleaning.executor });
+    await cleaner.deleteEntity(record.entityKey, record.id, record.authRole, record.account);
+
+    assert.deepEqual(cleaning.loginsBy, ['user-of-QC_2_EMAIL']);
+    assert.equal(cleaning.deletes[0].auth, 'Bearer tok-user-of-QC_2_EMAIL');
+    clearAllPendingRecords();
+  });
+
+  it('a record without an account (older ledger) falls back to the current process account', async () => {
+    mock.restoreAll();
+    withCurrentAccount(acct(1));
+    const { executor, loginsBy } = recordingExecutor();
+    const client = new TestDataSeedClient(makeConfig(), { executor });
+    await client.deleteEntity('product', 'old-id', 'qc', undefined);
+    assert.deepEqual(loginsBy, ['user-of-QC_1_EMAIL']);
+  });
+
+  it('keeps tokens of two accounts of one role apart', async () => {
+    mock.restoreAll();
+    const client = (n: number) => {
+      withCurrentAccount(acct(n));
+      const rec = recordingExecutor();
+      return { rec, client: new TestDataSeedClient(makeConfig(), { executor: rec.executor }) };
+    };
+    const a = client(1);
+    await a.client.seedEntity('product');
+    const b = client(2);
+    await b.client.seedEntity('product');
+    assert.deepEqual(a.rec.loginsBy, ['user-of-QC_1_EMAIL']);
+    assert.deepEqual(b.rec.loginsBy, ['user-of-QC_2_EMAIL']);
+    clearAllPendingRecords();
+  });
+
+  it('reads a ledger record that has no account field (format before accounts)', () => {
+    const dir = process.env.TEST_DATA_SEED_LEDGER_DIR as string;
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, '999999-0.json'),
+      JSON.stringify({
+        owner: { pid: 999999, threadId: 0, startedAt: '' },
+        records: [{ entityKey: 'product', id: '9', scope: 'scenario', authRole: 'qc' }],
+      })
+    );
+    const [record] = readAllPendingRecords();
+    assert.equal(record.account, undefined);
+    assert.equal(record.id, '9');
+    clearAllPendingRecords();
   });
 });
 
@@ -865,5 +975,81 @@ describe('bodyless requests', () => {
     }
 
     assert.equal(created, 'application/json');
+  });
+});
+
+describe('seed reuses the browser session of the same role and account (login-cookie)', () => {
+  // On an app that keeps one session per account, a separate seed login would end the browser's session.
+  const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'seed-shared-session-'));
+  const stateFile = path.join(cacheDir, 'qc@TEST_USER_EMAIL.json');
+  const writeState = (value: string, expires = -1) =>
+    fs.writeFileSync(
+      stateFile,
+      JSON.stringify({
+        savedAt: Date.now(),
+        cookies: [{ name: 'session', value, domain: 'localhost', path: '/', expires }],
+        origins: [],
+      })
+    );
+  const recorder = (rejectCookie?: string) => {
+    const calls: RecordedCall[] = [];
+    const executor = async (method: HttpMethod, p: string, body?: unknown, headers?: Record<string, string>) => {
+      calls.push({ method, path: p, headers });
+      if (p === '/api/auth/login') {
+        const h = new Headers();
+        h.append('set-cookie', 'session=fresh-login; Path=/');
+        return { status: 200, body: {}, headers: h };
+      }
+      if (rejectCookie && headers?.Cookie === rejectCookie) return { status: 401, body: {}, headers: new Headers() };
+      return { status: 201, body: { data: { id: 'id-1' } }, headers: new Headers() };
+    };
+    return { calls, executor };
+  };
+  const client = (executor: ReturnType<typeof recorder>['executor']) => {
+    const config = makeConfig();
+    config.apiAuth = { mode: 'login-cookie', loginRole: 'qc' };
+    return new TestDataSeedClient(config, { executor, apiBaseUrl: 'http://localhost:3000' });
+  };
+  before(() => {
+    process.env.AUTH_SESSION_CACHE_DIR = cacheDir;
+    mock.method(roleCredentials, 'getRoleAccount', (role: string) => ({
+      roleKey: role,
+      usernameEnv: 'TEST_USER_EMAIL',
+      passwordEnv: 'TEST_USER_PASSWORD',
+    }));
+  });
+  after(() => {
+    delete process.env.AUTH_SESSION_CACHE_DIR;
+    mock.restoreAll();
+  });
+
+  it('sends the browser cookie and does not log in again', async () => {
+    writeState('browser-sid');
+    const rec = recorder();
+    await client(rec.executor).seedEntity('product');
+    assert.equal(rec.calls.filter((c) => c.path === '/api/auth/login').length, 0);
+    assert.equal(rec.calls.find((c) => c.path === '/api/products')?.headers?.Cookie, 'session=browser-sid');
+  });
+
+  it('logs in itself when the browser cookie is rejected, and never offers that cookie again', async () => {
+    writeState('dead-sid');
+    const rec = recorder('session=dead-sid');
+    const c = client(rec.executor);
+    await c.seedEntity('product');
+    await c.seedEntity('product');
+    assert.equal(rec.calls.filter((x) => x.path === '/api/auth/login').length, 1);
+    const creates = rec.calls.filter((x) => x.path === '/api/products').map((x) => x.headers?.Cookie);
+    assert.deepEqual(creates, ['session=dead-sid', 'session=fresh-login', 'session=fresh-login']);
+  });
+
+  it('logs in itself when there is no browser session, or it has expired', async () => {
+    fs.rmSync(stateFile, { force: true });
+    let rec = recorder();
+    await client(rec.executor).seedEntity('product');
+    assert.equal(rec.calls.filter((c) => c.path === '/api/auth/login').length, 1);
+    writeState('old-sid', 1);
+    rec = recorder();
+    await client(rec.executor).seedEntity('product');
+    assert.equal(rec.calls.filter((c) => c.path === '/api/auth/login').length, 1);
   });
 });

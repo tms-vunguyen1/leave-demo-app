@@ -12,7 +12,7 @@ All test data in `tests/data/test.data.ts`. Do not hardcode credentials or fixtu
 
 ## Roles (source of truth)
 
-1. Declare roles in **`project.config.yaml`** → `auth.roles` (role name + `usernameEnv` / `passwordEnv` only).
+1. Declare roles in **`project.config.yaml`** → `auth.roles` (role name + `usernameEnv` / `passwordEnv`, or `accounts: [{ usernameEnv, passwordEnv }, ...]` for one login per parallel worker/job).
 2. Set credential values in **`.env`** only.
 3. `test.data.ts` mirrors roles via `buildTestUsersFromRoles()` — do not duplicate env var names in test files.
 
@@ -33,6 +33,8 @@ import { testUsers } from '../../data/test.data';
 
 Each role entry exposes `email`, `loginId`, and `password` (same identifier string) for backward compatibility.
 
+Role entries are **resolved when read** (`testUsers.qc` is a getter), not when the file is imported, because the account depends on which parallel worker reads it. With several accounts per role, a test that reads a role without the `@role-<roleKey>` tag throws an error asking for the tag instead of returning placeholder credentials.
+
 ## API seed fixtures (`tests/data/seed.fixtures.ts`)
 
 When `project.config.yaml` → `testDataSeed` is enabled, default create payloads live in **`tests/data/seed.fixtures.ts`** (not in scenario files). Map entity → fixture via `fixtureKey` or entity name. Use `I.seedTestData('order', { overrides })` in tests — see skill `test-data-seed`.
@@ -42,14 +44,16 @@ When `project.config.yaml` → `testDataSeed` is enabled, default create payload
 Negative or invalid users that must **not** be cached:
 
 ```typescript
-// Keep Object.assign — object spread drops the role index signature, so testUsers.qc would not compile.
-export const testUsers = Object.assign({}, roleUsers, {
-  qcUsername: process.env.TEST_USER_USERNAME || 'qc_user',
+// Add plain values with Object.defineProperty — NOT Object.assign or object spread: both read every
+// role getter right here at import time (defeating per-worker resolution), and spread also drops
+// the role index signature so testUsers.qc would not compile.
+export const testUsers = Object.defineProperties(roleUsers, {
+  qcUsername: { value: process.env.TEST_USER_USERNAME || 'qc_user', enumerable: true },
   invalidUser: {
-    loginId: 'not-registered',
-    password: 'WrongPassword123!',
+    value: { loginId: 'not-registered', password: 'WrongPassword123!' },
+    enumerable: true,
   },
-});
+}) as typeof roleUsers & { qcUsername: string; invalidUser: { loginId: string; password: string } };
 ```
 
 Do **not** add `invalidUser` to `auth.roles` unless you need a cached session for that account.

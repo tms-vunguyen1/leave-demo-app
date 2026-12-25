@@ -1,6 +1,8 @@
 import { loadProjectConfig } from '../../../config/loadProjectConfig';
 import { seedFixtures } from '../../data/seed.fixtures';
-import { getRoleCredentials } from '../auth/roleCredentials';
+import { credentialsOf, getRoleAccount } from '../auth/roleCredentials';
+import { readRoleStorageState } from '../auth/sessionCache';
+import { isStorageStateUsable } from '../auth/storageState';
 
 import { getTestDataSeedConfig, isTestDataSeedEnabled, TEST_DATA_SEED_DISABLED_MESSAGE } from './config';
 import { addPendingRecord, removePendingRecord } from './ledger';
@@ -14,6 +16,7 @@ import {
 import {
   HttpMethod,
   SeedResult,
+  SeedAccount,
   SeedScope,
   TestDataSeedConfig,
   TestDataSeedEntityConfig,
@@ -40,7 +43,18 @@ interface RoleAuthState {
 
 interface AuthContext {
   role: string;
+  /** The login behind `auth`; empty when `apiAuth.mode` is "none". */
+  account?: SeedAccount;
   auth: RoleAuthState;
+}
+
+/** Tokens and logins are per role AND account: two workers' accounts of one role must not share a token. */
+function authKey(role: string, account: SeedAccount): string {
+  return `${role}@${account.usernameEnv}`;
+}
+
+function toSeedAccount(account: SeedAccount): SeedAccount {
+  return { usernameEnv: account.usernameEnv, passwordEnv: account.passwordEnv };
 }
 
 const EMPTY_AUTH: RoleAuthState = { bearerToken: '', cookieHeader: '' };
@@ -59,9 +73,11 @@ function sendsBody(method: HttpMethod, body: unknown): boolean {
 }
 
 export class TestDataSeedClient {
-  /** One login per role per process — a seed/cleanup burst must not re-login per record. */
+  /** One login per role+account per process — a seed/cleanup burst must not re-login per record. */
   private readonly authByRole = new Map<string, RoleAuthState>();
   private readonly loginInFlight = new Map<string, Promise<RoleAuthState>>();
+  /** Browser-session cookies the API already rejected (401): never offered again, a real login follows. */
+  private readonly rejectedSharedCookies = new Set<string>();
   private readonly tracked: TrackedSeedRecord[] = [];
   private readonly apiBase: string;
   private readonly executor?: SeedRequestExecutor;
@@ -88,6 +104,32 @@ export class TestDataSeedClient {
     }
   }
 
+  /**
+   * Register a record that was NOT created by `seedEntity` (typically created through the UI) so the
+   * normal cleanup deletes it. It is deleted by the account this worker uses for `authRole`
+   * (default: the entity's `authRole`, else `apiAuth.loginRole`); pass the role that owns the record
+   * when the API only lets the owner delete it. Records of scope `suite`/`run` are shared by several
+   * tests: treat them as read-only.
+   */
+  trackCreated(entityKey: string, id: string, options?: { scope?: SeedScope; authRole?: string }): TrackedSeedRecord {
+    this.requireEnabled();
+    const entity = this.requireEntity(entityKey);
+    const auth = this.seedConfig.apiAuth;
+    const authRole = options?.authRole ?? entity.authRole;
+    const role = authRole ?? auth.loginRole;
+    const account = auth.mode === 'none' || !role ? undefined : toSeedAccount(getRoleAccount(role));
+
+    const record: TrackedSeedRecord = {
+      entityKey,
+      id: String(id),
+      scope: options?.scope ?? 'scenario',
+      authRole,
+      account,
+    };
+    this.track(record);
+    return record;
+  }
+
   clearTracked(scope?: SeedScope): void {
     if (!scope) {
       this.tracked.length = 0;
@@ -104,7 +146,7 @@ export class TestDataSeedClient {
    * The identity for one request, carried as a value rather than kept on the instance:
    * concurrent seeds for different roles must never read each other's token.
    */
-  private async resolveAuthContext(roleKey?: string): Promise<AuthContext> {
+  private async resolveAuthContext(roleKey?: string, recorded?: SeedAccount): Promise<AuthContext> {
     const auth = this.seedConfig.apiAuth;
     if (auth.mode === 'none') {
       return { role: '', auth: EMPTY_AUTH };
@@ -114,36 +156,62 @@ export class TestDataSeedClient {
     if (!role) {
       throw new Error('testDataSeed: apiAuth.loginRole is required unless apiAuth.mode is "none".');
     }
-    return { role, auth: await this.resolveRoleAuth(role) };
+    // A record carries the account that created it; otherwise this process's own account for the role.
+    const account = toSeedAccount(recorded ?? getRoleAccount(role));
+    return { role, account, auth: await this.resolveRoleAuth(role, account) };
   }
 
-  private async resolveRoleAuth(role: string): Promise<RoleAuthState> {
-    const cached = this.authByRole.get(role);
+  private async resolveRoleAuth(role: string, account: SeedAccount): Promise<RoleAuthState> {
+    const key = authKey(role, account);
+    const cached = this.authByRole.get(key);
     if (cached) {
       return cached;
     }
 
-    const inFlight = this.loginInFlight.get(role);
+    const inFlight = this.loginInFlight.get(key);
     if (inFlight) {
       return inFlight;
     }
 
-    const pending = this.login(role)
+    const pending = this.login(role, account)
       .then((state) => {
-        this.authByRole.set(role, state);
+        this.authByRole.set(key, state);
         return state;
       })
       .finally(() => {
-        this.loginInFlight.delete(role);
+        this.loginInFlight.delete(key);
       });
 
-    this.loginInFlight.set(role, pending);
+    this.loginInFlight.set(key, pending);
     return pending;
   }
 
-  private async login(role: string): Promise<RoleAuthState> {
+  /**
+   * login-cookie: the cookie of this worker's browser session for the same role and account
+   * (`output/auth-storage/<role>@<ENV>.json`, written by ensureRoleSession), or '' when there is none.
+   * Reusing it instead of a second login matters on apps that keep one session per account: a separate
+   * seed login would end the browser's session (and the browser's next login would end the seed's).
+   */
+  private sharedBrowserCookie(role: string, account: SeedAccount): string {
+    const state = readRoleStorageState(role, account);
+    if (!state || !isStorageStateUsable(state)) return '';
+    const host = new URL(this.apiBase).hostname;
+    const now = Date.now() / 1000;
+    const header = (state.cookies ?? [])
+      .filter((c) => host.endsWith(String(c.domain ?? '').replace(/^\./, '')))
+      .filter((c) => typeof c.expires !== 'number' || c.expires <= 0 || c.expires > now)
+      .map((c) => `${c.name}=${c.value}`)
+      .join('; ');
+    return header && !this.rejectedSharedCookies.has(header) ? header : '';
+  }
+
+  private async login(role: string, account: SeedAccount): Promise<RoleAuthState> {
     const auth = this.seedConfig.apiAuth;
-    const { username, password } = getRoleCredentials(role);
+    if (auth.mode === 'login-cookie') {
+      const shared = this.sharedBrowserCookie(role, account);
+      if (shared) return { bearerToken: '', cookieHeader: shared };
+    }
+    const { username, password } = credentialsOf(role, account);
     const emailField = auth.loginBody?.emailField ?? 'email';
     const passwordField = auth.loginBody?.passwordField ?? 'password';
     const loginPath = process.env.AUTH_API_LOGIN_PATH || loadProjectConfig().auth.apiLoginPath;
@@ -205,10 +273,10 @@ export class TestDataSeedClient {
     const id = this.readCreatedId(entityKey, entity, response);
 
     if (options?.track !== false) {
-      this.track({ entityKey, id, scope: options?.scope ?? 'scenario', authRole });
+      this.track({ entityKey, id, scope: options?.scope ?? 'scenario', authRole, account: authContext.account });
     }
 
-    return { id, responseBody: response.body };
+    return { id, responseBody: response.body, account: authContext.account };
   }
 
   private readCreatedId(entityKey: string, entity: TestDataSeedEntityConfig, response: HttpRequestResult): string {
@@ -239,7 +307,7 @@ export class TestDataSeedClient {
     );
   }
 
-  async deleteEntity(entityKey: string, id: string, authRole?: string): Promise<void> {
+  async deleteEntity(entityKey: string, id: string, authRole?: string, account?: SeedAccount): Promise<void> {
     this.requireEnabled();
     const entity = this.requireEntity(entityKey);
 
@@ -249,7 +317,7 @@ export class TestDataSeedClient {
       );
     }
 
-    const authContext = await this.resolveAuthContext(authRole ?? entity.authRole);
+    const authContext = await this.resolveAuthContext(authRole ?? entity.authRole, account);
 
     const path = buildPathWithId(entity.delete.path, id);
     const response = await this.requestWithAuthRetry(entity.delete.method, path, authContext);
@@ -293,7 +361,7 @@ export class TestDataSeedClient {
       }
 
       try {
-        await this.deleteEntity(record.entityKey, record.id, record.authRole);
+        await this.deleteEntity(record.entityKey, record.id, record.authRole, record.account);
         removePendingRecord(record);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -331,17 +399,19 @@ export class TestDataSeedClient {
   ): Promise<HttpRequestResult> {
     const response = await this.request(method, path, body, context.auth);
 
-    const canRetry = (response.status === 401 || response.status === 403) && context.role !== '';
+    const canRetry = (response.status === 401 || response.status === 403) && context.account !== undefined;
     if (!canRetry) {
       return response;
     }
 
     // Only invalidate the token this request actually used — another role may have
     // refreshed the cache in the meantime.
-    if (this.authByRole.get(context.role) === context.auth) {
-      this.authByRole.delete(context.role);
+    const key = authKey(context.role, context.account as SeedAccount);
+    if (this.authByRole.get(key) === context.auth) {
+      this.authByRole.delete(key);
     }
-    const refreshed = await this.resolveRoleAuth(context.role);
+    if (context.auth.cookieHeader) this.rejectedSharedCookies.add(context.auth.cookieHeader);
+    const refreshed = await this.resolveRoleAuth(context.role, context.account as SeedAccount);
     return this.request(method, path, body, refreshed);
   }
 

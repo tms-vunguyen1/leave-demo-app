@@ -4,11 +4,13 @@ import path from 'path';
 
 import { loadProjectConfig } from '../../../config/loadProjectConfig';
 
+import { getRoleAccount } from './roleCredentials';
 import { resolveAuthStrategyType, StorageState } from './types';
 
 /** Role keys come from project.config.yaml → auth.roles and are used as file names. */
 const ROLE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const STATE_SUFFIX = '.json';
+const ACCOUNT_SEPARATOR = '@';
 /** Session cookies carry no expiry, so a cached state is also retired on age. 0 disables it. */
 const DEFAULT_TTL_MINUTES = 60;
 
@@ -52,14 +54,34 @@ function getSessionCacheDir(): string {
   return path.resolve(process.cwd(), cacheDir);
 }
 
-export function getRoleStorageStatePath(roleKey: string): string {
+/**
+ * One file per role AND account: `<role>@<usernameEnv>.json`. `@` appears in neither a role key
+ * nor an env var name, so the pair is unambiguous, and the account is named by its variable —
+ * reordering `accounts` in project.config.yaml never points a worker at another account's cookies.
+ */
+export function getRoleStorageStatePath(
+  roleKey: string,
+  account: { usernameEnv: string } = getRoleAccount(roleKey)
+): string {
+  assertRoleKey(roleKey);
+  return path.join(getSessionCacheDir(), `${roleKey}${ACCOUNT_SEPARATOR}${account.usernameEnv}${STATE_SUFFIX}`);
+}
+
+function assertRoleKey(roleKey: string): void {
   if (!ROLE_KEY_PATTERN.test(roleKey)) {
     throw new Error(
       `Invalid auth role key "${roleKey}". Use letters, digits, dot, dash or underscore — ` +
         'role keys must match auth.roles in project.config.yaml.'
     );
   }
-  return path.join(getSessionCacheDir(), `${roleKey}${STATE_SUFFIX}`);
+}
+
+/** Cache files of a role: every account (`<role>@<env>.json`) plus the pre-multi-account `<role>.json`. */
+export function isRoleStateFile(roleKey: string, fileName: string): boolean {
+  return (
+    fileName === `${roleKey}${STATE_SUFFIX}` ||
+    (fileName.startsWith(`${roleKey}${ACCOUNT_SEPARATOR}`) && fileName.endsWith(STATE_SUFFIX))
+  );
 }
 
 function removeFile(filePath: string): void {
@@ -70,8 +92,8 @@ function removeFile(filePath: string): void {
   }
 }
 
-export function readRoleStorageState(roleKey: string): StorageState | null {
-  const filePath = getRoleStorageStatePath(roleKey);
+export function readRoleStorageState(roleKey: string, account?: { usernameEnv: string }): StorageState | null {
+  const filePath = getRoleStorageStatePath(roleKey, account);
   try {
     if (!fs.existsSync(filePath)) return null;
     return JSON.parse(fs.readFileSync(filePath, 'utf8')) as StorageState;
@@ -81,26 +103,23 @@ export function readRoleStorageState(roleKey: string): StorageState | null {
   }
 }
 
-export function removeRoleStorageState(roleKey: string): void {
-  removeFile(getRoleStorageStatePath(roleKey));
+export function removeRoleStorageState(roleKey: string, account?: { usernameEnv: string }): void {
+  removeFile(getRoleStorageStatePath(roleKey, account));
 }
 
 /**
- * Delete cached state for one role, or for every role when no key is given.
+ * Delete cached state for every account of one role, or for every role when no key is given.
  * Only `<role>.json` files are removed: a state file may be deleted at any time (the next
  * ensureRoleSession just logs in again), while deleting a `.tmp` file would break a write that
  * another worker has in flight. Interrupted writes are cleaned up by `npm run auth:clear-cache`.
  */
 export function clearRoleSessionCache(roleKey?: string): void {
-  if (roleKey) {
-    removeRoleStorageState(roleKey);
-    return;
-  }
-
+  if (roleKey) assertRoleKey(roleKey);
   const cacheDir = getSessionCacheDir();
   if (!fs.existsSync(cacheDir)) return;
   for (const entry of fs.readdirSync(cacheDir)) {
-    if (entry.endsWith(STATE_SUFFIX)) removeFile(path.join(cacheDir, entry));
+    const matches = roleKey ? isRoleStateFile(roleKey, entry) : entry.endsWith(STATE_SUFFIX);
+    if (matches) removeFile(path.join(cacheDir, entry));
   }
 }
 

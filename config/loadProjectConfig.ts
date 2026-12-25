@@ -20,11 +20,37 @@ export const DEFAULT_EXCLUDE_TAGS = ['manual', 'skip', 'example'] as const;
 
 export type AuthStrategyType = 'api-cookie' | 'ui-form' | 'sso' | 'none';
 
-export interface AuthRoleConfig {
+/** One login: env var names only — values live in .env / CI secrets. */
+export interface AccountRef {
   /** Env var for login identifier (email, login_id, username). */
   usernameEnv: string;
   /** Env var for password — value only in .env */
   passwordEnv: string;
+}
+
+/**
+ * A role is declared either with the single legacy pair (`usernameEnv` + `passwordEnv`) or with
+ * `accounts: [...]` — never both. Read them through `tests/helpers/auth/accounts.ts`, not directly.
+ */
+export interface AuthRoleConfig extends Partial<AccountRef> {
+  /** Several logins for the same role; one per parallel worker/job slot. */
+  accounts?: AccountRef[];
+  /** Deliberately share one login across all workers (first account is used). */
+  sharedAccount?: boolean;
+  /** Tests of this role run alone in the serial batch (see config/serialBatch.ts). */
+  exclusive?: boolean;
+}
+
+/**
+ * Pin a test to one account of a role. The test runs in the serial batch (see `e2e.serialTestCases`)
+ * and `account` (a `usernameEnv` of that role) is the login it uses, instead of the worker's own.
+ * Exactly one selector in `match`: `tc` (TC ids, e.g. TC-AUTH-001), `folder` (the feature folder,
+ * i.e. its `@<slug>` tag) or `role` (every test tagged `@role-<role>`).
+ */
+export interface AccountRuleConfig {
+  match: { tc?: string[]; folder?: string; role?: string };
+  role: string;
+  account: string;
 }
 
 export interface AppUnderTestRepoConfig {
@@ -64,6 +90,8 @@ export interface ProjectConfig {
     validatePath?: string;
     /** Role → env var names only (no passwords). */
     roles?: Record<string, AuthRoleConfig>;
+    /** Tests that must use one specific account; they run in the serial batch. */
+    accountRules?: AccountRuleConfig[];
   };
   testManagement: {
     provider: 'none' | 'testrail' | 'jira' | 'redmine';
@@ -84,6 +112,12 @@ export interface ProjectConfig {
      * omit the key to fall back to manual / skip / example.
      */
     excludeTagsByDefault?: string[];
+    /**
+     * TC ids (e.g. TC-AUTH-001) that must not run in parallel. Together with roles marked `exclusive`
+     * and tests matched by `auth.accountRules`, they form the serial batch: `npm run test:parallel`
+     * leaves them out and `npm run test:serial` runs only them, with one worker.
+     */
+    serialTestCases?: string[];
     /** Keep Playwright video/trace artifacts only when a scenario fails (default true). */
     retainArtifactsOnFailureOnly?: boolean;
   };

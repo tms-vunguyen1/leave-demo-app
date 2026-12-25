@@ -69,9 +69,18 @@ flowchart TB
     CSV -->|generate-test-scenario| MD
     RD -->|redmine-requirement-reader| REQ[docs/requirements/ISSUE-KEY/requirement.md]
     FE -->|pull-project-source| DIFF[git diff có phạm vi]
-    REQ --> GEN[requirement-to-test-scenario]
+    subgraph Advisor [Agent test-advisor — pipeline tự động]
+        VPC[docs/test-viewpoint.md]
+        PROPOSAL[docs/requirements/KEY/test-proposal.md]
+        GEN[requirement-to-test-scenario]
+        COV[docs/requirements/KEY/coverage-report.md]
+    end
+    VPC --> PROPOSAL
+    REQ -->|skill test-proposal| PROPOSAL
+    PROPOSAL -->|dòng đã tick| GEN
     DIFF --> GEN
     GEN --> MD
+    MD -->|skill ac-coverage-report + npm run coverage:ac| COV
 
     subgraph Resync [Cập nhật khi spec đổi]
         EPIC[Epic / issue scope]
@@ -120,9 +129,9 @@ Chạy trước khi làm bất kỳ scenario/test nào — sau khi clone base re
 **1b. Từ Redmine requirement + mã nguồn FE** (khi có issue key, không cần CSV)
 
 1. Chạy command **Generate Scenario from Requirement** với issue key (ví dụ `HAIJ-123`) + repo key/URL app (chỉ cần URL lần đầu cho mỗi repo — cache tại `.app-under-test/<repo-key>/`)
-2. AI chạy tuần tự 3 skill: `redmine-requirement-reader` (lấy requirement) → `pull-project-source` (clone/diff FE) → `requirement-to-test-scenario` (draft AC-first từ requirement, code chỉ để xác nhận sau)
-3. Kết quả: `docs/requirements/<ISSUE-KEY>/requirement.md` + `docs/scenarios/<feature>.md` (mỗi case có confidence tag), kèm section `## ⚠️ Implementation Mismatches` cuối file nếu requirement và code lệch nhau
-4. Command **dừng lại ở đây** để QC rà soát — không tự chạy tiếp Bước 3
+2. AI lấy requirement bằng `redmine-requirement-reader`, clone và diff FE bằng `pull-project-source`, rồi giao cho agent `test-advisor` chạy pipeline ở mục 1e: đề xuất kiểm thử, sinh scenario (AC-first, code chỉ để xác nhận), rà scenario và đo độ phủ AC.
+3. Kết quả gồm `docs/requirements/<ISSUE-KEY>/requirement.md`, `test-proposal.md`, `coverage-report.md` và `docs/scenarios/<feature>.md`. Mỗi case trong scenario có confidence tag, và cuối file có section `## ⚠️ Implementation Mismatches` nếu requirement và code lệch nhau.
+4. Command **dừng lại ở đây** để QC rà soát, không tự chạy tiếp Bước 3.
 
 **1c. QC viết tay** (khi cả hai cách trên không áp dụng được)
 
@@ -141,6 +150,29 @@ Dùng khi khách đổi spec mà ticket Redmine cũ không cập nhật, hoặc 
 5. **Review Scenario** → **Check Coverage** (scenario ↔ code) → mới **Generate Spec** / sửa test.
 
 **Lưu ý:** `check-coverage` / agent `coverage-checker` **không** so requirement ↔ scenario — chỉ scenario ↔ `*_test.ts`. Bước 1d bổ sung lớp đối chiếu requirement trước khi đụng automation.
+
+**1e. Test Advisor — phân tích requirement trước, đo độ phủ AC sau** (thiết kế: [specs/test-advisor.md](specs/test-advisor.md))
+
+Đầu vào luôn là `docs/requirements/<KEY>/requirement.md`. Mỗi AC trong file mang một ID ổn định (`AC-1`, `AC-2`, …), không bao giờ đánh lại. `<KEY>` là issue key Redmine; với scenario viết tay hoặc từ CSV thì `<KEY>` là mã module, và QC tự tạo `requirement.md` theo cùng định dạng.
+
+Agent `test-advisor` chạy toàn bộ luồng dưới đây mà không dừng chờ QC duyệt. Command **Generate Scenario from Requirement** (1b) gọi agent này sau khi lấy requirement và mã nguồn.
+
+1. **Đề xuất kiểm thử** (skill `test-proposal`): đối chiếu các item mà AC đụng tới với bộ viewpoint dùng chung [test-viewpoint.md](test-viewpoint.md), rồi ghi `docs/requirements/<KEY>/test-proposal.md`. File gồm phạm vi, các TC đề xuất `P-xxx` và các điểm chưa rõ `Q-xx`. Nếu requirement không có AC tường minh, skill tách AC từ Description và gắn nhãn `[derived]`; AC này được tính vào tỷ lệ ngay, nhãn chỉ cho biết nguồn gốc. AI tự tick `[x]` mọi dòng không phụ thuộc câu hỏi còn mở; dòng phụ thuộc thì để `[ ]` kèm `(chờ Q-xx)`.
+2. **Kiểm tra tất định:** `npm run validate:naming` kiểm `test-proposal.md` (AC và VP phải tồn tại, mỗi dòng chỉ một Viewpoint Type). Nếu có lỗi, AI tự sửa tối đa hai lần.
+3. **Sinh scenario** (skill `requirement-to-test-scenario`): chỉ sinh TC cho các dòng đã tick, ghi hai dòng `**Covers:**` / `**Viewpoint:**` dưới tiêu đề TC và điền bảng `Đối chiếu P → TC`. Sau đó AI chạy lại `validate:naming` (tự sửa tối đa hai lần) và rà scenario theo checklist của `scenario-reviewer`.
+4. **Đo độ phủ** (skill `ac-coverage-report`) → `docs/requirements/<KEY>/coverage-report.md`. Tỷ lệ AC đã bao phủ, AC chưa có TC, AC do AI tách từ mô tả, TC thiếu theo đề xuất và cặp TC nghi trùng đều do script `npm run coverage:ac -- <KEY>` tính, nên chạy lại cho cùng kết quả. AI chỉ bổ sung các mục gắn nhãn "đề xuất". Nếu còn TC thiếu theo đề xuất, AI bổ sung một lần vào scenario vừa sinh. Giai đoạn này chưa chặn CI theo tỷ lệ.
+5. **Báo cáo cuối** gồm số liệu, các câu hỏi còn mở, các dòng đang chờ và các đề xuất của AI.
+
+Trước khi làm gì, agent kiểm tra KEY đã có TC trong `docs/scenarios/` chưa rồi rẽ nhánh:
+
+- **Chưa có TC:** chạy đủ luồng đề xuất → scenario → coverage như trên.
+- **Đã có TC:** không cần có sẵn `test-proposal.md`. Agent gán AC-ID nếu requirement còn thiếu, thêm dòng `**Covers:**` cho TC cũ khi xác định rõ TC đó kiểm AC nào, rồi tạo (hoặc cập nhật) `test-proposal.md` với bảng đối chiếu điền sẵn các TC đã có, và khi chạy lại sau khi QC đã review `test-proposal.md` thì thêm (append) TC cho các hàng đã duyệt `[x]` mà chưa có TC (lần chạy tạo proposal không append), cuối cùng đo coverage. Chỉ có hai thay đổi agent được làm trên scenario có sẵn: thêm dòng `**Covers:**` và append TC mới ở cuối file (không sửa, xóa hay gộp TC cũ); mọi thay đổi đều được liệt kê trong báo cáo để QC kiểm tra. AC chưa có TC mà không có hàng đề xuất nào vẫn bổ sung qua **Sync Scenario** (luồng 1d).
+
+Pipeline chỉ dừng sớm khi không có requirement, requirement không có cả AC lẫn Description, hoặc lỗi tất định vẫn còn sau số lần tự sửa. Command **Test Advisor** (`/test-advisor <KEY>`) chạy agent này khi `requirement.md` đã có sẵn; **Generate Scenario from Requirement** lấy requirement từ Redmine trước rồi mới chạy agent.
+
+QC vẫn có thể can thiệp bằng tay vào `test-proposal.md` bất cứ lúc nào: bỏ tick một dòng để hoãn, gạch `~~P-xxx~~ (QC bỏ: <lý do>)` để bỏ hẳn, hoặc điền `Trả lời:` cho câu hỏi. Lần chạy sau giữ nguyên các chỉnh sửa này. Muốn chạy riêng từng bước thì dùng command **Test Advisor — Proposal** hoặc **Test Advisor — Coverage**. Với scenario viết tay hoặc từ CSV (1a, 1c), có thể chạy **Test Advisor — Coverage** ở cuối khi đã có `requirement.md`.
+
+`npm run validate:naming` báo lỗi khi AC-ID trong `Covers` hoặc VP-ID trong `Viewpoint` không tồn tại. Nó chỉ cảnh báo khi TC thiếu `Covers`, khi KEY chưa có `requirement.md`, hoặc khi `requirement.md` chưa có AC-ID, nên scenario cũ và dự án không commit `docs/requirements/` vẫn qua CI.
 
 ### Bước 3: AI sinh Automation Code
 
@@ -227,6 +259,16 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 
 **Đầu ra:** Kết luận (✅ / ⚠️ / ❌), bảng độ phủ, khoảng trống, test mồ côi, tóm tắt traceability TMS. Không tự sửa test trừ khi QC yêu cầu.
 
+### `test-advisor`
+
+| | |
+|---|---|
+| **File** | `.claude/agents/test-advisor.md` |
+| **Mục đích** | Kiểm tra KEY đã có TC chưa rồi rẽ nhánh: chưa có thì điều phối requirement → đề xuất kiểm thử → scenario → độ phủ AC, đã có thì gán AC-ID còn thiếu, thêm `**Covers:**` cho TC cũ, tạo hoặc cập nhật `test-proposal.md` đối chiếu với TC đã có rồi đo độ phủ AC (skill `test-proposal`, `requirement-to-test-scenario`, `ac-coverage-report`), tự sửa lỗi tất định và chỉ dừng theo luật dừng. Agent không chứa định dạng hay thuật toán: định dạng nằm ở rule `requirement-scenario-convention.md`, cách làm nằm ở các skill |
+| **Khi dùng** | Command `test-advisor` (khi `requirement.md` đã có trong repo) hoặc `generate-scenario-from-requirement` (lấy requirement từ Redmine trước), hoặc khi QC muốn chạy trọn luồng Test Advisor cho một KEY |
+
+**Nguyên tắc:** mọi con số do script tính. AI chỉ phán đoán hai mục là TC thiếu Viewpoint Type và kết luận cặp TC trùng, và luôn gắn nhãn "đề xuất". Agent không dùng con số ví dụ của bộ viewpoint, không sửa scenario nào ngoài scenario vừa sinh trong lượt chạy (ngoại lệ duy nhất: thêm dòng `**Covers:**` còn thiếu cho TC cũ), và không đánh lại AC-ID hay P-xxx. Chỉnh sửa tay của QC trong `test-proposal.md` luôn được giữ.
+
 ## Skills
 
 ### Skills automation test (`.claude/skills/`)
@@ -242,6 +284,8 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 | **redmine-requirement-reader** | `redmine-requirement-reader/SKILL.md` | Lấy issue Redmine (Title/Description/AC/Attachment/Comment/History) qua MCP, tóm tắt thành yêu cầu nghiệp vụ |
 | **pull-project-source** | `pull-project-source/SKILL.md` | Clone/pull app repo đang test, checkout branch theo issue, nhận diện framework, git diff có phạm vi (hỗ trợ đa repo qua `appsUnderTest.repos`) |
 | **requirement-to-test-scenario** | `requirement-to-test-scenario/SKILL.md` | Sinh Test Scenario AC-first từ Requirement, sau đó mới đọc mã nguồn FE để xác nhận (không dùng HTML); mỗi case có confidence tag, mismatch gom section riêng cuối file |
+| **test-proposal** | `test-proposal/SKILL.md` | Requirement + bộ viewpoint → `docs/requirements/<KEY>/test-proposal.md`: gán AC-ID, tách AC `[derived]`, phạm vi, dòng `P-xxx` tự tick, câu hỏi `Q-xx`; chạy lại thì cập nhật và giữ chỉnh sửa của QC |
+| **ac-coverage-report** | `ac-coverage-report/SKILL.md` | Chạy `npm run coverage:ac -- <KEY> --json` một lần và ghi `coverage-report.md`; số liệu lấy nguyên từ script, AI chỉ thêm mục "đề xuất" |
 | **sync-scenario** | `sync-scenario/SKILL.md` | So requirement (Redmine / local / spec-delta) với scenario hiện có → gap report; **không** sửa scenario đến khi QC duyệt; hỗ trợ scope epic |
 | **git-workflow** | `git-workflow/SKILL.md` | Quy ước branch (`feature/<ISSUE-KEY>`) và commit (`feat(<ISSUE-KEY>): ...`) khi làm việc gắn issue Redmine |
 | **setup-project** | `setup-project/SKILL.md` | Phỏng vấn QC để cấu hình base template cho từng dự án |
@@ -278,8 +322,8 @@ Agent này chỉ nằm ở Bước 3 (sinh code) — không quan tâm scenario �
 
 **`auth-setup`**
 - Đọc chiến lược từ `project.config.yaml` → `auth.strategy` (đồng bộ sang `AUTH_STRATEGY` trong `.env`)
-- **Role:** `auth.roles` (tên role + `usernameEnv` / `passwordEnv`; giá trị chỉ trong `.env`)
-- **Cache session:** `auth.sessionCache` → lưu Playwright `storageState` tại `output/auth-storage/<role>.json` (gitignored); API `I.ensureRoleSession(roleKey)` / `I.loginAsRole(roleKey)`
+- **Role:** `auth.roles` (tên role + `usernameEnv` / `passwordEnv`, hoặc `accounts: [...]` để mỗi worker/job một tài khoản; giá trị chỉ trong `.env`). Chạy song song kiểm tra đủ tài khoản trước khi mở trình duyệt; test dùng role phải gắn tag `@role-<roleKey>`. Test không chạy song song được tách sang đợt nối tiếp (`exclusive`, `auth.accountRules`, `e2e.serialTestCases`; lệnh `test:parallel`/`test:serial`). Xem `docs/specs/multi-account-parallel.md`
+- **Cache session:** `auth.sessionCache` → lưu Playwright `storageState` tại `output/auth-storage/<role>@<tên biến username>.json` (mỗi role và tài khoản một file, gitignored); API `I.ensureRoleSession(roleKey)` / `I.loginAsRole(roleKey)`
 - **Phát hiện session đã chết:** `auth.sessionCacheTtlMinutes` (mặc định 60) loại cache theo tuổi; `auth.validatePath` (ví dụ `/api/me`) để chính app xác nhận — chi tiết trong skill `auth-setup`
 - **Tái sử dụng session:** cookie + `localStorage` được nạp vào context mà CodeceptJS đã tạo cho test (không restart browser → giữ `emulate`/windowSize, basicAuth, trace, video); state hết hạn/hỏng hoặc `isAuthenticated()` false → xóa và login lại đúng 1 lần; đổi role trong cùng worker thì clear cookie + xóa key `localStorage` của role cũ trước (không trộn session)
 - Các chiến lược: `api-cookie` (mặc định), `ui-form`, `sso` (template sẵn, QC tùy chỉnh theo IdP), `none`
@@ -399,7 +443,11 @@ Command là file markdown trong `.claude/commands/`, gọi từ **Command Palett
 ```mermaid
 flowchart LR
     IP[init-project] -.1 lần đầu.-> A
-    RD[generate-scenario-from-requirement] -.QC review.-> R[review-scenario]
+    RD[generate-scenario-from-requirement] -.agent test-advisor: đề xuất → scenario → coverage.-> B
+    TA[test-advisor] -.agent test-advisor: rẽ nhánh theo KEY đã có TC chưa.-> B
+    TAP[test-advisor-proposal] -.chạy riêng.-> A
+    R[review-scenario] --> TAC[test-advisor-coverage]
+    TAC --> B
     SYN[sync-scenario] -.QC duyệt gap.-> APS[apply-scenario-sync]
     APS --> R
     R --> B[generate-spec]
@@ -419,11 +467,14 @@ flowchart LR
 | Command | File | Mô tả | Khi dùng |
 |---------|------|-------|----------|
 | **Init Project** | `init-project.md` | Phỏng vấn QC → cấu hình `project.config.yaml`, `.env`, auth flow, test data cho dự án cụ thể | Sau khi clone base repo, trước khi viết scenario/test đầu tiên |
+| **Test Advisor — Proposal** | `test-advisor-proposal.md` | Skill `test-proposal`: requirement + bộ viewpoint → `docs/requirements/<KEY>/test-proposal.md` (TC đề xuất tự tick, điểm chưa rõ); chạy lại thì cập nhật và giữ chỉnh sửa của QC | Chạy riêng bước đề xuất, ví dụ sau khi QC trả lời câu hỏi |
 | **Generate Test Scenario** | `generate-test-scenario.md` | CSV → markdown scenario (`docs/scenarios/`) | Có file CSV test case export |
-| **Generate Scenario from Requirement** | `generate-scenario-from-requirement.md` | Redmine issue + mã nguồn FE → markdown scenario (`docs/scenarios/`), dừng lại để QC rà soát | Có issue key Redmine, không cần CSV |
+| **Generate Scenario from Requirement** | `generate-scenario-from-requirement.md` | Redmine issue + mã nguồn FE → agent `test-advisor` chạy trọn pipeline: `test-proposal.md` → scenario (`docs/scenarios/`) → `coverage-report.md`; dừng trước khi sinh code để QC rà soát | Có issue key Redmine, không cần CSV |
 | **Sync Scenario** | `sync-scenario.md` | Requirement ↔ scenario hiện có → gap report (epic hoặc issue); không sửa scenario | Spec đổi, Redmine stale, trước khi cập nhật automation theo epic |
 | **Apply Scenario Sync** | `apply-scenario-sync.md` | Áp thay đổi đã QC duyệt từ gap report vào `docs/scenarios/` | Sau khi QC duyệt file gap |
 | **Review Scenario** | `review-scenario.md` | Danh sách kiểm tra đánh giá scenario trước khi sinh code | Sau sinh scenario (Redmine/CSV) hoặc trước generate-spec |
+| **Test Advisor** | `test-advisor.md` | Agent `test-advisor`: tự nhận biết KEY đã có TC chưa; chưa có thì đề xuất → scenario → coverage, đã có thì gán Covers cho TC cũ, đối chiếu với đề xuất rồi đo coverage | Đã có `requirement.md` trong repo (Redmine lấy trước đó, CSV, viết tay) |
+| **Test Advisor — Coverage** | `test-advisor-coverage.md` | Skill `ac-coverage-report` (`npm run coverage:ac` + mục "đề xuất") → `coverage-report.md` (tỷ lệ AC đã bao phủ, AC chưa có TC, TC thiếu, TC trùng) | Đo lại sau khi scenario đổi, hoặc cuối luồng CSV/viết tay khi đã có `requirement.md` |
 | **Generate Spec** | `generate-spec.md` | Chỉ sinh Page Object + test file | Đã có scenario đã rà soát |
 | **Validate Spec** | `validate-spec.md` | ESLint + `tsc --noEmit` trên `tests/` | Sau generate-spec, trước run-test |
 | **Check Coverage** | `check-coverage.md` | Đối chiếu scenario với test file (bước, assertion, traceability) | Sau generate-spec, trước merge |
@@ -459,15 +510,32 @@ flowchart LR
 - Không chạy test / không generate-spec tự động
 
 #### `generate-scenario-from-requirement`
-- Skills: `redmine-requirement-reader` → `pull-project-source` → `requirement-to-test-scenario`
+- Skills: `redmine-requirement-reader` → `pull-project-source`, sau đó agent `test-advisor` (skill `test-proposal` → `requirement-to-test-scenario` → `ac-coverage-report`)
 - Đầu vào: Redmine issue key + repo key/URL app (chỉ cần URL lần đầu cho mỗi repo — cache tại `.app-under-test/<repo-key>/`)
-- Đầu ra: `docs/requirements/<ISSUE-KEY>/requirement.md` + `docs/scenarios/<feature>.md`
-- **Không** tự chạy tiếp `generate-spec`/`generate` — gợi ý **Review Scenario** trước
+- Đầu ra: `docs/requirements/<ISSUE-KEY>/requirement.md` và `coverage-report.md`; `test-proposal.md`; khi KEY chưa có TC thì có thêm `docs/scenarios/<feature>.md`. Khi KEY đã có TC, agent thêm dòng `**Covers:**` còn thiếu và append TC cho hàng đã duyệt chưa có TC vào scenario; AC không có hàng đề xuất được bổ sung qua **Sync Scenario**
+- **Không** tự chạy tiếp `generate-spec`/`generate`; scenario đã được rà theo checklist của `scenario-reviewer` trong pipeline
 
 #### `review-scenario`
 - Agent: `scenario-reviewer`
 - Đầu vào: `docs/scenarios/<feature>.md`
 - Đầu ra: báo cáo review (kết luận, blocker, cảnh báo) — không sửa file trừ khi QC yêu cầu
+
+#### `test-advisor-proposal`
+- Skill: `test-proposal`; bộ viewpoint: `docs/test-viewpoint.md`
+- Đầu vào: `<KEY>`, có thể kèm danh sách màn hình/chức năng và `repoKey` nếu cần đọc source để xác định loại thành phần
+- Đầu ra: `docs/requirements/<KEY>/test-proposal.md`; AC-ID được gán hoặc tách (`[derived]`) trong `requirement.md`
+- Không sửa `docs/scenarios/`. Nếu scenario đã được sinh, thay đổi phải đi qua **Sync Scenario**
+
+#### `test-advisor`
+- Agent: `test-advisor`, rẽ nhánh theo kết quả `npm run coverage:ac -- <KEY> --json`
+- Đầu vào: `<KEY>` đã có `docs/requirements/<KEY>/requirement.md`; nếu chưa có thì command dừng và hướng QC sang **Generate Scenario from Requirement**
+- Đầu ra: KEY chưa có TC → `test-proposal.md`, `docs/scenarios/<feature>.md`, `coverage-report.md`; KEY đã có TC → `test-proposal.md` (tạo mới nếu chưa có, bảng đối chiếu điền sẵn TC đã có) và `coverage-report.md`, kèm AC-ID được gán nếu còn thiếu và dòng `**Covers:**` thêm vào TC cũ
+- Không sửa scenario có sẵn, trừ việc thêm dòng `**Covers:**` còn thiếu và append TC cho hàng đã duyệt chưa có TC; không sửa, xóa hay gộp TC cũ. AC không có hàng đề xuất được bổ sung qua **Sync Scenario**
+
+#### `test-advisor-coverage`
+- Skill: `ac-coverage-report` (chạy `npm run coverage:ac -- <KEY> --json` một lần)
+- Đầu ra: `docs/requirements/<KEY>/coverage-report.md`. Khi không có `requirement.md` hoặc `requirement.md` chưa có AC-ID thì báo "không có nguồn AC"; khi mọi AC đều bị gạch thì báo "không có AC còn hiệu lực" — không bao giờ ra 0% hay 100%
+- Không sửa TC; bước tiếp theo lấy nguyên văn `nextStep` trong JSON của `coverage:ac` (suy ra từ trạng thái)
 
 #### `generate-test-scenario`
 - Skill: `csv-to-test-scenario`
@@ -482,7 +550,7 @@ flowchart LR
 - Không chạy test
 
 #### `validate-spec`
-- Chạy `npm run validate:spec` (= `lint` + `typecheck` + `validate:config` + `validate:naming` + `validate:ai-models`)
+- Chạy `npm run validate:spec` (= `lint` + `typecheck` + `validate:config` + `validate:naming` + `validate:ai-models`); `validate:naming` kiểm thêm `Covers` / `Viewpoint` của Test Advisor
 - Sửa lỗi theo `.claude/rules/ai-automation-test.md` trước khi chạy E2E
 
 #### `check-coverage`
@@ -542,7 +610,7 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 |------|------|-------|----------------|
 | **AI Automation Test** | `.claude/rules/ai-automation-test.md` | `tests/e2e/**/*.ts` | Cấu trúc Page Object, test file; map action/assertion; locator priority; tag; đa ngôn ngữ (JP) |
 | **Test Data Convention** | `.claude/rules/test-data-convention.md` | `tests/**/*.ts` | Dữ liệu test tập trung tại `tests/data/test.data.ts`; biến môi trường; không hardcode credential |
-| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.md` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + confidence tag mỗi Test Case + mismatch gom vào section riêng cuối file; quy tắc git/Redmine chỉ đọc |
+| **Requirement + Source Scenario Convention** | `.claude/rules/requirement-scenario-convention.md` | `docs/scenarios/**/*.md`, `docs/requirements/**/requirement.md`, `test-proposal.md`, `coverage-report.md`, gap report, `spec-delta.md` | Format `docs/requirements/<ISSUE-KEY>/requirement.md`; comment traceability + `TC-<ISSUE-KEY>-NNN` + confidence tag mỗi Test Case + mismatch gom vào section riêng cuối file; quy tắc git/Redmine chỉ đọc |
 | **Test naming (Allure)** | `.claude/rules/test-naming-convention.md` | `docs/scenarios/**/*.md`, `tests/e2e/**/*.ts` | Tên thư mục feature, tên `Feature` theo role và chức năng, tên Scenario bắt đầu bằng `TC-<ID>:`, tag `@<slug>` / `@role-*`. Chi tiết: [docs/test-naming-convention.md](test-naming-convention.md) |
 
 ### `ai-automation-test.md` — điểm chính
@@ -560,6 +628,8 @@ Rule (`.claude/rules/*.md`) là quy ước Claude Code tự nạp khi AI đọc/
 - `docs/requirements/<ISSUE-KEY>/requirement.md`: tên thư mục = issue key, tên file luôn là `requirement.md`, thứ tự section cố định, không tự chế AC
 - `docs/scenarios/*.md` (nguồn Redmine): sinh **AC-first** (Phase 1 viết từ requirement, chưa đọc code) rồi mới đọc code để xác nhận (Phase 1.5) — code không bao giờ đổi lại Steps/Expected Result, chỉ nâng confidence tag
 - Mỗi Test Case gắn đúng 1 confidence tag trong `[...]` sau ID: `[AC]`, `[AC — needs source confirmation]`, `[AC+Code-confirmed]`, `[Code-inferred]` (Phase 2)
+- AC trong `requirement.md` mang ID ổn định `AC-n`, không đánh lại; AC bị bỏ được gạch kèm lý do; AC `[derived]` (do skill `test-proposal` tách) được tính ngay, nhãn chỉ để biết nguồn gốc; QC thấy sai thì gạch
+- Dưới tiêu đề mỗi Test Case: `**Covers:** AC-n` (bắt buộc với TC sinh từ AC, `—` nếu không) và `**Viewpoint:** VP-xxx (<Type>)` (tuỳ chọn, bắt buộc với Phase 2 — thay cho category bracket cũ)
 - Dòng đầu `<!-- Source: Redmine ... -->`, ID `TC-<ISSUE-KEY>-NNN`
 - Mismatch: gom vào 1 section `## ⚠️ Implementation Mismatches` cuối file — `- TC-<ISSUE-KEY>-NNN: requirement nói X, source (<file>) là Y`; không nhét inline dưới Test Case, không đổi Expected Result theo code
 - Diff chưa giải quyết: đánh dấu `<!-- Source diff: not resolved ... -->`, mọi Test Case giữ tag `[AC]`
@@ -589,12 +659,12 @@ Cách Claude Code áp dụng `model:` (theo [tài liệu skills](https://code.cl
 | Model | Dùng cho | Danh sách |
 |-------|----------|-----------|
 | **haiku** | Chỉ chạy lệnh/script rồi báo kết quả, hoặc làm theo quy ước có sẵn | Command: `run-test`, `report`, `commit`, `create-branch`, `evidence` · Skill: `clean-html-snapshot`, `html-to-outline`, `git-workflow`, `evidence` |
-| **sonnet** | Sinh/sửa code hoặc scenario, phân tích, đối chiếu, phỏng vấn QC | Toàn bộ 3 agent và các command, skill còn lại |
+| **sonnet** | Sinh/sửa code hoặc scenario, phân tích, đối chiếu, phỏng vấn QC | Toàn bộ 4 agent và các command, skill còn lại |
 
 Nguyên tắc khi thêm hoặc đổi file:
 
 - Chọn `haiku` chỉ khi việc đó là chạy lệnh/script rồi báo kết quả, hoặc làm theo quy ước có sẵn; còn lại dùng `sonnet`.
-- **Command chạy agent trực tiếp trong lượt của nó** (`generate-spec`, `check-coverage`, `review-scenario`, `generate`) nên phải có model bằng hoặc cao hơn agent nó gọi.
+- **Command chạy agent trực tiếp trong lượt của nó** (`generate-spec`, `check-coverage`, `review-scenario`, `generate`, `generate-scenario-from-requirement`) nên phải có model bằng hoặc cao hơn agent nó gọi.
 - `npm run validate:ai-models` (nằm trong `validate:spec`) chặn file thiếu `model:`, dùng giá trị khác `haiku`/`sonnet`, hoặc command yếu hơn agent nó chạy. Chỉ cách viết tường minh mới được tính: chữ `agent` đứng trước tên đặt trong backtick.
 
 Skill bên thứ ba trong `.agents/skills/` (caveman) do `skills-lock.json` quản lý nên không nằm trong phạm vi này.
@@ -608,7 +678,8 @@ Skill bên thứ ba trong `.agents/skills/` (caveman) do `skills-lock.json` qu�
 ├── agents/
 │   ├── automation-test-spec.md
 │   ├── scenario-reviewer.md
-│   └── coverage-checker.md
+│   ├── coverage-checker.md
+│   └── test-advisor.md                       # Test Advisor: điều phối pipeline đề xuất → scenario → coverage
 ├── commands/
 │   ├── init-project.md
 │   ├── review-scenario.md
@@ -620,6 +691,9 @@ Skill bên thứ ba trong `.agents/skills/` (caveman) do `skills-lock.json` qu�
 │   ├── generate-scenario-from-requirement.md # Redmine + mã nguồn FE → scenario
 │   ├── sync-scenario.md                    # Requirement ↔ scenario → gap report
 │   ├── apply-scenario-sync.md              # QC duyệt → cập nhật scenario
+│   ├── test-advisor-proposal.md              # Skill test-proposal → test-proposal.md
+│   ├── test-advisor.md                       # Điểm vào: rẽ nhánh theo KEY đã có TC chưa (agent test-advisor)
+│   ├── test-advisor-coverage.md              # Skill ac-coverage-report → coverage-report.md
 │   ├── run-test.md                           # Chạy test
 │   ├── fix-rerun.md                          # Sửa + chạy lại
 │   ├── report.md                             # Báo cáo Allure
@@ -641,6 +715,8 @@ Skill bên thứ ba trong `.agents/skills/` (caveman) do `skills-lock.json` qu�
     ├── redmine-requirement-reader/
     ├── pull-project-source/
     ├── requirement-to-test-scenario/
+    ├── test-proposal/
+    ├── ac-coverage-report/
     ├── sync-scenario/
     ├── test-management-sync/
     ├── fix-rerun/
@@ -667,6 +743,7 @@ tests/
 │   └── strategies/                # api-cookie | ui-form | sso | none
 ├── helpers/auth.helper.ts         # ensureRoleSession, login, clearAuth
 ├── helpers/visual.helper.ts       # Checkpoint visual (tag `@visual`)
+├── helpers/coverage/acCoverage.ts # Tính độ phủ AC cho Test Advisor (npm run coverage:ac)
 ├── visual/baselines/              # Baseline ảnh chụp màn hình đã duyệt
 ├── e2e/pages/sample-register.page.ts
 └── e2e/features/sample-register/
@@ -674,7 +751,8 @@ tests/
 docs/
 ├── AI-CONFIG.md
 ├── test-scenario-template.md
-├── requirements/                  # requirement.md, scenario-gap-report, spec-delta (epic: sync-gap-report)
+├── requirements/                  # requirement.md, test-proposal.md, coverage-report.md, scenario-gap-report, spec-delta (epic: sync-gap-report)
+├── test-viewpoint.md              # Bộ Test Viewpoint dùng chung (Test Advisor) — không sửa theo dự án
 ├── scenario-sync-gap-template.md  # Cấu trúc báo cáo Sync Scenario
 ├── scenario-sync-reference.md     # Chú giải gap code / sync status / authority (Sync Scenario)
 ├── scenarios/                     # Scenario markdown đã sinh (chưa có trong repo base); mẫu: test-naming-convention.md §8
@@ -734,6 +812,8 @@ Mỗi lần `html-to-outline` chạy trên 1 file dưới `docs/page-snapshots/<
 | Tài liệu | Mô tả |
 |----------|--------|
 | [test-scenario-template.md](test-scenario-template.md) | Template viết scenario |
+| [test-viewpoint.md](test-viewpoint.md) | Bộ Test Viewpoint dùng chung (sáu Viewpoint Type) cho Test Advisor; con số trong đó chỉ là ví dụ |
+| [specs/test-advisor.md](specs/test-advisor.md) | Thiết kế Test Advisor và lý do của định dạng `test-proposal.md`, `Covers` / `Viewpoint`, báo cáo coverage; bản định dạng áp dụng nằm ở rule `requirement-scenario-convention.md` |
 | [scenario-sync-gap-template.md](scenario-sync-gap-template.md) | Template (cấu trúc) gap report Sync Scenario |
 | [scenario-sync-reference.md](scenario-sync-reference.md) | Chú giải mã & trạng thái Sync Scenario: gap code, sync status (report-level), requirement authority, match quality, Gap ID, format dòng duyệt |
 | `docs/scenarios/` | Scenario markdown đã sinh (CSV / Redmine / viết tay) — tạo khi có scenario đầu tiên |

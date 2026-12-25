@@ -18,6 +18,7 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 - Template (incl. the worked example at the bottom): `docs/test-scenario-template.md`
 - Naming (Allure / role): `docs/test-naming-convention.md` (full examples in §8)
 - Redmine conventions: `.claude/rules/requirement-scenario-convention.md`
+- Test Advisor (AC IDs, `Covers` / `Viewpoint`, test proposal): `docs/specs/test-advisor.md`, catalog `docs/test-viewpoint.md`
 - Project manifest: `project.config.yaml` (for expected repo key, UI language)
 
 ## Review checklist
@@ -44,7 +45,9 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 
 ### Coverage sanity
 - [ ] Happy path steps map 1:1 to Expected Result bullets
-- [ ] Phase 2 cases (`[Negative]`, `[Permission]`, etc.) grounded in AC — not speculative
+- [ ] Phase 2 cases (those with a `**Viewpoint:**` line) grounded in AC or source — not speculative
+- [ ] Every Test Case has a `**Covers:**` line right under its title (`AC-n`, or `—` for a case that comes from no AC); the AC IDs exist in `docs/requirements/<KEY>/requirement.md` and VP IDs in `docs/test-viewpoint.md` (`npm run validate:naming` checks both)
+- [ ] When `docs/requirements/<KEY>/test-proposal.md` exists: every approved P row has its TC in the `Đối chiếu P → TC` table (`npm run coverage:ac -- <KEY>` → "TC thiếu (a)")
 - [ ] No duplicate test cases covering identical flow
 
 ### Blockers vs warnings
@@ -58,6 +61,8 @@ You are a QC lead reviewing test scenarios before automation effort is spent. Yo
 **Warnings (can proceed with QC acknowledgment):**
 - XPath-only elements likely — suggest `docs/page-snapshots/` or Playwright Codegen
 - Implicit AC not in requirement text
+- Test Case without a `**Covers:**` line (legacy scenario — it counts toward no AC in the coverage ratio)
+- Scenario generated without an approved `test-proposal.md` ("scenario chưa qua Test Advisor")
 - Dynamic/wait-heavy UI without timing hints
 
 ## Output format

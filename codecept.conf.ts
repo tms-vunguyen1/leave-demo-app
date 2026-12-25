@@ -2,6 +2,7 @@ import { setCommonPlugins, setHeadlessWhen } from '@codeceptjs/configure';
 import * as dotenv from 'dotenv';
 import { devices } from 'playwright';
 
+import { installPlainRunPreflight, installWorkersPreflight } from './config/accountPreflight';
 import codeceptBootstrap from './config/codeceptBootstrap';
 import codeceptTeardown from './config/codeceptTeardown';
 import {
@@ -20,6 +21,11 @@ const projectConfig = loadProjectConfig();
 const evidenceEnabled = isEvidenceEnabled();
 // Evidence needs the video of passed scenarios too, whatever the run profile says.
 const retainArtifactsOnFailureOnly = shouldRetainArtifactsOnFailureOnly(projectConfig) && !evidenceEnabled;
+
+// run-workers: stop before bootstrapAll when a role lacks accounts for the real worker groups.
+installWorkersPreflight();
+// plain `codeceptjs run` (npm run test:ci): same check for its single slot.
+installPlainRunPreflight();
 
 setHeadlessWhen(process.env.HEADLESS === 'true');
 

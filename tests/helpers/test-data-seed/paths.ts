@@ -1,5 +1,7 @@
 import { randomUUID } from 'crypto';
 
+import { buildTestTag } from './testTag';
+
 export function getByJsonPath(source: unknown, path: string): unknown {
   if (!path) {
     return source;
@@ -29,6 +31,8 @@ export interface InterpolationContext {
   timestamp: string;
   uuid: string;
   random: string;
+  /** `<runId>-w<slot>-<TC-ID>`; see testTag.ts. */
+  testTag: string;
 }
 
 export function createInterpolationContext(): InterpolationContext {
@@ -36,6 +40,7 @@ export function createInterpolationContext(): InterpolationContext {
     timestamp: String(Date.now()),
     uuid: randomUUID(),
     random: String(Math.floor(Math.random() * 1_000_000)),
+    testTag: buildTestTag(),
   };
 }
 
@@ -47,7 +52,8 @@ export function interpolateValue(
     return value
       .replace(/\{\{timestamp\}\}/g, context.timestamp)
       .replace(/\{\{uuid\}\}/g, context.uuid)
-      .replace(/\{\{random\}\}/g, context.random);
+      .replace(/\{\{random\}\}/g, context.random)
+      .replace(/\{\{testTag\}\}/g, context.testTag);
   }
 
   if (Array.isArray(value)) {

@@ -305,14 +305,55 @@ export function featureLineHasTrailingWhitespace(source: string): boolean {
 
 /** `### Test Case: TC-… <title>` IDs, in file order. */
 export function extractScenarioCaseIds(source: string): string[] {
-  const ids: string[] = [];
-  for (const line of source.split('\n')) {
-    const match = /^###\s+Test Case:\s*(TC-[A-Za-z0-9-]+)/.exec(line.replace(/\r$/, ''));
-    if (match) {
-      ids.push(match[1]);
+  return extractScenarioCases(source).map((tc) => tc.id);
+}
+
+/** One `### Test Case` block with the traceability lines Test Advisor reads (docs/specs/test-advisor.md §3.4). */
+export interface ScenarioCase {
+  id: string;
+  /** The `## Page:` in force where the case sits; undefined when the file has none above it. */
+  page?: string;
+  /** Text after `**Covers:**`, trimmed; undefined when the case has no Covers line. */
+  coversRaw?: string;
+  /** AC IDs in the Covers line. `**Covers:** —` gives [] — a case that counts toward no AC. */
+  covers: string[];
+  /** VP IDs in the optional `**Viewpoint:**` line, e.g. `VP-019, VP-020 (Validation)`. */
+  viewpoints: string[];
+}
+
+const idsIn = (text: string, prefix: 'AC' | 'VP') => text.match(new RegExp(`\\b${prefix}-\\d+\\b`, 'g')) ?? [];
+
+/** Every `### Test Case` in file order, with its Page, Covers and Viewpoint lines. */
+export function extractScenarioCases(source: string): ScenarioCase[] {
+  const cases: ScenarioCase[] = [];
+  let page: string | undefined;
+  let current: ScenarioCase | undefined;
+
+  for (const raw of source.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    const caseMatch = /^###\s+Test Case:\s*(TC-[A-Za-z0-9-]+)/.exec(line);
+    if (caseMatch) {
+      current = { id: caseMatch[1], page, covers: [], viewpoints: [] };
+      cases.push(current);
+      continue;
+    }
+    if (/^##\s/.test(line)) {
+      // Any other heading (`## Page:`, `## ⚠️ Implementation Mismatches`, …) closes the case.
+      current = undefined;
+      if (line.startsWith('## Page:')) page = line.slice('## Page:'.length).trim();
+      continue;
+    }
+    if (!current) continue;
+
+    const meta = /^\*\*(Covers|Viewpoint):\*\*(.*)$/.exec(line.trim());
+    if (meta?.[1] === 'Covers') {
+      current.coversRaw = meta[2].trim();
+      current.covers = idsIn(meta[2], 'AC');
+    } else if (meta?.[1] === 'Viewpoint') {
+      current.viewpoints = idsIn(meta[2], 'VP');
     }
   }
-  return ids;
+  return cases;
 }
 
 function slugOf(testPath: string): { slug: string; expectedFile: string } {

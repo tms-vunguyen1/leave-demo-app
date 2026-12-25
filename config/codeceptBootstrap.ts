@@ -6,9 +6,11 @@ import { addPendingRecord } from '../tests/helpers/test-data-seed/ledger';
 import { TrackedSeedRecord } from '../tests/helpers/test-data-seed/types';
 import { assertValidTestDataSeedConfig } from '../tests/helpers/test-data-seed/validation';
 
+import { runMultiplePreflight } from './accountPreflight';
 import { cleanupRunScopeSeedData } from './cleanupBootstrapRecords';
 import { isRunnerChildProcess } from './isRunnerChildProcess';
 import { loadProjectConfig } from './loadProjectConfig';
+import { recordRunMeta } from './runMeta';
 import { getRunScopeTestDataSeedClient, isTestDataSeedEnabled } from './runScopeTestDataSeed';
 
 /**
@@ -22,6 +24,13 @@ export = async function codeceptBootstrap(): Promise<void> {
   if (isRunnerChildProcess()) {
     return;
   }
+
+  // run-multiple parent: stop before seeding or forking children when a role lacks accounts.
+  runMultiplePreflight();
+
+  // Context for skill run-report (scope, environment, commits). Independent of data seeding, so it
+  // comes before the early returns below.
+  recordRunMeta();
 
   if (!isTestDataSeedEnabled()) {
     clearBootstrapManifest();
@@ -55,8 +64,18 @@ export = async function codeceptBootstrap(): Promise<void> {
   const seeded: TrackedSeedRecord[] = [];
   for (const entityKey of bootstrapEntities) {
     // track: false — these are owned by the manifest below, not by the client's in-memory list.
-    const { id } = await getRunScopeTestDataSeedClient().seedEntity(entityKey, {}, { track: false, scope: 'run' });
-    const record: TrackedSeedRecord = { entityKey, id, scope: 'run', authRole: entities[entityKey]?.authRole };
+    const { id, account } = await getRunScopeTestDataSeedClient().seedEntity(
+      entityKey,
+      {},
+      { track: false, scope: 'run' }
+    );
+    const record: TrackedSeedRecord = {
+      entityKey,
+      id,
+      scope: 'run',
+      authRole: entities[entityKey]?.authRole,
+      account,
+    };
     seeded.push(record);
 
     // The manifest lives under output/, which `pretest` wipes — without a ledger entry a hard

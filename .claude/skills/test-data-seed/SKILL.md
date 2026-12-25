@@ -25,8 +25,19 @@ model: sonnet
    starts — missing `{id}`, no id source, unknown role, unknown `bootstrapEntities` key, or a
    `fixtureKey` with no entry in `seed.fixtures.ts`.
    `PROJECT_CONFIG_PATH` points the loader at another manifest when a run needs one.
-2. **`tests/data/seed.fixtures.ts`** — default POST bodies (no secrets; use `{{timestamp}}` / `{{uuid}}` / `{{random}}`).
+2. **`tests/data/seed.fixtures.ts`** — default POST bodies (no secrets; use `{{timestamp}}` / `{{uuid}}` / `{{random}}` / `{{testTag}}`).
    Each placeholder resolves once per seed call, so `name: 'P {{timestamp}}'` and `sku: 'p-{{timestamp}}'` always match.
+   `{{testTag}}` is `<runId>-w<slot>-<TC-ID>` (e.g. `k3f9a2-w1-TC-LEAVE-102-001`): unique per run, per parallel worker and per test case,
+   so a test that reads a shared list can filter it down to the rows it created itself. The TC id comes from the
+   scenario's `@TC-…` tag, else its `TC-<ID>:` title prefix (`no-tc` without either); the run id comes from `TEST_RUN_ID`, else it is generated once per run. In CI it must be unique **per job** (slots restart at 0 in every job, so a value shared by matrix jobs or re-run attempts gives two workers the same tag).
+   Use it for a field that identifies the record (`name`, `reason`), not for values like `status` that the app validates.
+   Overrides you pass to `seedTestData` are **not** interpolated; to put the tag in one, read it with `I.grabTestTag()`:
+
+   ```typescript
+   const tag = await I.grabTestTag();
+   await I.seedTestData('leaveRequest', { reason: `${tag} pending` });
+   I.see(`${tag} pending`); // finds this test's row in a list other workers also write to
+   ```
 3. **`.env`** — `API_URL`, role credentials for `apiAuth.loginRole`.
 
 ## In tests
@@ -45,6 +56,23 @@ Before(async ({ I }) => {
 
 Manual cleanup: `await I.cleanupTestData('order', id)` or `await I.cleanupAllSeededTestData()`.
 
+### Records created through the UI
+
+`seedTestData` tracks what it creates. A record the test created some other way (a form submitted in the
+browser) is registered with `I.trackCreatedData('<entity>', id, { scope?, authRole? })`, after which teardown,
+Ctrl-C cleanup and `npm run test:cleanup-orphans` delete it like seeded data:
+
+```typescript
+const id = await I.grabTextFrom('[data-testid=new-order-id]');
+await I.trackCreatedData('order', id); // await it: every I.* step is queued, so an un-awaited call may not have run yet when the test ends or crashes
+```
+
+It is deleted by the account **this worker uses** for `authRole` (default: the entity's `authRole`, else
+`apiAuth.loginRole`); pass `authRole` when the API lets only the creating role delete it. The entity needs a
+`delete` endpoint, otherwise the record is left on the environment with a warning. A record nobody tracks
+(the test never reached `trackCreatedData`, or the entity has no delete) stays on the environment: give it a
+`{{testTag}}`-style label so it can be found and swept by hand.
+
 ## Cleanup scope
 
 | `scope` | Deleted | Use for |
@@ -52,6 +80,8 @@ Manual cleanup: `await I.cleanupTestData('order', id)` or `await I.cleanupAllSee
 | `scenario` *(default)* | after the current test (`_after`) | per-case data |
 | `suite` | after the current test file (`_afterSuite`) | data shared by one feature file |
 | `run` | at the end of the run (`_finishTest`) | data shared by the whole run |
+
+`suite` and `run` records are **shared** by several tests (and, for `run`, by every worker): read them, never edit or delete them in a test.
 
 `bootstrapEntities` is seeded by `config/codeceptBootstrap.ts` and removed by `config/codeceptTeardown.ts`.
 Their ids are published to `output/test-data-seed/bootstrap-seeded.json`, so a test in any worker can

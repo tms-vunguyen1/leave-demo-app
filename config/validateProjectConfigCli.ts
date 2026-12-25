@@ -6,12 +6,14 @@
 import * as dotenv from 'dotenv';
 
 import { seedFixtures } from '../tests/data/seed.fixtures';
+import { validateAuthRoles } from '../tests/helpers/auth/accounts';
 import { getSessionCacheWarnings } from '../tests/helpers/auth/sessionCache';
 import { isTestDataSeedEnabled } from '../tests/helpers/test-data-seed/config';
 import { validateTestDataSeedConfig } from '../tests/helpers/test-data-seed/validation';
 
 import { resolveEvidenceSettings } from './evidence/settings';
 import { applyConfigToEnv, loadProjectConfig } from './loadProjectConfig';
+import { validateBatchConfig } from './serialBatch';
 
 dotenv.config();
 
@@ -23,6 +25,13 @@ const { errors, warnings } = validateTestDataSeedConfig(
   Object.keys(config.auth.roles ?? {}),
   Object.keys(seedFixtures)
 );
+
+const authRoles = validateAuthRoles(config.auth.roles);
+errors.push(...authRoles.errors);
+warnings.push(...authRoles.warnings);
+const batch = validateBatchConfig(config);
+errors.push(...batch.errors);
+warnings.push(...batch.warnings);
 
 for (const warning of [...warnings, ...getSessionCacheWarnings()]) {
   console.warn(`warning: ${warning}`);

@@ -10,3 +10,7 @@ allure-report/
 
 # Orphan records left by an interrupted test run (npm run test:cleanup-orphans)
 .test-data-seed-pending/
+
+# run-report: periods (test-history/history/*.json) and summary.md are committed; the Excel is regenerated
+test-history/summary.xlsx
+test-history/compare/

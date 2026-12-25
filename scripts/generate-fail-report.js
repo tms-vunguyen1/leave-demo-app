@@ -7,6 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { readJsonSafe, labelValues, extractTcId: extractRawTcId, guessTestFile } = require('./lib/allure-results');
+
 const ROOT = process.cwd();
 const ALLURE_DIR = path.join(ROOT, 'allure-results');
 const OUT_DIR = path.join(ROOT, 'output', 'fail-reports');
@@ -18,6 +20,12 @@ const MAX_ASSERTION_VALUE_CHARS = 200;
 
 const STATUS_FAIL = new Set(['failed', 'broken']);
 const ANSI_RE = /\u001B\[[0-9;]*m/g;
+
+/** The fail report keys and prints TC ids upper-case. */
+function extractTcId(name, labels) {
+  const id = extractRawTcId(name, labels);
+  return id ? id.toUpperCase() : null;
+}
 
 function stripAnsi(value) {
   return String(value ?? '').replace(ANSI_RE, '');
@@ -43,38 +51,6 @@ function printHelp() {
 Reads ./allure-results/*-result.json (preferred). With --log, the saved CLI output wins over allure-results.
 Writes: output/fail-reports/fail-report-<timestamp>.md and output/fail-reports/latest.md
 --out <file> writes the snapshot elsewhere (missing folders are created); latest.md is still updated.`);
-}
-
-function readJsonSafe(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-function labelValues(labels, name) {
-  if (!Array.isArray(labels)) return [];
-  return labels.filter((l) => l && l.name === name).map((l) => l.value);
-}
-
-function extractTcId(name, labels) {
-  const fromName = String(name || '').match(/TC-[A-Z0-9][A-Z0-9-]*/i);
-  if (fromName) return fromName[0].toUpperCase();
-  const tags = labelValues(labels, 'tag');
-  for (const t of tags) {
-    const m = String(t)
-      .replace(/^@/, '')
-      .match(/^TC-[A-Z0-9][A-Z0-9-]*/i);
-    if (m) return m[0].toUpperCase();
-  }
-  return null;
-}
-
-function guessTestFile(fullName) {
-  const s = String(fullName || '');
-  const m = s.match(/([\w./-]+_test\.ts)/);
-  return m ? m[1] : null;
 }
 
 /**

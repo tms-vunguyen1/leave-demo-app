@@ -1,5 +1,6 @@
+import { AccountPick } from './accounts';
 import { getAuthCookieName, getSessionValidateUrl, listCookieNames, resolveBrowserContext } from './browserContext';
-import { getRoleCredentials } from './roleCredentials';
+import { credentialsOf, getRoleAccount, getRoleCredentials, listConfiguredAuthRoles } from './roleCredentials';
 import {
   clearRoleSessionCache,
   getRoleStorageStatePath,
@@ -16,8 +17,8 @@ import {
 } from './storageState';
 import { AuthStrategy, AuthStrategyContext, resolveAuthStrategyType } from './types';
 
-/** Dedupe the login of one role while it is in flight inside this worker. */
-const inFlightByRole = new Map<string, Promise<void>>();
+/** Dedupe the login of one role+account while it is in flight inside this worker. */
+const inFlightByAccount = new Map<string, Promise<void>>();
 
 /**
  * Both plausible causes — wrong credentials and a wrong `auth.cookieName` — otherwise produce the
@@ -39,12 +40,17 @@ async function describeFailedLogin(roleKey: string, ctx: AuthStrategyContext): P
   ].join('');
 }
 
-async function loginRole(roleKey: string, ctx: AuthStrategyContext, strategy: AuthStrategy): Promise<void> {
+async function loginRole(
+  roleKey: string,
+  account: AccountPick,
+  ctx: AuthStrategyContext,
+  strategy: AuthStrategy
+): Promise<void> {
   const context = await resolveBrowserContext(ctx);
   // Previous role in this context: cookies and its seeded localStorage must be gone before login.
   await clearSeededSession(context);
   await strategy.clear();
-  const { username, password } = getRoleCredentials(roleKey);
+  const { username, password } = credentialsOf(roleKey, account);
   await strategy.login(username, password);
   await strategy.setSession();
   // REST login returns the response on 401 instead of throwing. Do not cache that state.
@@ -57,15 +63,48 @@ async function loginRole(roleKey: string, ctx: AuthStrategyContext, strategy: Au
 }
 
 /** Apply a cached state to THIS caller's context. Returns false when the app rejects it. */
-async function applyCachedSession(roleKey: string, ctx: AuthStrategyContext, strategy: AuthStrategy): Promise<boolean> {
-  const cachedState = readRoleStorageState(roleKey);
+async function applyCachedSession(
+  roleKey: string,
+  account: AccountPick,
+  ctx: AuthStrategyContext,
+  strategy: AuthStrategy
+): Promise<boolean> {
+  const cachedState = readRoleStorageState(roleKey, account);
   if (!cachedState || !isStorageStateUsable(cachedState)) return false;
 
   await applyStorageState(await resolveBrowserContext(ctx), cachedState);
   return strategy.isAuthenticated();
 }
 
-async function establishRoleSession(roleKey: string, ctx: AuthStrategyContext, strategy: AuthStrategy): Promise<void> {
+async function establishRoleSession(
+  roleKey: string,
+  account: AccountPick,
+  ctx: AuthStrategyContext,
+  strategy: AuthStrategy
+): Promise<void> {
+  if (!isSessionCacheEnabled()) {
+    await loginRole(roleKey, account, ctx, strategy);
+    return;
+  }
+
+  if (await applyCachedSession(roleKey, account, ctx, strategy)) return;
+
+  // Cache missing, expired or rejected by the app — drop it and log in once more, as the SAME account.
+  removeRoleStorageState(roleKey, account);
+  await loginRole(roleKey, account, ctx, strategy);
+  await persistStorageState(await resolveBrowserContext(ctx), getRoleStorageStatePath(roleKey, account));
+}
+
+/**
+ * Login once per role, then reuse the saved Playwright storageState in later scenarios
+ * (one file per role and account under auth.sessionCacheDir — no repeated UI login for the same role).
+ * The account is resolved once here and used for the cache file, the login and the in-flight key.
+ */
+export async function ensureRoleSession(
+  roleKey: string,
+  ctx: AuthStrategyContext,
+  strategy: AuthStrategy
+): Promise<void> {
   if (resolveAuthStrategyType() === 'none') {
     // Public-only project (auth.strategy: none) — nothing to log in to, but still reject a role
     // key that does not exist so a typo does not lie dormant until the strategy changes.
@@ -73,43 +112,43 @@ async function establishRoleSession(roleKey: string, ctx: AuthStrategyContext, s
     return;
   }
 
-  if (!isSessionCacheEnabled()) {
-    await loginRole(roleKey, ctx, strategy);
-    return;
-  }
-
-  if (await applyCachedSession(roleKey, ctx, strategy)) return;
-
-  // Cache missing, expired or rejected by the app — drop it and log in once more.
-  removeRoleStorageState(roleKey);
-  await loginRole(roleKey, ctx, strategy);
-  await persistStorageState(await resolveBrowserContext(ctx), getRoleStorageStatePath(roleKey));
-}
-
-/**
- * Login once per role, then reuse the saved Playwright storageState in later scenarios
- * (one file per role under auth.sessionCacheDir — no repeated UI login for the same role).
- */
-export async function ensureRoleSession(
-  roleKey: string,
-  ctx: AuthStrategyContext,
-  strategy: AuthStrategy
-): Promise<void> {
-  const existing = inFlightByRole.get(roleKey);
+  const account = getRoleAccount(roleKey);
+  // Key by role AND account: another role, or another account of this role, may log in at the same time.
+  const inFlightKey = `${roleKey}@${account.usernameEnv}`;
+  const existing = inFlightByAccount.get(inFlightKey);
   if (existing) {
     // That task only wired up the context of the caller that started it, so awaiting it is not
     // enough: wait for the login to finish, then set up this caller's own context from the cache.
     await existing.catch(() => undefined);
-    await establishRoleSession(roleKey, ctx, strategy);
+    await establishRoleSession(roleKey, account, ctx, strategy);
     return;
   }
 
-  const task = establishRoleSession(roleKey, ctx, strategy);
-  inFlightByRole.set(roleKey, task);
+  const task = establishRoleSession(roleKey, account, ctx, strategy);
+  inFlightByAccount.set(inFlightKey, task);
   try {
     await task;
   } finally {
-    inFlightByRole.delete(roleKey);
+    inFlightByAccount.delete(inFlightKey);
+  }
+}
+
+/**
+ * Drop the cached state of THIS worker's account (one role, or every role when none is given).
+ * Used from inside a test: `clearRoleSessionCache` removes every account of a role, which would
+ * also log out the other workers' sessions of that role.
+ */
+export function clearCurrentAccountSessionCache(roleKey?: string): void {
+  if (roleKey) {
+    removeRoleStorageState(roleKey, getRoleAccount(roleKey));
+    return;
+  }
+  for (const role of listConfiguredAuthRoles()) {
+    try {
+      removeRoleStorageState(role, getRoleAccount(role, undefined, { record: false }));
+    } catch {
+      // This worker has no account for that role (it never runs its tests) — nothing of ours to drop.
+    }
   }
 }
 
